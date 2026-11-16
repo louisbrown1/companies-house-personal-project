@@ -8,6 +8,9 @@
   <style>
 :root{--ink:#163a3a;--muted:#617372;--line:#dae3df;--teal:#076d61;--paper:#fff;--bg:#f3f5f1}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,Segoe UI,sans-serif}button,input,textarea{font:inherit}button{border:1px solid var(--line);background:#fff;color:var(--ink);padding:10px 16px;border-radius:9px;cursor:pointer;font-weight:600}button:hover:not(:disabled){background:#eaf2ee;border-color:#8baea3}button:disabled{opacity:.45;cursor:not-allowed}button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #dcab49;outline-offset:3px}button.primary{background:var(--teal);border-color:var(--teal);color:white}button.primary:hover:not(:disabled){background:#054e46}.topbar{border-bottom:1px solid var(--line);background:#fff;padding:18px max(24px,calc((100vw - 1320px)/2));display:flex;justify-content:space-between;align-items:center}.brand{display:flex;gap:12px;align-items:center;font-weight:750;letter-spacing:-.4px}.brandmark{background:var(--ink);color:#fff;border-radius:10px;padding:5px 12px;font-size:22px}.eyebrow{font-size:11px;font-weight:750;text-transform:uppercase;letter-spacing:1.6px;color:var(--teal)}.badge{border:1px solid var(--line);border-radius:99px;padding:5px 10px;font-size:12px;background:#f8faf7}.shell{max-width:1320px;margin:auto;padding:38px 24px}.hero{display:flex;justify-content:space-between;gap:20px;align-items:end;margin-bottom:28px}h1{font-size:36px;letter-spacing:-1.3px;line-height:1.15;margin:8px 0 12px}p{margin:8px 0;color:var(--muted)}.workspace{display:grid;grid-template-columns:350px minmax(0,1fr);gap:24px;align-items:start}.panel{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:24px;box-shadow:0 3px 14px #173a3a04}.step{font-size:11px;text-transform:uppercase;letter-spacing:1.4px;color:var(--teal);font-weight:750}.panel h2{font-size:20px;letter-spacing:-.4px;margin:8px 0 14px}label.field{display:block;font-size:13px;font-weight:650;margin:18px 0 7px}input[type=text],textarea{width:100%;border:1px solid #becfca;border-radius:9px;padding:12px;background:#fcfdfa;color:var(--ink)}textarea{resize:vertical;min-height:90px}input[type=radio]{accent-color:var(--teal)}.full{width:100%;margin-top:12px}.small,.meta{font-size:12px;color:var(--muted)}.card{padding:13px;border:1px solid var(--line);border-radius:10px;margin:10px 0}.approved{background:#edf7f0;border-color:#91bea6}.toolbar{display:flex;gap:8px;flex-wrap:wrap}.report-head{display:flex;justify-content:space-between;align-items:start;gap:15px;padding-bottom:18px;border-bottom:1px solid var(--line)}.report-head h2{margin:5px 0}.empty{text-align:center;padding:65px 20px}.empty-symbol{font-size:32px;background:#edf3ed;border:1px solid var(--line);border-radius:15px;display:inline-block;padding:10px 22px}.empty h3{font-size:20px;margin-bottom:8px}.empty p{max-width:370px;margin:auto}.notice{margin:18px 0;padding:12px 15px;border-radius:10px;background:#edf5f0;border:1px solid #c4ddcd;font-size:13px}.notice.error{background:#fff0ec;border-color:#e9b9aa;color:#8c3523}.notice[hidden]{display:none}.notice.busy:before{content:'';display:inline-block;width:12px;height:12px;border:2px solid #b4cec3;border-top-color:var(--teal);border-radius:50%;animation:spin 1s linear infinite;margin-right:8px}@keyframes spin{to{transform:rotate(360deg)}}#reportContent{overflow-wrap:anywhere}#reportContent h2{font-size:25px;line-height:1.3}#reportContent h3{font-size:19px;border-top:1px solid var(--line);padding-top:25px;margin-top:28px}#reportContent h4{font-size:14px;text-transform:uppercase;letter-spacing:.6px;color:var(--teal);margin-top:22px}#reportContent ul{padding-left:21px}#reportContent li{margin:8px 0}.fact{display:grid;grid-template-columns:minmax(110px,1fr) 2fr;gap:15px;padding:11px 0;border-bottom:1px solid #eef1ed}.fact-label{color:var(--muted);text-transform:capitalize}.fact-value{font-weight:550}.citation{font-size:11px;color:var(--teal);margin-left:7px;text-decoration:none}.source-card{border:1px solid var(--line);border-left:3px solid #c49b49;border-radius:10px;padding:16px;margin:12px 0;background:#fdfdf9}.source-card a{color:var(--teal);font-weight:650;text-decoration:none}.source-card blockquote{margin:12px 0;font-size:13px;white-space:pre-line;color:#4d605e}.source-card .badge{background:#fff6df;color:#765818;border-color:#e4d8b5}.citation-row{padding:8px 0;font-size:12px;overflow-wrap:anywhere}.citation-row a{color:var(--teal)}details{margin-top:22px}summary{cursor:pointer;font-size:13px;color:var(--muted)}#log{white-space:pre-wrap;font:12px/1.6 ui-monospace,monospace;max-height:220px;overflow:auto;padding:16px;background:#edf1ec;border-radius:10px}.footnote{font-size:12px;color:var(--muted);margin-top:20px;max-width:650px}.meta{overflow-wrap:anywhere;margin-top:16px}.report-head button{font-size:12px;padding:8px 11px}@media(max-width:900px){.workspace{grid-template-columns:1fr}.hero{align-items:start}h1{font-size:29px}.shell{padding:24px 16px}.panel{padding:20px}.report-head{flex-wrap:wrap}}@media(prefers-reduced-motion:reduce){.notice.busy:before{animation:none}} 
 #reportContent .empty h3{border:0;padding-top:0;margin-top:18px}
+.report-nav nav{display:flex;flex-wrap:wrap;gap:6px 16px;padding:10px 0}.report-nav a{color:var(--teal)}.report-nav{margin-bottom:18px}
+.report-table{overflow-x:auto;margin:12px 0 20px}.report-table table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.report-table td,.report-table th{text-align:left;border-bottom:1px solid var(--line);padding:8px}.report-table th{background:#edf5f0}
+#creditWorkspace{margin-top:24px}#memoForm fieldset{border:1px solid var(--line);padding:16px;margin:14px 0;border-radius:9px}#memoForm label{display:block;margin:8px 0}#memoRows{max-height:360px;overflow:auto}#memoRows details{margin:8px}
   </style>
 </head>
 <body>
@@ -22,9 +25,25 @@
 <hr style="border:0;border-top:1px solid var(--line);margin:24px 0"><div class="step">02 / Research</div>
 <label class="field" for="msg">Research focus <span class="small">(optional)</span></label><textarea id="msg" placeholder="e.g. Highlight filing status and relevant web sources"></textarea><p class="small">Guides evidence highlights in local mode. Confirm the legal entity before generating a report.</p><button id="generate" class="primary full" disabled>Generate report</button>
 <p class="footnote">Reports show available evidence and coverage gaps. They are not lending recommendations.</p></aside>
-<section class="panel" id="reportPanel" aria-label="Company report"><div class="report-head"><div><div class="step">03 / Review evidence</div><h2>Company report</h2><div id="reportMeta" class="small">Your research will appear here.</div></div><div class="toolbar"><button id="downloadPdf" disabled>Download PDF</button><button id="copyReport" disabled>Copy report</button></div></div>
+<section class="panel" id="reportPanel" aria-label="Company report"><div class="report-head"><div><div class="step">03 / Review evidence</div><h2>Company report</h2><div id="reportMeta" class="small">Your research will appear here.</div></div><div class="toolbar"><a id="memoJump" href="#creditWorkspace" hidden>Prepare credit memo</a><button id="downloadPdf" disabled>Download PDF</button><button id="copyReport" disabled>Copy report</button></div></div>
 <div id="reportContent"><div class="empty"><span class="empty-symbol" aria-hidden="true">▤</span><h3>From company name to evidence.</h3><p>Find and confirm a company to build a report with registry facts, available web results and traceable citations.</p></div></div>
 </section></div>
+<section class="panel" id="creditWorkspace" hidden>
+<h2>Credit memo</h2><p id="memoBorrower"></p>
+<form id="memoForm">
+<fieldset><legend>Facility request</legend>
+<label>Facility type <select name="facility_type"><option>Working-capital revolver</option><option>Term loan</option><option>Overdraft</option></select></label>
+<label>Requested amount (GBP) <input name="amount_gbp" type="number" min="0.01" step="0.01"></label>
+<label>Tenor (months) <input name="tenor_months" type="number" min="1" max="600"></label>
+<label>Purpose <input name="purpose" type="text" required maxlength="500"></label>
+<label>Proposed repayment source <input name="repayment" type="text" maxlength="500"></label>
+<label>Proposed security <input name="security" type="text" maxlength="500"></label>
+<label><input type="checkbox" name="hypothetical"> Hypothetical facility</label></fieldset>
+<fieldset><legend>Evidence review</legend><p>Check the filing page before including evidence. Confirm each calculation and its inputs. For an accounts note or management explanation, record what it means for repayment.</p><div id="memoRows"></div></fieldset>
+<label class="field">Analyst recommendation <textarea name="analyst_view" maxlength="4000"></textarea></label>
+<div class="toolbar"><button type="submit" value="save">Save review</button><button type="submit" value="draft" class="primary">Generate draft credit memo</button></div>
+</form><p role="status" id="memoStatus"></p><pre id="memoDraft" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+</section>
 <details><summary>Session activity</summary><div id="log"></div><button id="clear">Clear activity</button><div class="meta">Session: <span id="sid"></span></div></details>
 </main>
 <script>
@@ -44,7 +63,34 @@
     return String(value);
   }
   function renderEvidence(text) {
-    return text.split("\n").map(line => {
+    const lines = text.split("\n");
+    const rendered = [];
+    const sections = [];
+    for (let i = 0; i < lines.length; i++) {
+      if (lines[i].startsWith("| ") && /^\|(?: --- \|)+$/.test(lines[i+1] || "")) {
+        const cells = (row, tag) => "<tr>" + row.slice(1,-1).split("|").map(cell =>
+          `<${tag}>${linkEvidence(escapeHtml(cell.trim()))}</${tag}>`).join("") + "</tr>";
+        const header = cells(lines[i], "th");
+        i++;
+        const rows = [];
+        while (lines[i+1]?.startsWith("| ")) rows.push(cells(lines[++i], "td"));
+        rendered.push(`<div class="report-table"><table><thead>${header}</thead><tbody>${rows.join("")}</tbody></table></div>`);
+      } else if (lines[i].startsWith("## ")) {
+        const title = escapeHtml(lines[i].slice(3));
+        const id = "report-section-" + sections.length;
+        sections.push(`<a href="#${id}">${title}</a>`);
+        rendered.push(`<h3 id="${id}">${title}</h3>`);
+      } else {
+        rendered.push(renderLine(lines[i]));
+      }
+    }
+    if (sections.length > 1) rendered.unshift(`<details class="report-nav"><summary>Jump to a section</summary><nav aria-label="Report sections">${sections.join(" ")}</nav></details>`);
+    return rendered.join("\n");
+  }
+  function linkEvidence(html) {
+    return html.replace(/\[(ev_\d+)\]/g, '<a class="citation" href="#source-$1">[$1]</a>');
+  }
+  function renderLine(line) {
       const citation = line.match(/^- (ev_\d+) -> (https?:\/\/\S+)\s*$/);
       if (citation) {
         const url = safeUrl(citation[2]);
@@ -64,8 +110,8 @@
           // A non-JSON evidence line falls back to the normal Markdown renderer.
         }
       }
-      return simpleMarkdownToHtml(line);
-    }).join("\n");
+      const html = simpleMarkdownToHtml(line);
+      return line && !/^[#*-]/.test(line) ? `<p>${html}</p>` : html;
   }
 
   async function apiFetch(url, options = {}) {
@@ -198,7 +244,106 @@
     return html;
   }
 
+  let memoReport = null;
+  const memoForm = document.getElementById("memoForm");
+  function openMemo(report) {
+    memoReport = report;
+    const workspace = report?.memo_workspace;
+    const panel = document.getElementById("creditWorkspace");
+    panel.hidden = !workspace;
+    document.getElementById("memoJump").hidden = !workspace;
+    if (!workspace) {
+      if (report) reportMeta.textContent += " Generate a new report to prepare a credit memo.";
+      return;
+    }
+    memoForm.reset();
+    const fields = memoForm.elements;
+    const borrower = report.approved_company;
+    document.getElementById("memoBorrower").textContent = borrower.company_name + " (" + borrower.company_number + ")";
+    for (const [name, value] of Object.entries(workspace.facility || {})) {
+      if (name === "hypothetical") fields[name].checked = value;
+      else fields[name].value = value ?? "";
+    }
+    fields.analyst_view.value = workspace.analyst_view || "";
+    const rows = document.getElementById("memoRows");
+    rows.replaceChildren();
+    if (!workspace.rows.length) rows.textContent = "No page-cited financial statement figures available.";
+    for (const row of workspace.rows) {
+      const card = document.createElement("details");
+      card.dataset.id = row.id;
+      card.innerHTML = '<summary></summary><blockquote></blockquote><a target="_blank" rel="noopener">Open filing page</a> <label>Review <select><option value="">Unreviewed</option><option value="confirmed">Confirmed</option><option value="corrected">Corrected</option><option value="excluded">Excluded</option></select></label><label>Corrected value (printed units) <input class="replacement" type="number" step="0.01"></label><label>Reason <input class="reason" type="text" maxlength="500"></label>';
+      const category = {calculation:"Calculation", management:"Management explanation", note:"Accounts note"}[row.kind] || "Filed figure";
+      const displayValue = row.kind === "calculation" ? row.value + " using filed figures" : row.kind ? "" : row.value + " × £" + row.scale;
+      card.querySelector("summary").textContent = [category, row.metric.replaceAll("_"," "), row.scope, row.period, displayValue, "p. " + row.page, row.id].filter(Boolean).join(" · ");
+      if (row.kind) {
+        card.querySelector("option[value=corrected]").remove();
+        card.querySelector(".replacement").closest("label").style.display = "none";
+        card.querySelector(".reason").closest("label").firstChild.textContent = "Relevance to repayment or reason for exclusion ";
+      }
+      card.querySelector("blockquote").textContent = row.excerpt;
+      card.querySelector("a").href = safeUrl(row.url);
+      if (row.scope_evidence) {
+        const basis = document.createElement("p");
+        basis.textContent = "Scope evidence on p. " + row.page + " (" + row.scope_evidence.issuer_header + "): " + row.scope_evidence.quotation;
+        card.querySelector("blockquote").after(basis);
+      }
+      if (row.attribution) card.querySelector("blockquote").append(document.createTextNode(" — " + row.attribution));
+      const review = workspace.reviews?.[row.id];
+      if (review) {
+        card.querySelector("select").value = review.status;
+        card.querySelector(".replacement").value = review.corrected_value ?? "";
+        card.querySelector(".reason").value = review.reason || "";
+      }
+      rows.append(card);
+    }
+    document.getElementById("memoDraft").textContent = workspace.draft?.text || "";
+    document.getElementById("memoStatus").textContent = "";
+  }
+  memoForm.addEventListener("input", () => {
+    document.getElementById("memoDraft").textContent = "";
+    document.getElementById("memoStatus").textContent = "Unsaved changes.";
+  });
+  memoForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    const report = memoReport;
+    const form = memoForm.elements;
+    const generate = event.submitter?.value === "draft";
+    const reviews = {};
+    const status = document.getElementById("memoStatus");
+    for (const card of document.querySelectorAll("#memoRows details")) {
+      const choice = card.querySelector("select").value;
+      if (!choice) continue;
+      const reason = card.querySelector(".reason").value.trim();
+      const replacement = card.querySelector(".replacement").value;
+      if ((choice !== "confirmed" && !reason) || (choice === "corrected" && !replacement)) {
+        card.open = true;
+        status.textContent = "Enter a reason for every exclusion or correction, and an amount for every correction.";
+        return;
+      }
+      reviews[card.dataset.id] = {status:choice, reason:reason || null, corrected_value:choice === "corrected" ? replacement : null};
+    }
+    const facility = {facility_type:form.facility_type.value, amount_gbp:form.amount_gbp.value || null,
+      purpose:form.purpose.value, tenor_months:Number(form.tenor_months.value) || null, repayment:form.repayment.value || null,
+      security:form.security.value || null, hypothetical:form.hypothetical.checked};
+    status.textContent = generate ? "Preparing the draft…" : "Saving…";
+    const controls = [...memoForm.elements];
+    controls.forEach(control => control.disabled = true);
+    try {
+      const response = await apiFetch("/api/credit-memo", {method:"POST", headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({session_id:sid, generated_at:report.generated_at, revision:report.memo_workspace.revision,
+          reviews, facility, analyst_view:form.analyst_view.value, generate})});
+      const data = await readResponseBody(response);
+      if (!response.ok) throw new Error(dataToText(data));
+      if (report !== memoReport) return;
+      openMemo({...report, memo_workspace:data});
+      status.textContent = generate ? "Draft saved." : "Review saved.";
+    } catch (error) {
+      if (report === memoReport) status.textContent = String(error);
+    } finally { controls.forEach(control => control.disabled = false); }
+  });
+
   function clearRenderedReport() {
+    openMemo(null);
     latestReportText = "";
     reportContent.innerHTML = `<div class="empty"><span class="empty-symbol" aria-hidden="true">▤</span><h3>Ready when you are.</h3><p>Confirm your company, then generate a report to review its evidence.</p></div>`;
     reportMeta.textContent = "No report generated yet.";
@@ -206,9 +351,9 @@
     downloadPdfBtn.disabled = true;
   }
 
-  function renderReport(text) {
+  function renderReport(text, displayText) {
     latestReportText = String(text ?? "");
-    reportContent.innerHTML = renderEvidence(latestReportText);
+    reportContent.innerHTML = renderEvidence(displayText ?? latestReportText);
     reportMeta.textContent = latestReportText
       ? "Evidence report ready · Review source coverage and limitations below."
       : "No report generated yet.";
@@ -409,6 +554,7 @@
         continue;
       }
       if (!res.ok) throw new Error(dataToText(data));
+      if (data.status === "running" && data.progress) reportMeta.textContent = data.progress;
       if (data.status === "completed") return data.report;
       if (data.status === "failed") throw new Error(data.error);
       if (data.status === "idle" && ++idleChecks >= 3) throw new Error("No report job is running. You can generate a new report.");
@@ -454,7 +600,8 @@
       const data = await waitForReport();
 
       append("agent", data.response);
-      renderReport(data.response);
+      renderReport(data.response, data.display_text);
+      openMemo(data);
       showStatus("Report ready. Review the source evidence and limitations below.");
       document.getElementById("reportPanel").scrollIntoView({behavior:"smooth", block:"start"});
       downloadPdfBtn.disabled = false;
@@ -484,7 +631,8 @@
       renderApproved();
       if (state.status === "running") return await runReport(true);
       if (state.status === "completed") {
-        renderReport(state.report.response);
+        renderReport(state.report.response, state.report.display_text);
+        openMemo(state.report);
         downloadPdfBtn.disabled = false;
         showStatus("Saved report restored.");
       }

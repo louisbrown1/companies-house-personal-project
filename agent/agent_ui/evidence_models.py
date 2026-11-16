@@ -136,6 +136,54 @@ METADATA_CLAIMS = frozenset(
 )
 
 
+class DisclosureScopeEvidence(BaseModel):
+    issuer_header: str = Field(min_length=1)
+    basis: Literal["explicit_subject", "same_page_metric_definition"]
+    quotation: str = Field(min_length=1)
+
+
+class FilingDisclosure(SourceFact):
+    scope: Literal["company", "group"] | None = None
+    scope_evidence: DisclosureScopeEvidence | None = None
+
+    @model_validator(mode="after")
+    def require_scope_evidence(self):
+        if (self.scope is None) != (self.scope_evidence is None):
+            raise ValueError("A disclosure scope needs a source binding")
+        return self
+
+    topic: str = Field(min_length=1)
+    page: int = Field(ge=1, strict=True)
+    excerpt: str = Field(min_length=1)
+    attribution: str = Field(min_length=1)
+
+
+class LeaseMaturity(SourceFact):
+    period: date
+    currency: Literal["GBP"]
+    scope: Literal["company"]
+    scale: int = Field(gt=0, strict=True)
+    page: int = Field(ge=1, strict=True)
+    excerpt: str = Field(min_length=1)
+    within_one_year: Decimal = Field(ge=0)
+    one_to_two_years: Decimal = Field(ge=0)
+    two_to_five_years: Decimal = Field(ge=0)
+    after_five_years: Decimal = Field(ge=0)
+    total: Decimal = Field(ge=0)
+
+    @model_validator(mode="after")
+    def check_total(self):
+        if (
+            self.total
+            != self.within_one_year
+            + self.one_to_two_years
+            + self.two_to_five_years
+            + self.after_five_years
+        ):
+            raise ValueError("Lease maturity amounts must sum to the total")
+        return self
+
+
 class PairedNote(SourceFact):
     current: Decimal | None
     previous: Decimal | None
@@ -161,6 +209,8 @@ def validate_fact(claim, payload):
         "banking_note_disclosure": Disclosure,
         "platform_customer_rating": ReviewRating,
         "peer_comparison": PeerComparison,
+        "accounts_note_disclosure": FilingDisclosure,
+        "lease_maturity_schedule": LeaseMaturity,
     }.get(claim)
     if model is None and (
         claim in FINANCIAL_METRICS
@@ -181,7 +231,7 @@ def validate_fact(claim, payload):
 def resolve_metric_gaps(notes, metrics):
     """Resolve by metric, period and requested scope, never by English wording."""
     records = [EvidenceGap.model_validate(g) for g in notes.get("gap_records", [])]
-    values = [RegulatoryRatio.model_validate(m) for m in metrics]
+    values = [RegulatoryRatio.model_validate(m) for m in metrics if not m.get("related_bank")]
     for gap in records:
         if gap.code != "missing_metric" or gap.status != "open":
             continue

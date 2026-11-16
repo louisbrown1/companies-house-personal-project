@@ -207,7 +207,7 @@ def heading_matches(expected, actual):
     return bool(kind(a)) and kind(a) == kind(b) and (not scope(a) or scope(a) == scope(b))
 
 
-def discover(pages, read, page_count):
+def discover(pages, read, page_count, *, peer_headers=None):
     """read(index, headers_only=False) is supplied by the bounded PDF reader."""
     opening = min(8, page_count)
     for index in range(opening):
@@ -263,6 +263,38 @@ def discover(pages, read, page_count):
         else:
             rejected.append(entry)
     fallback = []
+    fast_scan = False
+    if not targets and peer_headers is not None:
+        # For trading peers the balance sheet and income statement are the
+        # useful targets. Scan the title band, then verify each hit on its
+        # full page. If either scope is unresolved, use normal discovery.
+        candidates = set()
+        scopes = set()
+        income = False
+        for index in range(opening, min(page_count, opening + MAX_FALLBACK_HEADERS)):
+            fallback.append(index + 1)
+            hits = [h for h in page_headings(peer_headers(index)) if h["kind"] == "statement"]
+            if not hits:
+                continue
+            headings = [h for h in page_headings(read(index)) if h["kind"] == "statement"]
+            if headings:
+                candidates.add(index)
+            for heading in headings:
+                title = normalise(heading["title"])
+                if "balance sheet" in title or "financial position" in title:
+                    if "company" in title:
+                        scopes.add("company")
+                    if "group" in title or "consolidated" in title:
+                        scopes.add("group")
+                if "income statement" in title or "profit and loss" in title:
+                    income = True
+            if len(candidates) >= 12:
+                break
+        if income and scopes == {"group", "company"}:
+            targets = candidates
+            fast_scan = True
+        else:
+            fallback.clear()
     if not targets:
         # Bounded heading scan can find statements even without a parseable contents page.
         for index in range(opening, min(page_count, opening + MAX_FALLBACK_HEADERS)):
@@ -286,5 +318,6 @@ def discover(pages, read, page_count):
         "page_number_anchors": page_number_anchors(snapshot()),
         "rejected_sections": rejected,
         "fallback_header_pages": fallback,
+        "peer_title_scan": fast_scan,
         "fallback_truncated": bool(fallback) and fallback[-1] < page_count,
     }

@@ -235,6 +235,9 @@ def render_report(bundle, groups, selected):
 
     lines = [f"# Company evidence report — {model_name}", ""]
     lines += render_executive_summary(bundle, groups)
+    from .peer_comparison import render_peer_snapshot, render_peers
+
+    lines += render_peer_snapshot(groups)
     lines += [
         "",
         "## Business Model Summary",
@@ -273,6 +276,39 @@ def render_report(bundle, groups, selected):
         "Platform-published overall ratings and review counts are the primary indicators. Scores are kept separate; no combined score or credit rating is calculated. Business-name matches do not independently verify the legal entity. Yelp location scores are not brand-wide ratings.",
     ]
     fallback = groups.get("rating_fallback")
+    if groups.get("reviews"):
+        from .report_layout import cell
+
+        lines += [
+            "",
+            "| Platform | Rating | Reviews | Coverage and verification |",
+            "| --- | --- | --- | --- |",
+        ]
+        for provider in groups["reviews"]:
+            platform = cell(provider["provider"])
+            if not provider.get("rating_ids"):
+                lines.append(f"| {platform} | Unavailable | — | No verified profile rating |")
+            for eid in provider.get("rating_ids", []):
+                rating = by_id[eid].structured_fact["platform_customer_rating"]
+                if rating["status"] in {"confirmed_on_profile", "confirmed_via_tavily_extract"}:
+                    scope = (
+                        "Individual location"
+                        if rating["scope"] == "individual_location"
+                        else "Brand profile"
+                    )
+                    method = (
+                        "Tavily extract, may be cached"
+                        if rating["status"] == "confirmed_via_tavily_extract"
+                        else "Confirmed on profile"
+                    )
+                    lines.append(
+                        f"| {platform} | {rating['rating']:g}/{rating['scale_max']:g} | {rating['review_count']:,} | {scope} · {method} [{eid}] |"
+                    )
+                else:
+                    lines.append(
+                        f"| {platform} | Unavailable | — | {cell(rating.get('reason', 'Rating unverified'))} [{eid}] |"
+                    )
+        lines.append("")
     if fallback:
         lines.append(
             f"Tavily page-extraction fallback: {fallback['status']}; {fallback['returned_profiles']} of {fallback['requested_profiles']} profiles returned"
@@ -414,8 +450,25 @@ def render_report(bundle, groups, selected):
                 lines.append(
                     f"- {label}: unavailable from reliably extracted current-period disclosures. Review the original filing and relevant Pillar 3 disclosure; no proxy or compliance conclusion is used."
                 )
-    from .peer_comparison import render_peers
-
+    parent_ids = groups.get("parent_group_metrics", [])
+    if parent_ids:
+        lines += ["", "### Parent-group Pillar 3 disclosures", ""]
+        for eid in parent_ids:
+            metric = by_id[eid].structured_fact["banking_regulatory_metric"]
+            label = {
+                "cet1": "CET1",
+                "total_capital_ratio": "Total capital ratio",
+                "lcr": "LCR",
+                "nsfr": "NSFR",
+            }[metric["metric"]]
+            timing = (
+                "average over the year"
+                if metric["reporting_basis"] == "average"
+                else metric["reporting_basis"].replace("_", " ")
+            )
+            lines.append(
+                f"- {metric['reporting_entity']} (group), {metric['period']} — {label} {metric['value']}% ({timing}). [{eid}]"
+            )
     lines += render_peers(groups)
     lines += ["", "## Explicit Citation Block"]
     lines += [f"- {item.evidence_id} -> {item.source.url}" for item in bundle.evidence]
@@ -494,7 +547,12 @@ async def generate_local_report(pack, user_text, registry_tool, *, deadline=None
         else:
             from .evidence_models import resolve_metric_gaps
 
-            recovered = [m for f in supplements for m in f["banking_notes"]["metrics"]]
+            recovered = [
+                m
+                for f in supplements
+                if not f.get("parent_group_disclosure")
+                for m in f["banking_notes"]["metrics"]
+            ]
             for filing in accounts["filings"]:
                 if filing["period"] == period and filing.get("banking_notes"):
                     resolve_metric_gaps(filing["banking_notes"], recovered)
@@ -552,4 +610,10 @@ async def generate_local_report(pack, user_text, registry_tool, *, deadline=None
             "Peer comparison unavailable; primary company evidence remains available."
         )
     bundle.uncertainty.append("Research usage: " + json.dumps(usage_summary(), sort_keys=True))
-    return render_report(bundle, groups, selected)
+    report = render_report(bundle, groups, selected)
+    from .credit_memo import collect_review_facts, report_facts
+
+    captured = report_facts.get()
+    if captured is not None:
+        captured[:] = collect_review_facts(bundle, pack["company_number"])
+    return report

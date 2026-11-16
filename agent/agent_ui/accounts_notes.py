@@ -4,6 +4,7 @@ import re
 from datetime import date
 
 from .accounts import normalise, number, rows_from_boxes
+from .document_context import canonical_name
 from .reporting_dates import MONTH_NUMBERS, MONTH_PATTERN, date_matches
 
 PAIRED_LABELS = {
@@ -56,6 +57,71 @@ def note_dates_match(header, period, prior_period):
         for day, month in partial
         for p in (period, prior_period)
     )
+
+
+def disclosure_scope(paragraph, page_text, issuer_header):
+    """Bind the subject of this passage, never the entire issuer's filing."""
+    if not issuer_header:
+        return {}
+    # A paragraph covering more than one reporting perimeter cannot receive one label.
+    company = r"\b(?:company|parent|subsidiar(?:y|ies))\b"
+    group = r"\b(?:group|consolidated)\b"
+    if re.search(company, paragraph, re.I) and re.search(group, paragraph, re.I):
+        return {}
+
+    # A grammatical subject is stronger evidence than the name in a running header.
+    actor = re.match(
+        r"(?:(?:in|during|at) the (?:prior|current|previous|reporting|financial) (?:year|period),?\s+)?"
+        r"the (?P<actor>company|group) (?:also |previously |currently )?"
+        r"(?:held|holds|reported|reports|recognised|recognises|recorded|owns|owned|generated|achieved)\b",
+        paragraph,
+        re.I,
+    )
+    if actor:
+        return {
+            "scope": actor["actor"].lower(),
+            "scope_evidence": {
+                "issuer_header": issuer_header,
+                "basis": "explicit_subject",
+                "quotation": actor.group(),
+            },
+        }
+
+    # First-person KPIs need a definition of that same measure on the cited page.
+    metric = re.match(
+        r"our ([a-z]+(?: [a-z]+){0,6}?)[^a-z\s]*\s+(?:decreased|increased|rose|fell|was|grew)\b",
+        paragraph,
+        re.I,
+    )
+    if not metric or re.search(r"\b(?:parent|subsidiary|group|company)\b", paragraph, re.I):
+        return {}
+    definition = re.compile(
+        r"(?:^|(?<=[.!?])\s+)"
+        + re.escape(metric[1])
+        + r" (?:is|refers to|means)\b[^.!?]{0,300}?\b(?:run|manage|monitor) the (?P<actor>company|group)\b",
+        re.I,
+    )
+    matches = list(definition.finditer(page_text))
+    if any(
+        re.search(r"\b(?:not|never|excluding|rather than)\b", m.group(), re.I)
+        or re.match(
+            r"\s+(?:and|or)\s+(?:the\s+)?(?:group|company|parent|subsidiar)",
+            page_text[m.end() :],
+            re.I,
+        )
+        for m in matches
+    ):
+        return {}
+    if not matches or len({m["actor"].lower() for m in matches}) != 1:
+        return {}
+    return {
+        "scope": matches[0]["actor"].lower(),
+        "scope_evidence": {
+            "issuer_header": issuer_header,
+            "basis": "same_page_metric_definition",
+            "quotation": matches[0].group().strip(),
+        },
+    }
 
 
 def extract_notes(document, period, prior_period, company_name):
@@ -283,6 +349,17 @@ def extract_notes(document, period, prior_period, company_name):
             "group_guarantees": r"(?:guarantor|guarantees?).*(?:group|parent|subsidiar|loan|borrow|notes|debt)",
             "cash_comparability": r"(?:deposit|cash equivalent|money.market).*(?:matured|maturity|reclassif)",
         }
+        issuer_header = next(
+            (
+                b["text"]
+                for b in boxes
+                if verified
+                and b["box"][0][1] < 180
+                and canonical_name(b["text"]) == canonical_name(company_name)
+            ),
+            None,
+        )
+        page_text = " ".join(" ".join(c["text"] for c in row["cells"]) for row in rows)
         for paragraph in paragraphs:
             for topic, pattern in patterns.items():
                 if re.search(pattern, paragraph, re.I) and 50 <= len(paragraph) <= 1800:
@@ -299,6 +376,7 @@ def extract_notes(document, period, prior_period, company_name):
                         result["excerpts"].append(
                             {
                                 "topic": topic,
+                                **disclosure_scope(paragraph, page_text, issuer_header),
                                 "page": page["page"],
                                 "excerpt": paragraph,
                                 "attribution": "Company disclosure, OCR transcription; not independently verified",

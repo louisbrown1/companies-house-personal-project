@@ -120,7 +120,7 @@ def observed_links(items):
         key=lambda link: (
             not bool(
                 re.search(
-                    r"pillar|disclos|investor|annual|report|terms|legal|about|contact",
+                    r"pillar|disclos|investor|annual|report|terms|legal|about|contact|important[- ]information",
                     link["url"] + " " + link["label"],
                     re.I,
                 )
@@ -179,6 +179,10 @@ def shortlist_links(links, purpose, visited, company="", number=""):
             if purpose == "pillar3"
             else (0 if identity else 1 if home else 2)
         )
+        if purpose == "issuer" and re.search(
+            r"legal[- ]information|(?:/important-information/?$)", urlsplit(url).path, re.I
+        ):
+            rank = -1
         if rank < (3 if purpose == "pillar3" else 2):
             ranked.append((rank, link))
     if not ranked:

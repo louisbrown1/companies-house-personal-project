@@ -269,3 +269,35 @@ def test_genuine_company_number_conflict_is_still_rejected():
     d = document()
     d["pages"].append({"page": 4, "boxes": [box("Company registration number 99999999")]})
     assert "different_registration_number" in bind(d)["contradictions"]
+
+
+def test_peer_title_scan_requires_full_page_scope_and_falls_back_for_missing_scope():
+    statements = {
+        11: "Consolidated income statement",
+        12: "Consolidated balance sheet",
+        24: "Company balance sheet",
+    }
+    for company_in_band in (True, False):
+        pages = {}
+        broad = []
+
+        def read(index, headers_only=False):
+            values = [box(statements.get(index, "Ordinary report text"))]
+            if headers_only:
+                broad.append(index)
+            else:
+                pages[index] = values
+            return values
+
+        def narrow(index):
+            return (
+                [box("Ordinary report text")]
+                if index == 24 and not company_in_band
+                else [box(statements.get(index, "Ordinary report text"))]
+            )
+
+        result = discover(pages, read, 30, peer_headers=narrow)
+        assert result["targets"] == set(statements)
+        assert result["peer_title_scan"] == company_in_band
+        assert bool(broad) != company_in_band
+        assert all(i in pages for i in statements)

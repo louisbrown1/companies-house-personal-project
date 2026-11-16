@@ -1,4 +1,5 @@
 import asyncio
+import gzip
 import json
 from pathlib import Path
 
@@ -227,3 +228,29 @@ def test_high_resolution_retry_reuses_verified_discovery(tmp_path, monkeypatch):
     assert result["pages"][0] == original
     assert result["discovery"]["reused_for_high_resolution"]
     assert len(calls) == 1
+
+
+def test_customer_amortised_cost_balances_keep_counterparty_period_and_scope():
+    with gzip.open(Path(__file__).parent / "fixtures/barclays_scope.json.gz") as stream:
+        doc = json.load(stream)
+    expected = {
+        ("customer_loans", "2025-12-31"): "216111",
+        ("customer_loans", "2024-12-31"): "206786",
+        ("customer_deposits", "2025-12-31"): "246598",
+        ("customer_deposits", "2024-12-31"): "245409",
+    }
+    actual = {}
+    for row in hybrid.candidate_rows(doc, "bank"):
+        if {"customer_loans", "customer_deposits"}.isdisjoint(row["allowed_metrics"]):
+            continue
+        assert row["allowed_metrics"] == [row["mapping"]]
+        assert "customers" in row["label"]
+        for cell in row["cells"]:
+            assert (cell["scope"], cell["page"], cell["scale"], cell["currency"]) == (
+                "company",
+                203,
+                1000000,
+                "GBP",
+            )
+            actual[row["mapping"], cell["period"]] = cell["value"]
+    assert actual == expected

@@ -6,6 +6,86 @@ from decimal import Decimal
 from .reporting_dates import MONTH_NUMBERS, full_dates
 
 
+def _acronym_scope(pages, opening, company_name, period):
+    if not pages:
+        return None
+    cover = [line.strip() for line in pages[0].splitlines() if line.strip()]
+    if len(cover) < 2 or cover[0].casefold() != company_name.casefold():
+        return None
+    title = re.fullmatch(r"Pillar 3 ([A-Z][A-Z0-9]{1,9}) Disclosures (20\d{2})", cover[1])
+    if not title or title[2] != period[:4]:
+        return None
+    alias = re.escape(title[1])
+    definition = re.search(
+        re.escape(company_name) + r"\s*\([‘'“\"]" + alias + r"[’'”\"]", opening, re.I
+    )
+    declarations = re.findall(
+        r"sets out the Pillar 3 disclosures of (\w+) as at ([^.]+)\.", opening, re.I
+    )
+    if (
+        not definition
+        or not declarations
+        or any(
+            subject.casefold() != alias.casefold() or full_dates(date) != [period]
+            for subject, date in declarations
+        )
+    ):
+        return None
+    return f"{cover[0]} | {cover[1]} | {definition[0]} | disclosures of {title[1]} as at {declarations[0][1]}"
+
+
+def _bank_year_columns(pages, period, document_text):
+    """Bind adjacent KM1 pages through their repeated bank column header."""
+    columns = {}
+    previous = None
+    for index, page in enumerate(pages):
+        lines = [" ".join(line.split()) for line in page.splitlines() if line.strip()]
+        caption = re.findall(r"^Bank\na b\n(20\d{2}) (20\d{2})$", "\n".join(lines), re.M)
+        start = any(re.fullmatch(r"(?:UK )?KM1\s*[–-]\s*Key Metrics", line, re.I) for line in lines)
+        continuation = bool(
+            previous
+            and lines
+            and re.match(r"^(?:UK 11a|12 CET1|17 Liquidity coverage ratio)\b", lines[0], re.I)
+        )
+        if len(caption) != 1 or not (start or continuation) or "Group" in lines:
+            previous = None
+            continue
+        current, prior = caption[0]
+        if (
+            current != period[:4]
+            or prior >= current
+            or (continuation and previous[0] != caption[0])
+        ):
+            previous = None
+            continue
+        if start:
+            previous = (caption[0], [period, None])
+        dates = previous[1]
+        columns[index] = (f"Bank | a b | {current} {prior}", dates)
+        # A year header alone cannot establish the comparative's month and day.
+        # Match both leverage values to an explicitly dated bank narrative.
+        leverage = re.search(
+            r"^14 Leverage ratio[^\n]*?\(%\) (\d+\.\d+)% (\d+\.\d+)%$", "\n".join(lines), re.M
+        )
+        if leverage:
+            pattern = (
+                r"the Bank[’']s leverage ratio (?:decreased|increased) from "
+                + re.escape(leverage[2])
+                + r"% at (.{1,25}?) to "
+                + re.escape(leverage[1])
+                + r"% at (\d{1,2} [A-Za-z]+ 20\d{2})\b"
+            )
+            matches = list(re.finditer(pattern, document_text, re.I))
+            if len(matches) == 1:
+                earlier, latest = (full_dates(text) for text in matches[0].groups())
+                if len(earlier) == 1 and earlier[0][:4] == prior and latest == [period]:
+                    dates[1] = earlier[0]
+                    for entry, (header, bound_dates) in list(columns.items()):
+                        if bound_dates is dates:
+                            columns[entry] = (header + " | " + matches[0][0], dates)
+    return columns
+
+
 def km1_metrics(pages, company_name, period):
     opening = " ".join(" ".join(p.split()) for p in pages[:5])
     name = re.escape(company_name)
@@ -26,8 +106,11 @@ def km1_metrics(pages, company_name, period):
         re.I,
     )
     binding = dual or single
-    if not binding or full_dates(binding[1]) != [period]:
+    acronym_scope = None if binding else _acronym_scope(pages, opening, company_name, period)
+    if not acronym_scope and (not binding or full_dates(binding[1]) != [period]):
         return []
+    document_text = " ".join(" ".join(p.split()) for p in pages) if acronym_scope else ""
+    bank_columns = _bank_year_columns(pages, period, document_text) if acronym_scope else {}
     metrics = []
     previous_km1 = False
     for page_number, page in enumerate(pages, 1):
@@ -38,13 +121,19 @@ def km1_metrics(pages, company_name, period):
             re.search(r"^17 Liquidity coverage ratio", page, re.M | re.I)
         )
         previous_km1 = km1
-        if not (km1 or continuation):
+        if acronym_scope and page_number - 1 not in bank_columns:
+            continue
+        if not (km1 or continuation or acronym_scope):
             continue
         header = flat.split("Available own funds", 1)[0].split("Liquidity Coverage Ratio", 1)[0]
         dates = []
         scope = "bank (regulatory perimeter unspecified)"
         start, count = 0, 1
-        if dual:
+        if acronym_scope:
+            header, dates = bank_columns[page_number - 1]
+            count = len(dates)
+            scope = "company"
+        elif dual:
             # Two explicit column groups, repeated date sequences, and the
             # legal-name-to-Bank binding above are all required. Omit parent data.
             if not re.search(r"\bGroup Bank\b", header):
@@ -86,6 +175,10 @@ def km1_metrics(pages, company_name, period):
                 values = re.findall(r"\d+(?:\.\d+)?", row[1])
                 if len(values) != count:
                     continue
+                if acronym_scope and not re.fullmatch(
+                    r"\d+(?:\.\d+)?%(?: \d+(?:\.\d+)?%)*", row[1]
+                ):
+                    continue
                 basis, window = "point_in_time", None
                 if metric in {"lcr", "nsfr"}:
                     basis = "unspecified"
@@ -107,8 +200,21 @@ def km1_metrics(pages, company_name, period):
                         if note:
                             basis, window = "average", note[1].lower().replace(" ", "-")
                 for value, date in zip(values[start:], dates[start:]):
-                    if not 0 <= Decimal(value) <= (10000 if metric in {"lcr", "nsfr"} else 100):
+                    if not date or not 0 <= Decimal(value) <= (
+                        10000 if metric in {"lcr", "nsfr"} else 100
+                    ):
                         continue
+                    row_basis, row_window = basis, window
+                    if acronym_scope and metric == "lcr":
+                        note = re.search(
+                            r"the Bank[’']s 12-month average LCR for (\d{1,2} [A-Za-z]+ 20\d{2}) was "
+                            + re.escape(value)
+                            + r"%",
+                            document_text,
+                            re.I,
+                        )
+                        if note and full_dates(note[1]) == [date]:
+                            row_basis, row_window = "average", "12-month"
                     metrics.append(
                         {
                             "metric": metric,
@@ -118,13 +224,25 @@ def km1_metrics(pages, company_name, period):
                             "scale": 1,
                             "unit": "%",
                             "page": page_number,
-                            "reporting_basis": basis,
-                            "averaging_window": window,
+                            "reporting_basis": row_basis,
+                            "averaging_window": row_window,
                             "header_excerpt": header,
                             "excerpt": line,
-                            "scope_excerpt": binding[0],
+                            "scope_excerpt": acronym_scope or binding[0],
                             "basis": "Issuer-published KM1 table; literal PDF text. "
-                            + ("Averaging basis not specified. " if basis == "unspecified" else "")
+                            + (
+                                "Averaging basis not specified. "
+                                if row_basis == "unspecified"
+                                else ""
+                            )
+                            + (
+                                note[0] + ". "
+                                if acronym_scope
+                                and metric == "lcr"
+                                and row_basis == "average"
+                                and note
+                                else ""
+                            )
                             + "No independent compliance assessment.",
                         }
                     )

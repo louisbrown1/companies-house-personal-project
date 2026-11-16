@@ -394,3 +394,66 @@ async def test_pdf_and_html_downloads_have_separate_streamed_limits(
                 await pillar3.fetch_public(client, "https://example.com" + path, "example.com")
     if declared == "33":
         assert consumed == []
+
+
+def acronym_km1_pages():
+    return [
+        "Example Bank Limited\nPillar 3 EBL Disclosures 2026",
+        "Example Bank Limited (‘EBL’, ‘the Bank’)\nThis document sets out the Pillar 3 disclosures of EBL as at 31 March 2026.",
+        "UK KM1 – Key Metrics\nAvailable own funds (amounts)\n5 Common Equity Tier 1 ratio (%) 27.28% 40.98%\n7 Total capital ratio (%) 27.70% 41.73%\nBank\na b\n2026 2025",
+        "UK 11a Overall capital requirements (%) 19.81% 22.94%\n14 Leverage ratio excluding claims (%) 8.32% 11.39%\n17 Liquidity coverage ratio (%) 1038.69% 865.43%\n20 NSFR ratio (%) 744.92% 818.75%\nBank\na b\n2026 2025",
+        "The Bank’s leverage ratio decreased from 11.39% at 31 March 2025 to 8.32% at 31 March 2026. The Bank’s 12-month average LCR for 31 March 2026 was 1038.69%. At year end it was 1113.63%.",
+    ]
+
+
+def extract_acronym(pages):
+    return extract_pillar3(pages, "EXAMPLE BANK LIMITED", "2026-03-31")
+
+
+def test_acronym_scope_and_bank_km1_repeated_columns():
+    rows = extract_acronym(acronym_km1_pages())
+    assert len(rows) == 8
+    assert all(r["scope"] == "company" for r in rows)
+    values = {(r["metric"], r["period"]): r for r in rows}
+    for key, current, prior in [
+        ("cet1", "27.28", "40.98"),
+        ("total_capital_ratio", "27.70", "41.73"),
+        ("lcr", "1038.69", "865.43"),
+        ("nsfr", "744.92", "818.75"),
+    ]:
+        assert values[key, "2026-03-31"]["value"] == current
+        assert values[key, "2025-03-31"]["value"] == prior
+    assert values["lcr", "2026-03-31"]["averaging_window"] == "12-month"
+    assert values["nsfr", "2026-03-31"]["reporting_basis"] == "unspecified"
+
+
+@pytest.mark.parametrize(
+    "index,before,after",
+    [
+        (0, "Example Bank Limited", "Example Bank Holding Group Limited"),
+        (1, "(‘EBL’", "(‘EGH’"),
+        (1, "of EBL as at", "of EGH as at"),
+        (1, "31 March 2026", "30 March 2026"),
+        (2, "Bank\na b", "Group\na b"),
+        (2, "2026 2025", "2025 2026"),
+    ],
+)
+def test_acronym_rejects_wrong_scope_date_or_header(index, before, after):
+    pages = acronym_km1_pages()
+    pages[index] = pages[index].replace(before, after)
+    assert not extract_acronym(pages)
+
+
+def test_acronym_requires_bound_comparative_date_and_complete_rows():
+    pages = acronym_km1_pages()
+    pages[4] = pages[4].replace("11.39% at", "11.40% at")
+    pages[2] = pages[2].replace("27.70% 41.73%", "27.70%")
+    rows = extract_acronym(pages)
+    assert {r["period"] for r in rows} == {"2026-03-31"}
+    assert {r["metric"] for r in rows} == {"cet1", "lcr", "nsfr"}
+
+
+def test_acronym_continuation_must_repeat_same_bank_years():
+    pages = acronym_km1_pages()
+    pages[3] = pages[3].replace("2026 2025", "2026 2024")
+    assert {r["metric"] for r in extract_acronym(pages)} == {"cet1", "total_capital_ratio"}

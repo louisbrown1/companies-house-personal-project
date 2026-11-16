@@ -58,6 +58,52 @@ def test_approval_requires_resolution_and_ignores_client_name(setup):
         assert result.json()["approved_company"]["company_name"] == "Company A"
 
 
+def test_memo_review_is_bound_to_report_and_revisions(setup, monkeypatch):
+    from test_credit_memo import COMPANY, FACILITY, bm_evidence, bm_reviews
+
+    from agent_ui.credit_memo import report_facts
+
+    rows = bm_evidence()
+
+    async def resolve(query):
+        return {
+            "candidates": [
+                {"title": COMPANY["company_name"], "company_number": COMPANY["company_number"]}
+            ]
+        }
+
+    async def run(*args):
+        report_facts.get().extend(rows)
+        return "Published evidence report"
+
+    monkeypatch.setattr(ui, "resolve_company_via_mcp", resolve)
+    monkeypatch.setattr(ui, "run_agent_turn_with_retries", run)
+    monkeypatch.setenv("MODEL_PROVIDER", "gemini")
+    with TestClient(ui.app) as client:
+        assert approve(client, COMPANY).status_code == 200
+        result = client.post("/api/generate-report", json={"session_id": SID}).json()
+        payload = {
+            "session_id": SID,
+            "generated_at": result["generated_at"],
+            "revision": 0,
+            "facility": FACILITY.model_dump(mode="json"),
+            "reviews": {k: v.model_dump(mode="json") for k, v in bm_reviews(rows).items()},
+            "generate": True,
+        }
+        saved = client.post("/api/credit-memo", json=payload)
+        assert saved.status_code == 200, saved.text
+        assert "1.53×" in saved.json()["draft"]["text"]
+        assert client.post("/api/credit-memo", json=payload).status_code == 409
+        current = client.get("/api/report-status", params={"session_id": SID}).json()["report"][
+            "memo_workspace"
+        ]
+        assert current == saved.json()
+        payload.update(revision=1, generate=False, reviews={})
+        assert client.post("/api/credit-memo", json=payload).json()["draft"] is None
+        client.post("/api/reset-session", json={"session_id": SID})
+        assert client.post("/api/credit-memo", json=payload).status_code == 409
+
+
 def test_sessions_belong_to_browser(setup):
     with TestClient(ui.app) as first, TestClient(ui.app) as other:
         approve(first)
@@ -77,8 +123,13 @@ async def test_background_report_returns_immediately_and_persists_outcome(setup,
         approved={"company_number": A["company_number"], "company_name": A["title"]},
     )
     finish = asyncio.Event()
+    milestone = asyncio.Event()
 
     async def run(*args):
+        from agent_ui.research_requests import report_progress
+
+        await report_progress("Checking filed accounts.")
+        milestone.set()
         await finish.wait()
         if fail:
             raise TimeoutError()
@@ -89,7 +140,9 @@ async def test_background_report_returns_immediately_and_persists_outcome(setup,
         ui.GenerateReportRequest(session_id=SID, background=True), request
     )
     assert response.status_code == 202
-    assert (await ui.report_status(request, SID))["status"] == "running"
+    await asyncio.wait_for(milestone.wait(), 5)
+    status = await ui.report_status(request, SID)
+    assert status["status"] == "running" and status["progress"] == "Checking filed accounts."
     with pytest.raises(ui.HTTPException) as exc:
         await ui.generate_report(ui.GenerateReportRequest(session_id=SID, background=True), request)
     assert exc.value.status_code == 409

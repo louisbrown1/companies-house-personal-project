@@ -3,6 +3,8 @@
 Python FastAPI UI, Google ADK research agents, and a Companies House MCP server.
 The existing browser interface is retained; no React migration is needed.
 
+[File ingestion flowchart](docs/file-ingestion.md) covers annual accounts, detailed notes, peer comparisons and bank Pillar 3 disclosures.
+
 ## Setup
 
 Use Python 3.12 and uv 0.13.7. Install uv using the [official instructions](https://docs.astral.sh/uv/getting-started/installation/). From the project root:
@@ -851,7 +853,7 @@ If no latest-period benchmark is possible, a whole historical subject period may
 are withheld pending validated period lengths and accounting definitions. Peer extraction skips targeted detailed-note retrieval and extra Pillar 3
 website discovery; regulatory metrics present in statement context may be used, while missing regulatory comparisons remain gaps.
 
-The peer stage has a maximum 600-second budget, reduced to fit the remaining report deadline with time reserved for rendering. It is skipped when no time remains; completed peers survive a later failure or timeout. Optional model highlight selection is also bounded. The first run can be substantially slower because peer documents are newly
+Peer discovery and starting new candidates share a 600-second budget, capped by the report deadline. A registry-verified candidate that starts accounts extraction within that budget can finish using the remaining report time. The workflow reserves time for rendering and retains completed peers if a later candidate times out. Optional model highlight selection is also bounded. The first run can be substantially slower because peer documents are newly
 extracted. Use `REPORT_TIMEOUT_SEC=1800` to accommodate the primary report plus this
 stage. Primary company evidence remains available if optional peer comparison fails.
 The bounded sample is not representative: no sector average, ranking, market share,

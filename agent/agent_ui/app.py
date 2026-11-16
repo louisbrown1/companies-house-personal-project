@@ -18,11 +18,14 @@ from pydantic import BaseModel, ConfigDict, Field
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
-from reportlab.platypus import Paragraph, Preformatted, SimpleDocTemplate, Spacer
+from reportlab.platypus import LongTable, Paragraph, Preformatted, SimpleDocTemplate, Spacer
 from sqlalchemy.engine import make_url
 
+from .credit_memo import EvidenceReview, FacilityRequest, draft_memo, report_facts, reviewed_facts
 from .model_config import model_provider
 from .registry import call_registry_tool
+from .report_layout import layout_report
+from .research_requests import progress_sink
 from .state import StateConflict, StateStore
 from .validation import ReportValidationError
 from .workflow import generate_report as generate_validated_report
@@ -190,13 +193,60 @@ def _build_report_pdf_bytes(report_record: dict[str, Any]) -> bytes:
             story.append(Preformatted(chunk, mono_style))
             story.append(Spacer(1, 4))
     else:
-        paragraphs = [p.strip() for p in str(response_text).split("\n\n") if p.strip()]
-        if not paragraphs:
-            paragraphs = ["(No report content available)"]
-
-        for p in paragraphs:
-            html = xml_escape(p).replace("\n", "<br/>")
-            story.append(Paragraph(html, body_style))
+        lines = layout_report(str(response_text)).splitlines() or ["(No report content available)"]
+        i = 0
+        while i < len(lines):
+            line = lines[i].strip()
+            i += 1
+            columns = line.count("|") - 1
+            if (
+                2 <= columns <= 8
+                and line.startswith("| ")
+                and i < len(lines)
+                and lines[i] == "| " + " | ".join(["---"] * columns) + " |"
+            ):
+                rows = [line]
+                i += 1
+                while (
+                    i < len(lines)
+                    and lines[i].startswith("| ")
+                    and lines[i].count("|") == columns + 1
+                ):
+                    rows.append(lines[i])
+                    i += 1
+                cells = [
+                    [
+                        Paragraph(xml_escape(cell.strip()), meta_style)
+                        for cell in row[1:-1].split("|")
+                    ]
+                    for row in rows
+                ]
+                story.append(
+                    LongTable(
+                        cells,
+                        colWidths=[
+                            doc.width * n
+                            for n in (
+                                (0.25, 0.59, 0.16)
+                                if columns == 3
+                                else (0.24, 0.25, 0.35, 0.16)
+                                if columns == 4
+                                else (1 / columns,) * columns
+                            )
+                        ],
+                        repeatRows=1,
+                        splitInRow=1,
+                        style=[
+                            ("BACKGROUND", (0, 0), (-1, 0), "#e5f0eb"),
+                            ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                            ("LINEBELOW", (0, 0), (-1, -1), 0.4, "#cdd9d4"),
+                        ],
+                    )
+                )
+            elif line.startswith(("# ", "## ", "### ")):
+                story.append(Paragraph(xml_escape(line.lstrip("# ")), heading_style))
+            elif line:
+                story.append(Paragraph(xml_escape(line), body_style))
 
     doc.build(story)
     pdf_bytes = buf.getvalue()
@@ -454,6 +504,7 @@ async def generate_report(req: GenerateReportRequest, request: Request):
         request,
         old,
         running=time.time() + REPORT_TIMEOUT_SEC + 30,
+        progress=None,
         report=None,
         report_error=None,
     )
@@ -476,16 +527,24 @@ async def _background_report(sid, request, running, approved, prompt):
 
 
 async def _complete_report(sid, request, running, approved, prompt):
+    async def progress(message):
+        nonlocal running
+        running = await save_state(sid, request, running, progress=message)
+
+    facts = []
+    capture = report_facts.set(facts)
+    token = progress_sink.set(progress)
     try:
         response = await run_agent_turn_with_retries(approved, prompt)
         record = {
             "session_id": sid,
             "approved_company": approved,
             "response": response,
+            "memo_workspace": {"rows": facts, "revision": 0},
             "generated_at": datetime.now(timezone.utc).isoformat(),
         }
         await save_state(sid, request, running, running=None, report=record, report_error=None)
-        return record
+        return {**record, "display_text": layout_report(response)}
     except StateConflict:
         raise
     except BaseException as exc:
@@ -501,6 +560,9 @@ async def _complete_report(sid, request, running, approved, prompt):
         if not isinstance(exc, Exception):
             raise
         raise _http_exception_for_agent_error(exc)
+    finally:
+        report_facts.reset(capture)
+        progress_sink.reset(token)
 
 
 @app.get("/api/report-status")
@@ -513,17 +575,64 @@ async def report_status(
     common = {"approved_company": state.get("approved")}
     if state.get("running"):
         if state["running"] > time.time():
-            return {**common, "status": "running"}
+            return {**common, "status": "running", "progress": state.get("progress")}
         return {
             **common,
             "status": "failed",
             "error": "Report generation expired or the server stopped. No report was published.",
         }
     if state.get("report"):
-        return {**common, "status": "completed", "report": state["report"]}
+        record = state["report"]
+        return {
+            **common,
+            "status": "completed",
+            "report": {**record, "display_text": layout_report(record["response"])},
+        }
     if state.get("report_error"):
         return {**common, "status": "failed", "error": state["report_error"]}
     return {**common, "status": "idle"}
+
+
+class MemoRequest(SessionRequest):
+    generated_at: str = Field(max_length=80)
+    revision: int = Field(ge=0)
+    facility: FacilityRequest
+    reviews: dict[str, EvidenceReview] = Field(max_length=500)
+    analyst_view: str = Field(default="", max_length=4000)
+    generate: bool = False
+
+
+@app.post("/api/credit-memo")
+async def credit_memo(req: MemoRequest, request: Request):
+    require_token(request)
+    state = await session_state(req.session_id, request) or {}
+    record = state.get("report") or {}
+    workspace = record.get("memo_workspace")
+    if (
+        workspace is None
+        or record.get("generated_at") != req.generated_at
+        or workspace["revision"] != req.revision
+        or record.get("approved_company") != state.get("approved")
+    ):
+        raise HTTPException(409, "Report or review changed. Reload the report before saving.")
+    rows = workspace["rows"]
+    try:
+        reviewed_facts(rows, req.reviews)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    draft = (
+        await draft_memo(state["approved"], req.facility, rows, req.reviews, req.analyst_view)
+        if req.generate
+        else None
+    )
+    updated = {
+        **req.model_dump(mode="json", include={"facility", "reviews", "analyst_view"}),
+        "rows": rows,
+        "revision": req.revision + 1,
+        "draft": draft,
+    }
+    await save_state(req.session_id, request, state, report={**record, "memo_workspace": updated})
+    return updated
 
 
 @app.get("/api/report-pdf")

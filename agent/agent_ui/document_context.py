@@ -29,6 +29,7 @@ def canonical_name(value):
     value = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", value)
     value = normalise(value)
 
+    value = re.sub(r"\bp l c$", "plc", value)
     return re.sub(r"\bltd\b", "limited", value)
 
 
@@ -107,6 +108,26 @@ def statement_dates(document):
             if units:
                 region = [b for b in region if top(b) <= min(units) + 12]
 
+            # Split dates can share a row across comparative columns. Bind each
+            # day/month to the year directly below it using horizontal overlap.
+            split_dates = []
+            for cell in region:
+                match = re.fullmatch(r"(\d{1,2})\s*(" + MONTHS + r")", cell["text"].strip(), re.I)
+                if not match:
+                    continue
+                left, right = min(p[0] for p in cell["box"]), max(p[0] for p in cell["box"])
+                years_below = [
+                    b
+                    for b in region
+                    if re.fullmatch(r"20\d{2}", b["text"].strip())
+                    and 0 < top(b) - top(cell) <= 55
+                    and left - 6 <= sum(p[0] for p in b["box"]) / 4 <= right + 6
+                ]
+                if len(years_below) == 1:
+                    split_dates.extend(
+                        full_dates(f"{match[1]} {match[2]} {years_below[0]['text']}")
+                    )
+
             text = " ".join(b["text"] for b in sorted(region, key=top))
             text = re.sub(r"(?<=[A-Za-z])(?=20\d{2}\b)", " ", text)
 
@@ -114,11 +135,15 @@ def statement_dates(document):
 
             years = re.findall(r"\b(20\d{2})\b", text)
 
-            dates = full_dates(text)
+            dates = (
+                (split_dates + [d for b in region for d in full_dates(b["text"])])
+                if split_dates
+                else full_dates(text)
+            )
 
             import calendar
 
-            if len(set((d, m.lower()) for d, m in days)) == 1 and years:
+            if not split_dates and len(set((d, m.lower()) for d, m in days)) == 1 and years:
                 day, month = days[0]
 
                 try:
@@ -261,6 +286,28 @@ def bind_document(document, company_name, company_number, period):
     labelled_dates = labelled_period_dates(cover)
     cover_match = cover_match or period in labelled_dates
 
+    # A title on the next leaf can carry the statutory period when the cover only has a year.
+    title_dates = set()
+    for page in identity_pages:
+        if page["page"] in {2, 3}:
+            title = " ".join(
+                b["text"]
+                for row in rows_from_boxes(page["boxes"])[:3]
+                for b in row["cells"]
+                if b.get("score", 1) >= 0.90
+            )
+            match = re.match(
+                r"(?:annual report and accounts|financial statements|strategic report) for the "
+                r"(?:\d+ weeks? )?(?:period|year) ended\s+(.{6,20})",
+                title,
+                re.I,
+            )
+            if match:
+                title_dates.update(labelled_period_dates("period ended " + match[1]))
+    if title_dates:
+        labelled_dates = [*labelled_dates, *title_dates]
+        cover_match = cover_match or period in title_dates
+
     dated = statement_dates(document)
 
     statement_match = any(e["latest_header_date"] == period for e in dated)
@@ -331,6 +378,16 @@ def bind_document(document, company_name, company_number, period):
     return {**document, "identity": identity}
 
 
+def parent_accounts_header(page):
+    """An explicit page heading overrides a preceding consolidated section."""
+    return any(
+        b["box"][0][1] < 150
+        and normalise(b["text"])
+        in {"parent company accounts", "parent company financial statements"}
+        for b in page["boxes"]
+    )
+
+
 def section_scope(document, page):
     """Inherit scope only from an explicit company/group financial-statements section."""
 
@@ -347,6 +404,8 @@ def section_scope(document, page):
         if p["page"] > page:
             continue
 
+        if parent_accounts_header(p):
+            starts.append((p["page"], "company"))
         text_boxes = [b for b in p["boxes"] if re.search(r"[A-Za-z]{3}", b["text"])]
         typical = median([height(b) for b in text_boxes]) if text_boxes else 0
         first_y = min((top(b) for b in text_boxes), default=0)

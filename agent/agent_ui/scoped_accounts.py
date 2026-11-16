@@ -12,7 +12,9 @@ BANK_LABELS = {
     "net interest income": "net_interest_income",
     "total income": "total_income",
     "loans and advances to customers": "customer_loans",
+    "loans and advances at amortised cost to customers": "customer_loans",
     "customer deposits": "customer_deposits",
+    "deposits at amortised cost from customers": "customer_deposits",
     "customers accounts": "customer_deposits",
     "amounts due to banks": "credit_institution_funding",
     "impairment charge release on loans and advances to customers": "loan_impairment_expense",
@@ -113,7 +115,7 @@ def column_headers(boxes, heading_y, header_padding=20):
     return result
 
 
-def extract_scoped_figures(document, period, company_name, scope):
+def extract_scoped_figures(document, period, company_name, scope, conflict_keys=None):
     figures, gaps, conflicts = {}, [], set()
     expected = date.fromisoformat(period)
     for page in document["pages"]:
@@ -187,6 +189,8 @@ def extract_scoped_figures(document, period, company_name, scope):
             if metric in figures and figures[metric]["value"] != fact["value"]:
                 figures.pop(metric)
                 conflicts.add(metric)
+                if conflict_keys is not None:
+                    conflict_keys.append([scope, period, metric])
                 gaps.append(f"{scope} {metric}: conflicting values withheld.")
             else:
                 figures[metric] = fact

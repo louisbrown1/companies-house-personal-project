@@ -340,6 +340,77 @@ def header_dates(boxes):
     return dates
 
 
+def section_subtotals(block, title, columns, page):
+    """Recognise a printed closing subtotal only when its column reconciles."""
+    if not re.search(r"balance sheet|statement of financial position", title, re.I):
+        return []
+    rows = rows_from_boxes(block)
+    result = []
+    boundaries = {
+        "current assets": {
+            "total assets",
+            "non current assets",
+            "current liabilities",
+            "liabilities",
+        },
+        "current liabilities": {
+            "non current liabilities",
+            "total liabilities",
+            "net current assets",
+            "net current liabilities",
+        },
+    }
+    for i, heading in enumerate(rows):
+        if len(heading["cells"]) != 1:
+            continue
+        source = heading["cells"][0]
+        section = normalise(source["text"])
+        if section not in boundaries or source.get("score", 1) < 0.94:
+            continue
+        detail = []
+        for j in range(i + 1, len(rows) - 1):
+            cells = rows[j]["cells"]
+            if all(numeric(b) for b in cells):
+                next_label = normalise(rows[j + 1]["cells"][0]["text"])
+                if len(detail) < 2 or next_label not in boundaries[section]:
+                    break
+                verified = {}
+                for col in columns:
+                    selected = []
+                    for line in [*detail, cells]:
+                        hits = [
+                            b
+                            for b in line
+                            if numeric(b) and abs(right(b) - col["x"]) <= col["tolerance"]
+                        ]
+                        if len(hits) != 1 or hits[0].get("score", 1) < 0.96:
+                            break
+                        selected.append(hits[0])
+                    if len(selected) != len(detail) + 1:
+                        continue
+                    values = [number(b["text"]) for b in selected]
+                    if sum(values[:-1]) == values[-1]:
+                        verified[col["id"]] = selected[-1]
+                if verified:
+                    result.append(
+                        {
+                            "id": f"p{page}r{j}",
+                            "label": "Total " + source["text"],
+                            "labels": [source],
+                            "cells": verified,
+                            "source_section": source["text"],
+                            "detail_count": len(detail),
+                        }
+                    )
+                break
+            if not any(numeric(b) for b in cells) or not re.search(
+                r"[a-z]", cells[0]["text"], re.I
+            ):
+                break
+            detail.append(cells)
+    return result
+
+
 def build_tables(document, periods):
     from .hybrid_accounts import TITLES
 
@@ -351,6 +422,8 @@ def build_tables(document, periods):
     # Retain literal unit evidence from the same PDF's standard OCR pass, never infer it.
     standard = {}
     cached = accounts.CACHE / (document["sha256"] + "-ocr-v5.json")
+    if not cached.exists():
+        cached = accounts.CACHE / (document["sha256"] + "-peer-statements-v1.json")
     if cached.exists():
         source = json.loads(cached.read_text(encoding="utf-8"))
         if source.get("sha256") == document["sha256"] and source.get("page_count") == document.get(
@@ -593,6 +666,7 @@ def build_tables(document, periods):
                 hits = [b for b in row["values"] if abs(right(b) - col["x"]) <= col["tolerance"]]
                 if len(hits) == 1:
                     row["cells"][col["id"]] = hits[0]
+        subtotals = section_subtotals(block, title["text"], columns, page["page"])
         tables.append(
             {
                 "id": f"p{page['page']}",
@@ -601,6 +675,7 @@ def build_tables(document, periods):
                 "headers": headers,
                 "columns": columns,
                 "rows": rows,
+                **({"subtotals": subtotals} if subtotals else {}),
                 "requires_total": adjusted,
                 "pdf_sha256": document["sha256"],
             }
@@ -611,7 +686,7 @@ def build_tables(document, periods):
 def validate_plan(payload, table):
     plan = TablePlan.model_validate(parse_model_json(payload))
     columns = {c["id"]: c for c in table["columns"]}
-    rows = {r["id"]: r for r in table["rows"]}
+    rows = {r["id"]: r for r in [*table["rows"], *table.get("subtotals", [])]}
     if len({c.column_id for c in plan.columns}) != len(plan.columns) or len(
         {r.row_id for r in plan.rows}
     ) != len(plan.rows):
@@ -680,6 +755,7 @@ def validate_plan(payload, table):
                 "cell_id": cell["id"],
                 "source_box": cell["box"],
                 "source_text": cell["text"],
+                "source_label": row.get("source_section", row["label"]),
                 "ocr_confidence": cell.get("score", 1),
                 "source_row": row["id"],
                 "excerpt": row["label"] + " | " + cell["text"],
@@ -699,6 +775,12 @@ def validate_plan(payload, table):
                     "basis_ids": proposal.basis_ids,
                 },
             }
+            if "source_section" in row:
+                fact["method"] = (
+                    "Printed section subtotal reconciled to component rows in the dated column"
+                )
+                fact["interpretation_evidence"]["component_count"] = row["detail_count"]
+                fact["interpretation_evidence"]["section_heading_id"] = row["labels"][0]["id"]
             if key in facts and any(
                 facts[key][k] != fact[k] for k in ("value", "scale", "currency")
             ):
@@ -710,18 +792,7 @@ def validate_plan(payload, table):
     return facts, {"rejected": rejected, "conflicts": [list(k) for k in conflicts]}
 
 
-async def interpret_table(table, identity):
-    from google.adk.models.llm_request import LlmRequest
-    from google.genai import types
-
-    from .document_memory import active_memory
-    from .model_config import agent_model
-
-    memory = active_memory.get()
-    if memory:
-        memory.check(table["pdf_sha256"], identity)
-        memory.observe(table)
-    use_cache = memory is None and os.getenv("DOCUMENT_TABLE_PLAN_CACHE", "1") != "0"
+def validated_column_options(table):
     options = {}
     for col in table["columns"]:
         scopes = {s["scope"] for s in col["scopes"]}
@@ -739,6 +810,22 @@ async def interpret_table(table, identity):
             "unit_id": col["units"][0]["id"],
             "basis_ids": col["total_ids"],
         }
+    return options
+
+
+async def interpret_table(table, identity):
+    from google.adk.models.llm_request import LlmRequest
+    from google.genai import types
+
+    from .document_memory import active_memory
+    from .model_config import agent_model
+
+    memory = active_memory.get()
+    if memory:
+        memory.check(table["pdf_sha256"], identity)
+        memory.observe(table)
+    use_cache = memory is None and os.getenv("DOCUMENT_TABLE_PLAN_CACHE", "1") != "0"
+    options = validated_column_options(table)
     if not options:
         return {}, {"status": "unsupported_source_context", "rejected": [], "conflicts": []}
     eligible = [r for r in table["rows"] if any(metric_compatible(m, r["label"]) for m in METRICS)]
@@ -786,13 +873,14 @@ async def interpret_table(table, identity):
             + identity["company_name"]
             + "\nSOURCE COLUMN OPTIONS:\n"
         )
-        for c in table["columns"]:
+        from .document_bundle import table_columns
+
+        for c in table.get("okf_columns") or table_columns(table):
             if c["id"] not in options:
                 continue
             scope = c["scopes"][0]
             unit = c["units"][0]
-            proof = scope["text"][:350]
-            prompt += f"{c['id']}: {c['periods'][0]}, {scope['scope']}, GBP scale {unit['scale']}; scope evidence {proof}; unit {unit['text']}; statutory basis {c['total_ids'] or 'no adjusted columns'}\n"
+            prompt += f"{c['id']}: {c['periods'][0]}, {scope['scope']}, GBP scale {unit['scale']}; scope evidence {scope['id']} {scope['text'][:350]}; unit {unit['id']} {unit['text']}; statutory basis {c['basis'] or 'no adjusted columns'}\n"
         prompt += (
             "METRIC DEFINITIONS: "
             + json.dumps({m: METRICS[m] for m in offered})
@@ -946,12 +1034,55 @@ async def interpret_document(document, periods, memory=None):
 
 async def _interpret_document(document, periods):
     tables = build_tables(document, periods)
+    if tables:
+        from .document_bundle import DocumentBundle
+
+        with DocumentBundle(document) as bundle:
+            for table in tables:
+                table["okf_columns"] = bundle.statement_table(table)
+            return await interpret_tables(tables, document)
+    return await interpret_tables([], document)
+
+
+async def interpret_tables(tables, document):
     facts = {}
     conflicts = set()
     audits = []
     for table in tables:
         try:
             found, audit = await interpret_table(table, document["identity"])
+            printed_rows = [
+                {"row_id": row["id"], "metric": "total_assets"}
+                for row in table["rows"]
+                if normalise(row["label"]) == "total assets"
+                and re.search(
+                    r"balance sheet|statement of financial position", table["title"], re.I
+                )
+            ]
+            printed_rows.extend(
+                {"row_id": row["id"], "metric": normalise(row["source_section"]).replace(" ", "_")}
+                for row in table.get("subtotals", [])
+            )
+            if printed_rows:
+                plan = {
+                    "columns": list(validated_column_options(table).values()),
+                    "rows": printed_rows,
+                }
+                printed, printed_audit = validate_plan(plan, table)
+                conflicts.update(tuple(key) for key in printed_audit.get("conflicts", []))
+                for key, fact in printed.items():
+                    if key[2] == "total_assets":
+                        fact["method"] = (
+                            "Explicit total assets row validated against the dated source column"
+                        )
+                    if (
+                        key in found
+                        and Decimal(found[key]["value"]) * found[key]["scale"]
+                        != Decimal(fact["value"]) * fact["scale"]
+                    ):
+                        conflicts.add(key)
+                    else:
+                        found[key] = fact
             for key, value in found.items():
                 if (
                     key in facts

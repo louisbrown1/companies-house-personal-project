@@ -13,12 +13,20 @@ sources:
   - id: extraction
     resource: repo:agent/agent_ui/hybrid_accounts.py
     title: Source-bound statement extraction
+  - id: columns
+    resource: repo:tests/test_table_interpretation.py
+    title: Independent interpretation of dated source cells
 ---
 # Interpretation
 
 Preserve legal entity, company/group scope, reporting date, currency and printed
 scale. Use explicit source columns; never fill missing values with zero. Keep
 same-filing comparatives distinct from a separate year's filed accounts.[^extraction]
+
+When choosing a metric for an unfamiliar row label, read it with the statement
+title and the headers of the populated column. A blank comparative cell can
+coexist with a clearly identified current-year amount. Assess the row using
+the evidence available for that period.[^columns]
 
 Profit before tax and profit after tax are different metrics. Operating profit,
 cash generated from operations, and closing cash are different measures. Match

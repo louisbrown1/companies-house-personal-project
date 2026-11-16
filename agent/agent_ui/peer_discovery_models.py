@@ -18,6 +18,7 @@ class Quote(DiscoveryModel):
 
 class BusinessFacet(Quote):
     code: Literal[
+        "current_accounts",
         "savings",
         "mortgages",
         "residential_mortgages",
@@ -84,17 +85,55 @@ class CandidateProposal(Quote):
     )
 
 
+class FilingCitation(DiscoveryModel):
+    text: str
+    url: HttpUrl
+
+
+class CriterionEvidence(DiscoveryModel):
+    criterion: Literal["product", "customer segment", "operating geography"]
+    status: Literal["supported", "unestablished", "unavailable"]
+    explanation: str
+    subject: FilingCitation | None = None
+    candidate: FilingCitation | None = None
+
+
 class CandidateDecision(DiscoveryModel):
+    criteria: list[CriterionEvidence] = Field(default_factory=list)
     name: str
     company_number: str | None = None
-    status: Literal["shortlisted", "excluded", "included"]
+    status: Literal["lead", "shortlisted", "excluded", "included"]
     reasons: list[str]
     discovery_evidence: Quote | None = None
     profile: BusinessProfile | None = None
     shared_facets: list[str] = Field(default_factory=list)
 
 
+PeerAction = Literal["switch_directory", "competitor_search", "sector_search"]
+
+
+class ResearchStep(DiscoveryModel):
+    action: PeerAction
+    reason: str = Field(min_length=1, max_length=300)
+    expected_evidence: str = Field(min_length=1, max_length=300)
+    outcome: str = ""
+
+
+class PeerResearchState(DiscoveryModel):
+    company_number: str
+    issuer_sources: list[str]
+    verified_facets: list[str]
+    missing_evidence: str = "An independent candidate with verified business overlap"
+    seconds_remaining: int = Field(ge=0)
+    available_actions: list[PeerAction]
+    first_lead_source: str | None = None
+    candidate_outcomes: list[str] = Field(default_factory=list)
+    steps: list[ResearchStep] = Field(default_factory=list)
+
+
 class DiscoveryAudit(DiscoveryModel):
+    filing_discovery: bool = False
+    research: PeerResearchState | None = None
     status: Literal["completed", "partial", "unavailable"] = "unavailable"
     subject: BusinessProfile | None = None
     candidates: list[CandidateDecision] = Field(default_factory=list)

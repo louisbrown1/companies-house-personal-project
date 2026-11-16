@@ -164,8 +164,11 @@ async def _advanced_company_search_impl(
     company_status: Optional[List[str]] = None,
     size: int = 20,
     start_index: int = 0,
+    company_type: Optional[str] = None,
 ) -> Dict[str, Any]:
     params: Dict[str, Any] = {"size": size, "start_index": start_index}
+    if company_type:
+        params["company_type"] = company_type
     if sic_codes:
         params["sic_codes"] = ",".join(sic_codes)
     if location:
@@ -241,10 +244,11 @@ async def advanced_company_search(
     company_status: Optional[List[str]] = None,
     size: int = 20,
     start_index: int = 0,
+    company_type: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Advanced search (GET /advanced-search/companies) for competition sizing."""
     return await _advanced_company_search_impl(
-        sic_codes, location, company_status, size, start_index
+        sic_codes, location, company_status, size, start_index, company_type
     )
 
 

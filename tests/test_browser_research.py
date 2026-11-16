@@ -419,3 +419,71 @@ def test_old_disclosure_links_do_not_complete_current_period_discovery():
     assert not browser.disclosure_matches_period(
         "https://example.com/pillar3.pdf", "Pillar 3 2024", "2026-03-31"
     )
+
+
+@pytest.mark.asyncio
+async def test_bank_issuer_fallback_uses_secure_directory_hint_and_matching_declaration(
+    monkeypatch,
+):
+    from agent_ui import peer_directory
+
+    name, number = "Example Bank UK PLC", "00123456"
+    product = "https://www.examplebank.co.uk/accounts/"
+    legal = "https://www.examplebank.co.uk/important-information/"
+    markup = (
+        '<div class="banks-and-building-societies__accordion-item"><h2>Example Bank</h2>'
+        '<h4>Personal:</h4><a href="http://www.examplebank.co.uk/accounts/">Accounts</a></div>'
+    )
+    text = (
+        "Other Bank PLC. Registered in England. Registered No. 654321. "
+        "Example Bank UK PLC is authorised by the Prudential Regulation Authority "
+        "(Financial Services Register No. 654322). Registered in England. Registered No: 123456."
+    )
+
+    async def fetch(*args):
+        return markup.encode(), peer_directory.DIRECTORY
+
+    async def unavailable(*args):
+        raise ValueError("Tavily unavailable")
+
+    async def discover(company, crn, purpose, seeds):
+        assert (company, crn, purpose, seeds) == (name, number, "issuer", [product])
+        return browser.BrowserDiscovery(
+            status="completed",
+            pages=[browser.BrowserPage(url=legal, text=text, retrieved_at="2026-11-15T12:00:00Z")],
+        )
+
+    monkeypatch.setenv("BROWSER_RESEARCH_ENABLED", "1")
+    monkeypatch.setattr(peer_directory, "fetch_public", fetch)
+    monkeypatch.setattr(peer_discovery.TavilyResearch, "api_issuer_pages", unavailable)
+    monkeypatch.setattr(browser, "discover", discover)
+    web = peer_discovery.TavilyResearch(None, DiscoveryAudit())
+    web.sector = "bank"
+    pages = await web.issuer_pages(name, number)
+    assert len(pages) == 1 and str(pages[0].url) == legal
+    assert peer_discovery.identity_quote(pages[0].text, number)
+
+
+def test_legal_disclosure_keeps_registered_number_with_named_entity():
+    from agent_ui.pillar3 import publisher_identity
+
+    text = (
+        "Example Bank UK PLC. Financial Services Register No. 765432. "
+        "Registered in England. Registered No. 123456. "
+        "Example Bank PLC is registered in Scotland. Registered No. 654321. "
+        "Example Wealth Limited Company Number 345678."
+    )
+    assert publisher_identity(text, "Example Bank UK PLC", "00123456")
+    for wrong in ("00765432", "00654321", "00345678", "00123457"):
+        assert not publisher_identity(text, "Example Bank UK PLC", wrong)
+
+
+def test_issuer_shortlist_retains_observed_disclosure_on_navigation_heavy_page():
+    base = "https://examplebank.co.uk/"
+    items = [{"url": base + str(i), "label": "Products"} for i in range(70)]
+    legal = base + "important-information/"
+    items.extend(
+        [{"url": base + "contact", "label": "Contact"}, {"url": legal, "label": "Site information"}]
+    )
+    options = browser.shortlist_links(browser.observed_links(items), "issuer", {base})
+    assert [item["url"] for item in options] == [legal]

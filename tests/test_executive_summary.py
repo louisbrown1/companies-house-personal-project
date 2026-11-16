@@ -29,15 +29,13 @@ def setup():
     )
 
 
-def test_summary_is_first_has_six_bullets_and_explicit_missing_evidence():
+def test_summary_is_first_and_explains_missing_evidence_in_prose():
     bundle, groups = setup()
     report = render_report(bundle, groups, [])
     summary = report.split("## Executive summary")[1].split("## Business Model Summary")[0]
-    assert len([line for line in summary.splitlines() if line.startswith("- ")]) == 6
+    assert len([line for line in summary.splitlines() if line.startswith("- ")]) == 0
     assert "B & M RETAIL LIMITED" in summary and "[ev_001]" in summary
-    assert "Financial health cannot be summarised" in summary
-    assert "Accounts-note coverage is missing" in summary
-    assert "not a credit rating or lending recommendation" in summary
+    assert "does not establish how earnings or liquidity changed" in summary
 
 
 def test_summary_preserves_deterioration_and_latest_period_despite_model_selection():
@@ -52,12 +50,22 @@ def test_summary_preserves_deterioration_and_latest_period_despite_model_selecti
     latest = evidence(
         bundle,
         "financial_observation",
-        {"observation": "2026-03-28: current ratio 0.75×.", "inputs": ["ev_001"]},
+        {
+            "period": "2026-03-28",
+            "metric": "current_ratio",
+            "observation": "2026-03-28: current ratio 0.75×.",
+            "inputs": ["ev_001"],
+        },
     )
     profit = evidence(
         bundle,
         "financial_observation",
-        {"observation": "Operating profit decreased 50.00% between periods.", "inputs": ["ev_002"]},
+        {
+            "period": "2026-03-28",
+            "metric": "operating_profit",
+            "observation": "Operating profit decreased 50.00% between periods.",
+            "inputs": ["ev_002"],
+        },
     )
     groups.update(financial_observations=[latest, old, profit], financial_selected=[old])
     summary = "\n".join(render_executive_summary(bundle, groups))
@@ -86,12 +94,8 @@ def test_summary_keeps_ratings_separate_and_extraction_caveat():
         {"provider": "Yelp", "rating_ids": []},
     ]
     summary = "\n".join(render_executive_summary(bundle, groups))
-    assert (
-        f"Trustpilot: 3.9/5 from 6,640 reviews (brand/business profile; Tavily extraction, may be cached) [{eid}]"
-        in summary
-    )
-    assert "Ratings unavailable for Yelp" in summary
-    assert "Reviews do not establish creditworthiness" in summary
+    assert "Trustpilot brand profile showed 3.9/5 from 6,640 reviews" in summary
+    assert f"[{eid}]" in summary and "may be cached" in summary
 
 
 def test_external_identity_cannot_inject_summary_sections_or_citations():
@@ -100,3 +104,40 @@ def test_external_identity_cannot_inject_summary_sections_or_citations():
     report = render_report(bundle, groups, [])
     assert "\n## Executive summary\n" in report
     assert "[ev_999]" not in report
+
+
+def test_takeaways_explain_only_latest_comparable_bank_evidence():
+    from agent_ui.banking_notes import add_banking_note_evidence
+
+    bundle, groups = setup()
+    period = "2026-03-31"
+    evidence(bundle, "accounts_filing", {"period_ended": period})
+    rows = [
+        dict(
+            metric="cet1",
+            scope="company",
+            period=date,
+            value=value,
+            unit="%",
+            scale=1,
+            page=6,
+            reporting_basis="point_in_time",
+            averaging_window=None,
+            excerpt="KM1 CET1",
+        )
+        for date, value in [(period, "27.28"), ("2025-03-31", "40.98")]
+    ]
+    filing = dict(
+        period=period,
+        url="https://example.com/bank",
+        banking_notes=dict(metrics=rows, disclosures=[], gaps=[]),
+    )
+    add_banking_note_evidence(bundle, groups, [filing])
+    summary = "\n".join(render_executive_summary(bundle, groups))
+    assert "less core equity capital per pound of risk-weighted assets" in summary
+    assert summary.index("less core equity") < summary.index("### Key figures")
+    bundle, groups = setup()
+    evidence(bundle, "accounts_filing", {"period_ended": period})
+    rows[1]["reporting_basis"] = "unspecified"
+    add_banking_note_evidence(bundle, groups, [filing])
+    assert "less core equity" not in "\n".join(render_executive_summary(bundle, groups))

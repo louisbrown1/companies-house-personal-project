@@ -127,7 +127,7 @@ def test_summary_accepts_bank_scope_without_claiming_known_perimeter():
     bundle, groups = EvidenceBundle(evidence=[], uncertainty=[]), {}
     add_financial_evidence(bundle, groups, {"filings": [filing], "gaps": []})
     summary = render_executive_summary(bundle, groups)
-    liquidity = next(line for line in summary if line.startswith("- **Liquidity"))
-    followup = next(line for line in summary if line.startswith("- **Follow-up"))
+    liquidity = next(line for line in summary if "207.7%" in line)
+    followup = next(line for line in summary if "leave gaps in" in line)
     assert "207.7%" in liquidity and "perimeter unspecified" in liquidity
     assert "CET1, NSFR" in followup and "LCR" not in followup

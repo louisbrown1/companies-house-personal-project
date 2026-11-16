@@ -14,6 +14,7 @@ from urllib.parse import urljoin, urlsplit
 import httpx
 
 from .document_context import canonical_name
+from .pillar3_group import parent_group_metrics
 from .pillar3_tables import km1_metrics
 from .reporting_dates import full_dates
 from .research_requests import post_json
@@ -212,7 +213,7 @@ def page_links(markup, landing):
     return links
 
 
-def publisher_identity(markup, company_name, company_number):
+def publisher_registration_quote(markup, company_name, company_number):
     plain = html.unescape(
         re.sub(
             r"<script\b[^>]*>.*?</script>|<style\b[^>]*>.*?</style>", " ", markup, flags=re.I | re.S
@@ -220,29 +221,39 @@ def publisher_identity(markup, company_name, company_number):
     )
     plain = re.sub(r"<[^>]+>", " ", plain)
     if canonical_name(company_name) not in canonical_name(plain):
-        return False
+        return None
     # Zero padding is formatting, not a fuzzy identifier match. Require an
     # explicit company label so FCA/PRA reference numbers cannot authenticate it.
-    numbers = re.findall(
-        r"\bcompany\s+(?:registration\s+)?(?:number|no\.?)\s*:?\s*([A-Z]{2}\d{6}|\d{6,8})\b",
-        plain,
-        re.I,
-    )
     # Bind this common legal formulation directly to the named company; a
     # nearby FCA/PRA number or another entity's registration is insufficient.
     legal_name = re.escape(company_name).replace(r"\ ", r"\s+")
-    numbers.extend(
-        re.findall(
-            r"\b" + legal_name + r"\s+(?:is\s+)?(?:a\s+)?company\s+"
-            r"(?:registered|incorporated)\s+in\s+"
-            r"(?:England(?:\s+and\s+Wales)?|Wales|Scotland|Northern\s+Ireland)\s*"
-            r"(?:\(\s*)?(?:under\s+)?(?:company\s+)?(?:registration\s+)?"
-            r"(?:number|no\.?)\s*:?\s*([A-Z]{2}\d{6}|\d{6,8})\b",
-            plain,
-            re.I,
-        )
+    declaration = (
+        r"\b"
+        + legal_name
+        + r"\b(?:(?!\b(?:plc|limited|ltd|llp|registered\s+(?:no\.?|number)|company\s+(?:registration\s+)?(?:no\.?|number))\b).){0,400}?"
     )
-    return company_number.upper() in {n.upper().zfill(8) for n in numbers}
+    number = r"([A-Z]{2}\d{6}|\d{6,8})\b"
+    jurisdiction = r"(?:England(?:\s+and\s+Wales)?|Wales|Scotland|Northern\s+Ireland)"
+    labels = (
+        declaration + r"\bcompany\s+(?:registration\s+)?(?:number|no\.?)\s*:?\s*",
+        declaration
+        + r"\bregistered\s+in\s+"
+        + jurisdiction
+        + r"\s*[.,;]?\s*(?:\(\s*)?(?:registered\s+)?(?:number|no\.?)\s*:?\s*",
+        r"\b" + legal_name + r"\s+(?:is\s+)?(?:a\s+)?company\s+"
+        r"(?:registered|incorporated)\s+in\s+" + jurisdiction + r"\s*"
+        r"(?:\(\s*)?(?:under\s+)?(?:company\s+)?(?:registration\s+)?"
+        r"(?:number|no\.?)\s*:?\s*",
+    )
+    for label in labels:
+        for match in re.finditer(label + number, plain, re.I | re.S):
+            if match[1].upper().zfill(8) == company_number.upper():
+                return match[0]
+    return None
+
+
+def publisher_identity(markup, company_name, company_number):
+    return publisher_registration_quote(markup, company_name, company_number) is not None
 
 
 async def collect_pillar3(company_name, company_number, period, known_sources=()):
@@ -382,6 +393,7 @@ async def collect_pillar3(company_name, company_number, period, known_sources=()
                     not bool(re.search(r"pillar[\s_-]*(?:3|iii)", u, re.I)),
                 )
             )
+            supplements = {}
             for url in pdfs[:4]:
                 host = urlsplit(url).hostname
                 identity_url = (
@@ -397,6 +409,10 @@ async def collect_pillar3(company_name, company_number, period, known_sources=()
                     data, url = await fetch_public(client, url, host)
                     pages = await asyncio.to_thread(pdf_pages, data)
                     metrics = extract_pillar3(pages, company_name, period)
+                    parent = False
+                    if not metrics:
+                        metrics = parent_group_metrics(pages, company_name, period)
+                        parent = bool(metrics)
                     if not metrics:
                         failures.add("document_identity_period_or_layout_unsupported")
                         continue
@@ -405,10 +421,15 @@ async def collect_pillar3(company_name, company_number, period, known_sources=()
                         metric.update(
                             document_sha256=digest,
                             publisher_identity_url=identity_url,
-                            issuer_company_number=company_number,
                         )
-                    return [
+                        if parent:
+                            metric["related_bank_company_number"] = company_number
+                        else:
+                            metric["issuer_company_number"] = company_number
+                    supplements.setdefault(
+                        parent,
                         {
+                            "parent_group_disclosure": parent,
                             "period": period,
                             "url": url,
                             "source_kind": "other",
@@ -420,10 +441,14 @@ async def collect_pillar3(company_name, company_number, period, known_sources=()
                             },
                             "sha256": digest,
                             "publisher_page": identity_url,
-                        }
-                    ], None
+                        },
+                    )
+                    if len(supplements) == 2:
+                        break
                 except (httpx.HTTPError, ValueError, OSError):
                     failures.add("document_fetch_or_parse_failed")
+            if supplements:
+                return list(supplements.values()), None
             reason = ", ".join(sorted(failures)) or "no_candidate_disclosure"
             return (
                 [],

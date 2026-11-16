@@ -56,6 +56,15 @@ class ResearchBudget:
 active_budget = ContextVar("research_budget", default=None)
 
 
+progress_sink = ContextVar("report_progress_sink", default=None)
+
+
+async def report_progress(message):
+    sink = progress_sink.get()
+    if sink is not None:
+        await sink(message)
+
+
 def research_budget(function):
     @wraps(function)
     async def wrapped(*args, **kwargs):

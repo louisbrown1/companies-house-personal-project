@@ -5,6 +5,89 @@ import re
 from .scoped_accounts import clean, right
 
 
+def bank_scope_columns(boxes, heading_y):
+    """Read paired year columns under Group and Bank bands, with a unit per column."""
+    headers = [b for b in boxes if heading_y < b["box"][0][1] < heading_y + 210]
+    names = {"the group": "group", "group": "group", "the bank": "company", "bank": "company"}
+    bands = sorted([b for b in headers if clean(b["text"]) in names], key=right)
+    if not any(names[clean(b["text"])] == "company" for b in bands) or (
+        len(bands) == 1
+        and sum(bool(re.fullmatch(r"20\d{2}", b["text"].strip())) for b in headers) <= 2
+    ):
+        return None  # A different header layout.
+    if len(bands) != 2 or {names[clean(b["text"])] for b in bands} != {"group", "company"}:
+        return []
+    if (
+        any(b["score"] < 0.96 for b in bands)
+        or abs(bands[0]["box"][0][1] - bands[1]["box"][0][1]) > 12
+    ):
+        return []
+    band_y = max(b["box"][0][1] for b in bands)
+    years = sorted(
+        [
+            b
+            for b in headers
+            if band_y < b["box"][0][1] < band_y + 45
+            and re.fullmatch(r"20\d{2}", b["text"].strip())
+            and b["score"] >= 0.96
+        ],
+        key=right,
+    )
+    if (
+        len(years) != 4
+        or max(b["box"][0][1] for b in years) - min(b["box"][0][1] for b in years) > 12
+    ):
+        return []
+    year_text = [b["text"].strip() for b in years]
+    if year_text[:2] != year_text[2:] or year_text[0] == year_text[1]:
+        return []
+    dates = {
+        (int(d), m.lower())
+        for b in headers
+        if b["box"][0][1] < band_y and b["score"] >= 0.96
+        for d, m in re.findall(
+            r"\b(\d{1,2})\s+(January|February|March|April|May|June|July|August|September|October|November|December)\b",
+            b["text"],
+            re.I,
+        )
+    }
+    spacing = min(right(b) - right(a) for a, b in zip(years, years[1:]))
+    if len(dates) != 1 or spacing < 50:
+        return []
+    tolerance = min(28, spacing * 0.35)
+    columns = []
+    for i, year in enumerate(years):
+        band = bands[i // 2]
+        centre = (band["box"][0][0] + right(band)) / 2
+        first, second = years[:2] if i < 2 else years[2:]
+        if not first["box"][0][0] <= centre <= right(second):
+            return []
+        units = [
+            b
+            for b in headers
+            if year["box"][0][1] + 6 < b["box"][0][1] <= year["box"][0][1] + 32
+            and abs(right(b) - right(year)) < tolerance
+        ]
+        unit = units[0] if len(units) == 1 else None
+        match = (
+            re.fullmatch(r"(?:£|GBP)['’]?(000|m)", unit["text"].strip(), re.I)
+            if unit and unit["score"] >= 0.96
+            else None
+        )
+        columns.append(
+            {
+                "x": right(year),
+                "year": year_text[i],
+                "day_month": next(iter(dates)),
+                "scope": names[clean(band["text"])],
+                "scale": (1000000 if match[1].lower() == "m" else 1000) if match else None,
+                "y": max(p[1] for p in (unit or year)["box"]),
+                "tolerance": tolerance,
+            }
+        )
+    return columns
+
+
 def shared_column_headers(boxes, heading_y):
     headers = [b for b in boxes if heading_y + 20 < b["box"][0][1] < heading_y + 210]
     units = [

@@ -499,6 +499,16 @@ def add_banking_note_evidence(bundle, groups, filings):
         bundle.uncertainty.extend(notes["gaps"])
         bundle.gaps.extend(EvidenceGap.model_validate(g) for g in notes.get("gap_records", []))
         metrics = notes["metrics"]
+        if filing.get("parent_group_disclosure"):
+            for m in metrics:
+                add(
+                    "banking_regulatory_metric",
+                    m,
+                    filing["url"] + f"#page={m['page']}",
+                    m["excerpt"],
+                    "parent_group_metrics",
+                )
+            continue
         metric_ids = {}
         for m in metrics:
             url = filing["url"] + f"#page={m['page']}"
@@ -523,6 +533,15 @@ def add_banking_note_evidence(bundle, groups, filings):
                 else "reported for the period ended"
             )
             text = f"{m['scope'].capitalize()}: published {NAMES[m['metric']]} ({timing} {m['period']}): {display}."
+            takeaway = None
+            if m["scope"] == "company" and m["metric"] == "lcr" and basis == "average":
+                window = m.get("averaging_window")
+                if window:
+                    takeaway = (
+                        f"The bank reported a {window} average liquidity coverage ratio of {display} "
+                        f"for the period ended {m['period']}. This measures liquid assets against "
+                        "estimated net cash outflows over 30 days of stress. An average can hide daily lows."
+                    )
             if basis == "unspecified":
                 text += " The source does not specify whether this is a period-end or averaged ratio, or its averaging window."
             inputs = [source]
@@ -548,6 +567,24 @@ def add_banking_note_evidence(bundle, groups, filings):
                     text += " Comparative movement withheld because reporting bases or averaging windows are different or unclear."
                 elif m["unit"] == "%":
                     text += f" Same-filing comparative {p['period']}: {prior_value:g}%; movement {value - prior_value:+g} percentage points."
+                    if (
+                        m["scope"] == "company"
+                        and m["metric"] == "cet1"
+                        and basis == "point_in_time"
+                    ):
+                        direction = "less" if value < prior_value else "more"
+                        meaning = (
+                            f"The bank had {direction} core equity capital per pound of risk-weighted assets."
+                            if value != prior_value
+                            else "Core equity capital per pound of risk-weighted assets was unchanged."
+                        )
+                        takeaway = (
+                            f"The bank’s CET1 ratio was {value:g}% at {m['period']}, compared with "
+                            f"{prior_value:g}% at {p['period']}. {meaning} "
+                            "Check changes in capital and risk-weighted assets to understand the movement."
+                            if value != prior_value
+                            else f"The bank’s CET1 ratio held at {value:g}% from {p['period']} to {m['period']}. {meaning}"
+                        )
                 elif m["scale"] == p["scale"]:
                     text += f" Same-filing comparative {p['period']}: GBP {prior_value * p['scale'] / 1000000:,.3f}m."
             text += " No conclusion about regulatory headroom or compliance is inferred."
@@ -560,6 +597,7 @@ def add_banking_note_evidence(bundle, groups, filings):
                     "scope": m["scope"],
                     "metric": m["metric"],
                     "category": "banking_notes",
+                    **({"takeaway": takeaway} if takeaway else {}),
                 },
                 url,
                 m["excerpt"],

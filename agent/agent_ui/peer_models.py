@@ -1,5 +1,6 @@
 """Source-bearing contracts for bounded financial peer comparisons."""
 
+import re
 from datetime import date
 from decimal import Decimal
 from typing import Annotated, Literal
@@ -25,7 +26,7 @@ class PeerPolicy(PeerModel):
     metrics: list[Metric] = Field(min_length=1)
     max_period_gap_days: int = Field(default=93, ge=0, le=93)
     max_candidates: int = Field(default=20, ge=1, le=20)
-    max_profiles: int = Field(default=6, ge=1, le=6)
+    max_profiles: int = Field(default=6, ge=1, le=8)
     max_attempts: int = Field(default=3, ge=1, le=3)
     max_peers: int = Field(default=2, ge=1, le=2)
     budget_seconds: int = Field(default=600, ge=1, le=900)
@@ -49,11 +50,31 @@ class PeerIdentity(PeerModel):
     )
 
 
+def ratio_denominator(field, value, source_text, source_label, excerpt):
+    if value > 0:
+        return value
+    if field == "current_liabilities" and value < 0:
+        label = " ".join((source_label or "").lower().split())
+        token = (source_text or "").strip()
+        amount = r"(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?"
+        if (
+            label in {"total current liabilities", "current liabilities"}
+            and token in [cell.strip() for cell in excerpt.split("|")]
+            and re.fullmatch(rf"(?:\({amount}\)|[-−]{amount})", token)
+        ):
+            magnitude = Decimal(token.strip("()-−").replace(",", ""))
+            if magnitude == -value:
+                return magnitude
+    raise ValueError("Denominator must be positive or a source-verified liability deduction")
+
+
 class MetricSource(PeerModel):
     url: HttpUrl
     page: int = Field(ge=1, strict=True)
     excerpt: str = Field(min_length=1)
     field: str
+    source_text: str | None = None
+    source_label: str | None = None
     value: Decimal
     scale: int = Field(gt=0, strict=True)
     unit: Literal["GBP", "%"]
@@ -88,9 +109,12 @@ class PeerMeasurement(PeerModel):
             a, b = self.sources
             if (a.field, b.field, a.unit, b.unit) != (numerator, denominator, "GBP", "GBP"):
                 raise ValueError("Wrong ratio inputs")
-            if b.value <= 0:
-                raise ValueError("Denominator must be positive; sign is not inferred")
-            expected = a.value * a.scale / (b.value * b.scale) * multiplier
+            denominator_value = ratio_denominator(
+                b.field, b.value, b.source_text, b.source_label, b.excerpt
+            )
+            if b.value < 0 and self.formula != f"{numerator} / abs({denominator}) * {multiplier}":
+                raise ValueError("Liability magnitude must be disclosed in the formula")
+            expected = a.value * a.scale / (denominator_value * b.scale) * multiplier
             if self.value != expected or self.reporting_basis != "point_in_time":
                 raise ValueError("Invalid derived ratio")
         elif len(self.sources) != 1 or (
@@ -135,6 +159,12 @@ class PeerComparison(PeerModel):
         return self
 
 
+class StandaloneMeasurement(PeerMeasurement):
+    company_name: str | None = None
+    withholding_reason: str | None = None
+    omission_page: int | None = Field(default=None, ge=1)
+
+
 class PeerReport(PeerModel):
     status: Literal["completed", "partial", "unavailable"] = "unavailable"
     sector: str
@@ -142,6 +172,7 @@ class PeerReport(PeerModel):
     selection_mode: Literal["automatic", "explicit"] = "automatic"
     discovery: DiscoveryAudit | None = None
     candidates_considered: int = 0
+    standalone_measurements: list[StandaloneMeasurement] = Field(default_factory=list)
     peers: list[PeerIdentity] = Field(default_factory=list)
     comparisons: list[PeerComparison] = Field(default_factory=list)
     gaps: list[str] = Field(default_factory=list)

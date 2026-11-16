@@ -20,7 +20,12 @@ Interest income, interest expense, net interest income and total operating incom
 are separate metrics. Customer accounts and customer deposits may refer to the
 customer_deposits metric; amounts due to banks may refer to
 credit_institution_funding. These labels still require source scope, date and
-unit checks. Central-bank balances alone are not total cash equivalents.[^labels]
+unit checks. In a cash flow statement, “cash and cash equivalents at the end
+of the year” identifies the closing balance (`cash`). A reconciliation can
+repeat that closing total below its components. Assess each printed total
+independently. “Cash and balances at central banks” identifies the component
+`cash_central_banks`. Net cash inflow or outflow from operating activities
+identifies `operating_cash_flow` and retains the printed sign.[^labels]
 
 # Observation selection
 

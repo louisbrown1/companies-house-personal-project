@@ -20,8 +20,9 @@ const sandbox = {
 };
 vm.runInNewContext(script.replace('  restoreReport();','')+'\nglobalThis.checkPoll=waitForReport;',sandbox);
 (async()=>{
-  queue.push(new TypeError('Failed to fetch'),{status:'running'},{status:'completed',report:{response:'Recovered report'}});
+  queue.push(new TypeError('Failed to fetch'),{status:'running',progress:'Checking accounts.'},{status:'completed',report:{response:'Recovered report'}});
   assert.equal((await sandbox.checkPoll()).response,'Recovered report');
+  assert.equal(elements.get('reportMeta').textContent,'Checking accounts.');
   queue.push({status:'failed',error:'Report generation reached its time limit'});
   await assert.rejects(sandbox.checkPoll(),/time limit/);
   queue.push({status:'idle'},{status:'idle'},{status:'idle'});

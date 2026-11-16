@@ -2,6 +2,7 @@
 
 from decimal import Decimal
 
+from .peer_models import ratio_denominator
 from .validation import EvidenceItem
 
 
@@ -107,16 +108,45 @@ def _add_financial_evidence(bundle, groups, accounts):
                 return
             den = amount(right)
             if absolute:
-                den = abs(den)
+                try:
+                    den = (
+                        ratio_denominator(
+                            b,
+                            Decimal(str(right["value"])),
+                            right.get("source_text"),
+                            right.get("source_label"),
+                            right["excerpt"],
+                        )
+                        * right["scale"]
+                    )
+                except ValueError:
+                    bundle.uncertainty.append(
+                        f"{period}: current ratio withheld because the current-liability denominator or its printed sign could not be verified."
+                    )
+                    return
             if den <= 0:
                 return
             result = amount(left) / den * multiplier
             message = f"{period}: {title} {result:.2f}{suffix}."
+            takeaway = None
+            if a == "current_assets" and not filing.get("banking"):
+                scope = "group" if left["scope"] == "group" else "company"
+                takeaway = (
+                    f"At {period}, the {scope} reported {result:.2f} of current assets for each "
+                    "1.00 of current liabilities. "
+                    + (
+                        "Short-term liabilities exceeded current assets. Check when debts fall due "
+                        "and how quickly stock and receivables turn into cash."
+                        if result < 1
+                        else "Check how much of that cover is cash and how much depends on selling stock or collecting receivables."
+                    )
+                )
             add(
                 "financial_observation",
                 {
                     "observation": message,
                     "formula": f"{a} / {'abs(' + b + ')' if absolute else b} × {multiplier}",
+                    **({"takeaway": takeaway} if takeaway else {}),
                     "inputs": [ids[a], ids[b]],
                     "period": period,
                 },
@@ -177,11 +207,23 @@ def _add_financial_evidence(bundle, groups, accounts):
                 )
                 continue
             change = (amount(a) / amount(b) - 1) * 100
+            takeaway = None
+            if metric == "operating_profit" and not new.get("banking") and change:
+                scope = "group" if a["scope"] == "group" else "company"
+                takeaway = (
+                    f"The {scope}’s operating profit {'fell' if change < 0 else 'rose'} "
+                    f"{abs(change):.2f}% between the periods ended {old['period']} and {new['period']}. "
+                    "This measures earnings from operations before financing costs and tax. "
+                    "Look to the sales and cost disclosures for the drivers."
+                )
             add(
                 "financial_observation",
                 {
                     "observation": f"{metric.replace('_', ' ').capitalize()} {'increased' if change >= 0 else 'decreased'} {abs(change):.2f}% between periods ended {old['period']} and {new['period']}.",
                     "formula": "(latest / previous - 1) × 100",
+                    "period": new["period"],
+                    "metric": metric,
+                    **({"takeaway": takeaway} if takeaway else {}),
                     "inputs": [ni[metric], oi[metric]],
                     "comparison": "As-filed reporting periods; not annualised. Latest comparative agrees with prior filing.",
                 },
@@ -475,7 +517,7 @@ def add_notes(filing, statement_ids, add, groups):
                 fact["page"],
             )
     for excerpt in notes["excerpts"]:
-        eid = detail("accounts_note_disclosure", excerpt)
+        eid = detail("accounts_note_disclosure", {**excerpt, "filing_period": filing["period"]})
         if excerpt["topic"] == "group_guarantees":
             observation(
                 "The quoted disclosure discusses guarantees. Check whether a guarantee exists, its beneficiaries, limits and conditions; a mention alone does not establish an outstanding obligation.",

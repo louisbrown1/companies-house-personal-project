@@ -6,7 +6,7 @@ import re
 
 from . import accounts
 
-VERSION = "navigation-v7"
+VERSION = "navigation-v9"
 MAX_INDEX_PAGES = 200
 MAX_RETRIEVAL_PAGES = 60
 
@@ -151,12 +151,12 @@ def heading_candidates(page):
             re.I,
         ):
             continue
-        numbered = re.match(r"^\d{1,2}[.\s]+[A-Za-z]", text)
+        numbered = re.match(r"^(?:[A-Z])?\d{1,2}[.\s]+[A-Za-z]", text, re.I)
         thematic = (
             len(text) < 65
             and not re.search(r"[,.;]", text)
             and re.match(
-                r"^(?:capital(?:$| (?:adequacy|management)\b)|liquidity(?:$| (?:risk|coverage)\b)|funding (?:risk|strategy)|related parties|leases|commitments|contingent liabilities|securiti[sz]ation|net stable funding)",
+                r"^(?:(?:(?:company|group) )?(?:turnover|revenue|accounting policies|basis of preparation)$|capital(?:$| (?:adequacy|management)\b)|liquidity(?:$| (?:risk|coverage)\b)|funding (?:risk|strategy)|related parties|leases|commitments|contingent liabilities|securiti[sz]ation|net stable funding)",
                 text,
                 re.I,
             )
@@ -174,16 +174,56 @@ def build_index(path, document):
     entries = contents_entries(document)
     offset = document.get("discovery", {}).get("printed_page_offset", infer_offset(pages))
     ranges = note_ranges(entries, document["page_count"], offset)
+    if not ranges:
+        # Filings without a readable contents table often start notes directly
+        # after each set of statements (including separate parent accounts).
+        declared = set(document.get("statement_pages", []))
+        anchors = sorted(
+            p["page"]
+            for p in document["pages"]
+            if p["page"] in declared
+            and any(
+                accounts.STATEMENT.fullmatch(b["text"].strip())
+                or re.fullmatch(
+                    r"(?:(?:company|consolidated|group) )?(?:income statement|balance sheets?|statement of (?:financial position|cash flows|changes in equity|comprehensive income))",
+                    b["text"].strip(),
+                    re.I,
+                )
+                for b in p["boxes"][:14]
+            )
+        ) or sorted(declared)
+        ends = [
+            page
+            for i, page in enumerate(anchors)
+            if i + 1 == len(anchors) or anchors[i + 1] - page > 2
+        ]
+        ranges = [(page, min(page + 6, document["page_count"])) for page in ends]
     wanted = sorted({p for start, end in ranges for p in range(start, end + 1)})
     scanned = wanted[:MAX_INDEX_PAGES]
     headings = []
     for page in read_pages(path, document, scanned, headers_only=True):
-        headings.extend(heading_candidates(page))
+        observed_scopes = {
+            "company" if match[1].lower() == "company" else "group"
+            for box in page["boxes"][:12]
+            if (
+                match := re.fullmatch(
+                    r"(company|consolidated|group) notes to (?:the )?(?:financial statements|accounts)",
+                    box["text"].strip(),
+                    re.I,
+                )
+            )
+        }
+        for heading in heading_candidates(page):
+            if len(observed_scopes) == 1:
+                heading["scope_hint"] = next(iter(observed_scopes))
+            headings.append(heading)
     # Repeated continuation headings belong to one section, not fresh discoveries.
     unique = {}
     for heading in headings:
         key = accounts.normalise(re.sub(r"\(?continued\)?", "", heading["title"], flags=re.I))
-        unique.setdefault(key, heading)
+        if re.search(r"\bcontinued\)?$", heading["title"], re.I):
+            continue
+        unique.setdefault((heading["page"], key), heading)
     headings = sorted(unique.values(), key=lambda h: (h["page"], h["title"]))
     sections = []
     for i, heading in enumerate(headings):
@@ -203,6 +243,7 @@ def build_index(path, document):
                 "start_page": heading["page"],
                 "end_page": max(heading["page"], end),
                 "source": "observed_pdf_heading",
+                **({"scope_hint": heading["scope_hint"]} if "scope_hint" in heading else {}),
             }
         )
     result = {

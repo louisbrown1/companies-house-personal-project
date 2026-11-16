@@ -14,7 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, create_model
 
 from . import accounts
 from .account_fields import fields_for
-from .document_bundle import DocumentBundle
+from .document_bundle import DocumentBundle, section_entries
 from .document_navigation import MAX_RETRIEVAL_PAGES, build_index, read_pages
 from .model_config import agent_model
 from .okf_context import load_context, prompt_context
@@ -114,7 +114,9 @@ def validate_plan(payload, index, fields):
     return plan
 
 
-def allocate_pages(plan, index, already=(), budget=MAX_RETRIEVAL_PAGES):
+def allocate_pages(
+    plan, index, already=(), budget=MAX_RETRIEVAL_PAGES, *, section_limit=MAX_SECTION_PAGES
+):
     sections = {s["section_id"]: s for s in index["sections"]}
     pages = set(already)
     decisions = []
@@ -124,7 +126,7 @@ def allocate_pages(plan, index, already=(), budget=MAX_RETRIEVAL_PAGES):
             start, end = section["start_page"], section["end_page"]
             if not 1 <= start <= end <= index["page_count"]:
                 raise ValueError("Invalid indexed PDF range")
-            wanted = set(range(start, min(end, start + MAX_SECTION_PAGES - 1) + 1))
+            wanted = set(range(start, min(end, start + section_limit - 1) + 1))
             take = wanted if len(pages | wanted) <= budget else set()
             pages.update(take)
             decisions.append(
@@ -135,7 +137,7 @@ def allocate_pages(plan, index, already=(), budget=MAX_RETRIEVAL_PAGES):
                     "reason": item.reason,
                     "priority": item.priority,
                     "pages": sorted(take),
-                    "range_truncated": end - start + 1 > MAX_SECTION_PAGES,
+                    "range_truncated": end - start + 1 > section_limit,
                     "budget_skipped": not bool(take),
                 }
             )
@@ -247,11 +249,18 @@ async def propose_batch(index, fields, runbook, feedback=None):
         selections=(list[selection], Field(max_length=12)),
         unresolved=(list[Literal[fields_ids]], Field(max_length=12)),
     )
-    compact = [
-        {"id": s["section_id"], "heading": s["title"], "pages": [s["start_page"], s["end_page"]]}
-        for s in ordered_sections
-    ]
+    compact = (
+        [index["okf_sections"][s["section_id"]] for s in ordered_sections]
+        if "okf_sections" in index
+        else section_entries(ordered_sections)
+    )
     payload = {"fields": [f.model_dump() for f in fields], "index": compact, "feedback": feedback}
+    if "index_pages" in index:
+        payload["coverage"] = {
+            "pages_indexed": len(index["index_pages"]),
+            "document_pages": index["page_count"],
+            "truncated": index.get("index_truncated", False),
+        }
     prompt = (
         "Select relevant accounts-note sections for each analysis field. Return JSON selections and unresolved. "
         "Do not extract financial values or invent page/section IDs. Account for every field exactly once, either in selections or unresolved. "
@@ -394,11 +403,7 @@ async def select_note_pages(path, document, company_type, *, evidence_check=None
         "notes_start": min((s["start_page"] for s in index["sections"]), default=0),
     }
     with DocumentBundle(document) as bundle:
-        # This generated OKF concept is evidence-only; it is not loaded as policy.
-        (bundle.path / "navigation.md").write_text(
-            bundle._concept("Document index", json.dumps(index), index["index_pages"]),
-            encoding="utf-8",
-        )
+        index = bundle.navigation(index)
         for round_number in range(2):
             pending = fields if round_number == 0 else [f for f in fields if f.field_id in missing]
             if not pending:

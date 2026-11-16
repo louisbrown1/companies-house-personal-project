@@ -340,6 +340,12 @@ async def test_brand_resolution_uses_page_crn_not_registry_top_hit(monkeypatch, 
             return [lead]
 
     async def model(schema, prompt):
+        if schema.__name__ == "PeerNextStep":
+            return schema(
+                action="competitor_search",
+                reason="Find competitors",
+                expected_evidence="A named candidate",
+            )
         if schema.__name__ == "PeerCandidateSelection":
             return schema(candidates=[{"name": "Peerbank", "source_id": "lead"}])
         data = json.loads(prompt[prompt.index('{"company_name"') :])
@@ -397,3 +403,120 @@ async def test_model_request_has_typed_schema_and_no_tool_execution(monkeypatch)
 
     monkeypatch.setattr(discovery, "agent_model", lambda: Model())
     assert (await discovery.ask_model(ProfileSelection, "Select statements")).selected_ids == []
+
+
+@pytest.mark.asyncio
+async def test_switch_directory_requires_subject_membership_and_matching_service(monkeypatch):
+    from agent_ui import peer_directory
+
+    def entry(name, host, services):
+        sections = "".join(
+            f'<h4>{service}:</h4><a href="https://{host}/{service.lower()}">https://{host}/{service.lower()}</a></div>'
+            for service in services
+        )
+        return f'<div class="banks-and-building-societies__accordion-item"><h2>{name}</h2>{sections}</div>'
+
+    markup = entry("Example Bank", "examplebank.co.uk", ["Personal", "Business"])
+    markup += entry("Another Bank", "anotherbank.co.uk", ["Personal", "Business"])
+    markup += entry("Only Business", "onlybusiness.co.uk", ["Business"])
+
+    async def fetch(*args):
+        return markup.encode(), peer_directory.DIRECTORY
+
+    monkeypatch.setattr(peer_directory, "fetch_public", fetch)
+    web = discovery.TavilyResearch(None, discovery.DiscoveryAudit())
+    subject = discovery.validated_profile(draft(), "Example Bank", "12345678", [page()])
+    sources, seeds = await peer_directory.directory_leads(web, subject)
+    assert list(seeds) == ["Another Bank"]
+    assert "Example Bank Personal:" in sources[0].text
+    assert "Another Bank Personal:" in sources[0].text
+    subject.sources = [page().model_copy(update={"url": "https://unlisted.co.uk"})]
+    assert await peer_directory.directory_leads(web, subject) == ([], {})
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("missing_product", [True, False])
+async def test_directory_recovers_shortlist_and_preserves_customer_geography_gates(
+    monkeypatch, missing_product
+):
+    from agent_ui import peer_directory
+    from agent_ui.peer_discovery_models import DiscoveryAudit
+
+    monkeypatch.setenv("TAVILY_API_KEY", "test")
+    subject = page("subject", "12345678")
+    peer = page("peer", "87654321")
+    sources = [
+        PageSource(
+            source_id="dir",
+            url=peer_directory.DIRECTORY,
+            kind="page_content",
+            text="Subject Bank Personal: https://subject.co.uk Peerbank Personal: https://peerbank.co.uk",
+            retrieved_at="2026-11-14",
+        )
+    ]
+
+    class Research:
+        def __init__(self, *args):
+            self.audit = DiscoveryAudit()
+
+        async def issuer_pages(self, *args):
+            return [subject]
+
+        async def search(self, *args, **kwargs):
+            raise ValueError("Provider unavailable")
+
+    async def leads(web, profile):
+        return sources, {"Peerbank": ["https://peerbank.co.uk"]}
+
+    async def pages(web, name, links, legal_name, number):
+        return [peer]
+
+    async def profile(web, name, number, pages, guidance, sector, subject=None):
+        options = draft(pages[0].source_id)
+        if number == "12345678" and missing_product:
+            options.facets = [f for f in options.facets if f.code != "buy_to_let"]
+        if number == "87654321" and not missing_product:
+            options.facets = [f for f in options.facets if f.code != "uk"]
+        return discovery.validated_profile(options, name, number, pages)
+
+    async def registry(name, args):
+        if name == "resolve_company":
+            return {"candidates": [{"company_number": "87654321"}]}
+        return {
+            "company_number": "87654321",
+            "company_name": "Peerbank Limited",
+            "company_status": "active",
+        }
+
+    monkeypatch.setattr(discovery, "TavilyResearch", Research)
+
+    async def choose(schema, prompt):
+        return schema(
+            action="competitor_search",
+            reason="Find product peers",
+            expected_evidence="A named lead",
+        )
+
+    monkeypatch.setattr(discovery, "ask_model", choose)
+    monkeypatch.setattr(discovery, "complete_profile", profile)
+    monkeypatch.setattr(peer_directory, "directory_leads", leads)
+    monkeypatch.setattr(peer_directory, "issuer_sources", pages)
+    audit = await discovery.discover_web_peers(
+        {
+            "company_number": "12345678",
+            "profile": {"company_name": "Subject Bank", "sic_codes": ["64191"]},
+        },
+        registry,
+        "",
+    )
+    (decision,) = audit.candidates
+    actions = [s.action for s in audit.research.steps]
+    if missing_product:
+        assert actions == ["switch_directory"]
+    else:
+        assert actions[0] == "competitor_search"
+        assert "switch_directory" in actions and len(actions) == len(set(actions))
+    if missing_product:
+        assert decision.status == "shortlisted" and "current_accounts" in decision.shared_facets
+    else:
+        assert decision.status == "excluded" and "geography" in decision.reasons[0]

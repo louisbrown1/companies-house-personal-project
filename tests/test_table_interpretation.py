@@ -121,13 +121,16 @@ def test_fiscal_year_headers_and_apostrophe_millions_need_explicit_date_anchor()
     assert tables.unit_scale("E'm") is None
 
 
-def test_high_resolution_retains_stronger_literal_unit_from_same_pdf(monkeypatch, tmp_path):
+@pytest.mark.parametrize("baseline", ["ocr-v5", "peer-statements-v1"])
+def test_high_resolution_retains_stronger_literal_unit_from_same_pdf(
+    monkeypatch, tmp_path, baseline
+):
     standard = document()
     high = deepcopy(standard)
     for b in high["pages"][0]["boxes"]:
         if b["text"] == "GBP000":
             b["score"] = 0.80
-    (tmp_path / "synthetic-ocr-v5.json").write_text(json.dumps(standard), encoding="utf-8")
+    (tmp_path / f"synthetic-{baseline}.json").write_text(json.dumps(standard), encoding="utf-8")
     monkeypatch.setattr(tables.accounts, "CACHE", tmp_path)
     table = tables.build_tables(high, ["2026-06-30", "2025-06-30"])[0]
     facts, _ = tables.validate_plan(proposal(table), table)
@@ -458,3 +461,35 @@ def test_movements_and_ratios_cannot_be_published_as_financial_totals(metric, la
 )
 def test_genuine_statement_totals_remain_eligible(metric, label):
     assert tables.metric_compatible(metric, label)
+
+
+@pytest.mark.parametrize(
+    "subtotal,closing,score,accept",
+    [
+        ("120", "Non-current liabilities", 1, True),
+        ("121", "Non-current liabilities", 1, False),
+        ("120", "Accruals", 1, False),
+        ("120", "Non-current liabilities", 0.89, False),
+    ],
+)
+def test_unlabelled_subtotal_requires_reconciliation_boundary_and_source_column(
+    subtotal, closing, score, accept
+):
+    rows = [
+        [cell("Current liabilities", 10, 20)],
+        [cell("Trade payables", 10, 60), cell("80", 300, 60), cell("60", 400, 60)],
+        [cell("Borrowings", 10, 100), cell("40", 300, 100), cell("30", 400, 100)],
+        [cell(subtotal, 300, 140, score=score), cell("90", 400, 140)],
+        [cell(closing, 10, 180)],
+    ]
+    cols = [{"id": "latest", "x": 340, "tolerance": 20}, {"id": "prior", "x": 440, "tolerance": 20}]
+    result = tables.section_subtotals(
+        [b for row in rows for b in row], "Company statement of financial position", cols, 7
+    )
+    cells = result[0]["cells"] if result else {}
+    assert ("latest" in cells) == accept
+    if closing == "Non-current liabilities":
+        assert cells["prior"]["text"] == "90"
+    if accept:
+        assert cells["latest"]["text"] == subtotal
+        assert result[0]["source_section"] == "Current liabilities"

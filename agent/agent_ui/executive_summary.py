@@ -1,199 +1,213 @@
-"""Concise summary of existing evidence, without generating new factual claims."""
+"""A short, source-bound financial brief and a snapshot of comparable figures."""
 
 import json
+from datetime import date
+
+from .financial_health import amount, compatible
+
+MONEY_METRICS = {
+    "profit_before_tax": "pre-tax profit",
+    "operating_profit": "operating profit",
+    "profit_after_tax": "profit after tax",
+    "revenue": "revenue",
+    "customer_deposits": "customer deposits",
+    "net_interest_income": "net interest income",
+    "cash": "cash",
+}
+
+
+def display_name(value):
+    # Keep external names on one line and outside the Markdown/citation grammar.
+    return (
+        json.dumps(str(value), ensure_ascii=False)[1:-1]
+        .translate(
+            str.maketrans({"[": "(", "]": ")", "|": "/", "*": "", "<": "", ">": "", "`": ""})
+        )
+        .replace("ev_", "ev ")
+    )
+
+
+def money(value, currency):
+    divisor, suffix = (
+        (10**9, "bn") if abs(value) >= 10**9 else (10**6, "m") if abs(value) >= 10**6 else (1, "")
+    )
+    symbol = "£" if currency == "GBP" else currency + " "
+    return f"{symbol}{value / divisor:,.2f}{suffix}"
 
 
 def render_executive_summary(bundle, groups):
-    by_id = {item.evidence_id: item for item in bundle.evidence}
-
-    def safe(value):
-        # External strings must not create Markdown lines or evidence identifiers.
-        return json.dumps(value, ensure_ascii=True).replace("ev_", "ev\\u005f")
-
-    def cite_observation(eid):
-        fact = by_id[eid].structured_fact["financial_observation"]
-        return (
-            fact["observation"]
-            + " "
-            + " ".join(f"[{source}]" for source in dict.fromkeys([eid, *fact["inputs"]]))
-        )
-
-    observations = [eid for eid in groups.get("financial_observations", []) if eid in by_id]
-    selected = [eid for eid in groups.get("financial_selected", []) if eid in observations]
-    filings = [
-        item.structured_fact["accounts_filing"]["period_ended"]
-        for item in bundle.evidence
-        if item.claim == "accounts_filing"
-    ]
-    latest = max(filings, default="")
-
-    def choose(terms, prefer_model=False):
-        pool = list(dict.fromkeys((selected if prefer_model else []) + observations))
-        for eid in pool:
-            fact = by_id[eid].structured_fact["financial_observation"]
-            text = fact["observation"]
-            # Never promote an older single-period observation over the latest filing.
-            if fact.get("period") and fact["period"] != latest:
-                continue
-            if any(
-                text.removeprefix("Company: ").removeprefix("Group: ").startswith(period)
-                for period in filings
-                if period != latest
-            ):
-                continue
-            if any(term in text.lower() for term in terms):
-                return cite_observation(eid)
-        return None
-
-    identity = []
-    for item in bundle.evidence:
-        if item.claim in ("company_name", "company_number", "company_status", "sic_codes"):
-            identity.append(
-                f"{item.claim.replace('_', ' ')}: {safe(item.structured_fact[item.claim])} [{item.evidence_id}]"
-            )
-
-    performance = [
-        choose(["revenue increased", "revenue decreased"]),
-        choose(
-            [
-                "operating profit decreased",
-                "operating profit increased",
-                "profit after tax decreased",
-                "profit after tax increased",
-            ],
-            True,
-        ),
-        choose(["management-adjusted operating profit", "operating profit bridge"]),
-    ]
-    liquidity = [
-        choose(["current ratio", "operating cash flow was"], True),
-        choose(["money-market deposit", "cash increased", "cash decreased"]),
-    ]
-    commitments = [
-        choose(["lease maturity schedule", "recognised lease liabilities"]),
-        choose(["net intragroup investing cash flow", "group non-current funding receivable"]),
-        choose(["guarantees of group"]),
-    ]
-    if groups.get("banking"):
-
-        def bank(metric, scope):
-            for eid in observations:
-                fact = by_id[eid].structured_fact["financial_observation"]
-                if (
-                    fact.get("metric") == metric
-                    and fact.get("scope") == scope
-                    and fact.get("period") == latest
-                ):
-                    return cite_observation(eid)
-            return None
-
-        performance = [
-            bank("profit_before_tax", "company"),
-            bank("profit_after_tax", "group") or bank("profit_after_tax", "company"),
-            bank("net_interest_income", "group") or bank("net_interest_income", "company"),
-        ]
-        liquidity = [bank("cash", "company"), bank("loan_deposit_ratio", "company")]
-        commitments = [
-            bank("customer_deposits", "company"),
-            bank("credit_institution_funding", "company"),
-        ]
-        capital = bank("cet1", "group") or bank("cet1", "company")
-        if capital:
-            commitments.insert(0, capital)
-        regulatory_liquidity = [
-            bank(metric, "group")
-            or bank(metric, "company")
-            or bank(metric, "bank (regulatory perimeter unspecified)")
-            for metric in ("lcr", "nsfr")
-        ]
-        liquidity.extend(value for value in regulatory_liquidity if value)
-
-    def findings(values, missing):
-        values = list(dict.fromkeys(value for value in values if value))
-        return " ".join(values) if values else missing
-
-    reputation, unavailable = [], []
-    for provider in groups.get("reviews", []):
-        found = False
-        for eid in provider.get("rating_ids", []):
-            rating = by_id[eid].structured_fact["platform_customer_rating"]
-            if rating["status"] not in ("confirmed_on_profile", "confirmed_via_tavily_extract"):
-                continue
-            scope = (
-                "individual location"
-                if rating["scope"] == "individual_location"
-                else "brand/business profile"
-            )
-            cached = (
-                "; Tavily extraction, may be cached"
-                if rating["status"] == "confirmed_via_tavily_extract"
-                else ""
-            )
-            reputation.append(
-                f"{provider['provider']}: {rating['rating']:g}/{rating['scale_max']:g} from "
-                f"{rating['review_count']:,} reviews ({scope}{cached}) [{eid}]."
-            )
-            found = True
-        if not found:
-            unavailable.append(provider["provider"])
-    if unavailable:
-        reputation.append("Ratings unavailable for " + ", ".join(unavailable) + ".")
-    reputation.append(
-        "Scores are separate; legal-entity links and platform update times are unverified. Reviews do not establish creditworthiness."
-    )
-    gaps = []
-    if not observations:
-        gaps.append("Financial health cannot be summarised from the available accounts evidence.")
-    if not groups.get("financial_notes"):
-        gaps.append(
-            "Accounts-note coverage is missing; profit explanations, leases and group exposures require further evidence."
-        )
-    if groups.get("banking"):
-        absent = [
-            label
-            for metric, label in [("cet1", "CET1"), ("lcr", "LCR"), ("nsfr", "NSFR")]
-            if not (
-                bank(metric, "group")
-                or bank(metric, "company")
-                or bank(metric, "bank (regulatory perimeter unspecified)")
-            )
-        ]
-        if absent:
-            gaps.append(
-                "No reliable current-period value extracted for "
-                + ", ".join(absent)
-                + ". Review relevant Pillar 3 disclosures."
-            )
-        gaps.append(
-            "Regulatory capital adequacy and liquidity compliance are not independently assessed. Group results must not be treated as standalone company results; note coverage remains selective."
-        )
-    if any(value is None for value in liquidity):
-        gaps.append("Liquidity evidence is incomplete.")
-    gaps.append(
-        "Review original filings to confirm OCR figures, reporting-period comparability, lease terms and group exposures before assessing lending suitability."
-    )
-
-    return [
-        "## Executive summary",
-        "Financial highlights use Gemma-selected observations where available, with required topic coverage assembled from cited evidence. Accounts figures are OCR-derived; this is not a credit rating or lending recommendation.",
-        "",
-        "- **Business assessed:** "
-        + ("; ".join(identity) if identity else "Registry identity unavailable.")
-        + ". Trading activities beyond registered SIC codes are unverified.",
-        "- **Financial performance:** "
-        + findings(performance, "Comparable revenue and profit findings unavailable."),
-        "- **Liquidity:** " + findings(liquidity, "Liquidity findings unavailable."),
+    by_id = {e.evidence_id: e for e in bundle.evidence}
+    profile = next((e for e in bundle.evidence if e.claim == "company_name"), None)
+    name = display_name(profile.structured_fact["company_name"]) if profile else "The company"
+    latest = max(
         (
-            "- **Capital and bank funding:** "
-            if groups.get("banking")
-            else "- **Leases and group exposure:** "
-        )
-        + findings(
-            commitments,
-            "Capital and bank-funding findings unavailable."
-            if groups.get("banking")
-            else "Lease and group-exposure findings unavailable; absence of findings does not mean no obligations.",
+            e.structured_fact[e.claim]["period_ended"]
+            for e in bundle.evidence
+            if e.claim == "accounts_filing"
         ),
-        "- **Customer reputation:** " + " ".join(reputation),
-        "- **Follow-up:** " + " ".join(gaps),
-    ]
+        default="",
+    )
+    observations = []
+    for eid in groups.get("financial_observations", []):
+        fact = by_id[eid].structured_fact["financial_observation"]
+        if latest and fact.get("period") == latest:
+            observations.append((eid, fact))
+
+    pairs = {}
+    for eid, fact in observations:
+        metric = fact.get("metric")
+        if metric not in MONEY_METRICS or len(fact["inputs"]) != 2:
+            continue
+        a, b = (by_id[i] for i in fact["inputs"])
+        if a.claim != metric or b.claim not in (metric, "comparative_" + metric):
+            continue
+        current, prior = a.structured_fact[a.claim], b.structured_fact[b.claim]
+        if (
+            current["period"] == latest
+            and prior["period"] < latest
+            and current["scope"] == "company"
+            and compatible(current, prior)
+        ):
+            pairs.setdefault(metric, (current, prior, eid))
+
+    paragraphs = []
+    table = []
+    for metric, label in MONEY_METRICS.items():
+        if metric not in pairs:
+            continue
+        current, prior, eid = pairs[metric]
+        a, b = amount(current), amount(prior)
+        now, before = money(a, current["currency"]), money(b, prior["currency"])
+        if not paragraphs:
+            direction = "rose to" if a > b else "fell to" if a < b else "held at"
+            day = date.fromisoformat(latest)
+            verb = f"{direction} {now} from {before}" if a != b else f"{direction} {now}"
+            paragraphs.append(
+                f"{name}’s {label} {verb} in the period ended {day.day} {day:%B %Y}, "
+                f"according to its filed accounts. [{eid}]"
+            )
+        elif metric in {"customer_deposits", "revenue"} and len(paragraphs) == 1:
+            verb = "rose to" if a > b else "fell to" if a < b else "held at"
+            comparison = f" from {before}" if a != b else ""
+            paragraphs.append(
+                f"{label.capitalize()} {verb} {now}{comparison} over the same period. [{eid}]"
+            )
+        table.append(
+            f"| {label.capitalize()} | {prior['period']} · {before} | {latest} · {now} | [{eid}] |"
+        )
+
+    if not paragraphs:
+        paragraphs.append(
+            f"The report covers {name}." + (f" [{profile.evidence_id}]" if profile else "")
+        )
+    for eid, fact in observations:
+        if fact.get("scope") == "group" and fact.get("metric") == "profit_after_tax":
+            item = by_id[fact["inputs"][0]]
+            raw = item.structured_fact[item.claim]
+            value = amount(raw)
+            paragraphs.append(
+                f"The consolidated group reported an after-tax {'loss' if value < 0 else 'profit'} "
+                f"of {money(abs(value), raw['currency'])} for the same period. [{eid}]"
+            )
+            break
+    for eid, fact in sorted(observations, key=lambda x: x[1].get("metric") != "cet1"):
+        if len(paragraphs) >= 3:
+            break
+        if fact.get("takeaway") and fact.get("metric") not in pairs:
+            text = (
+                fact["takeaway"]
+                .split(" Check changes in capital")[0]
+                .split(" Look to the sales")[0]
+            )
+            if text not in " ".join(paragraphs):
+                paragraphs.append(f"{text} [{eid}] " + " ".join(f"[{i}]" for i in fact["inputs"]))
+    parent = next(
+        (
+            by_id[i]
+            for i in groups.get("parent_group_metrics", [])
+            if by_id[i].structured_fact["banking_regulatory_metric"]["period"] == latest
+        ),
+        None,
+    )
+    if parent:
+        entity = display_name(parent.structured_fact[parent.claim]["reporting_entity"])
+        paragraphs.append(
+            f"{entity} reports its Pillar 3 figures for the parent group. They describe the group’s capital and funding position. [{parent.evidence_id}]"
+        )
+    if not pairs and len(paragraphs) == 1:
+        used = set()
+        for eid, fact in observations:
+            if fact.get("metric") in used:
+                continue
+            used.add(fact.get("metric"))
+            paragraphs.append(
+                f"{fact['observation']} [{eid}] " + " ".join(f"[{i}]" for i in fact["inputs"])
+            )
+            if len(paragraphs) == 3:
+                break
+        if len(paragraphs) == 1:
+            paragraphs.append(
+                "The available evidence does not establish how earnings or liquidity changed over the period."
+            )
+    if groups.get("banking"):
+        available = {fact.get("metric") for _, fact in observations}
+        missing = [metric.upper() for metric in ("cet1", "lcr", "nsfr") if metric not in available]
+        if missing:
+            paragraphs.append(
+                "The available banking disclosures leave gaps in " + ", ".join(missing) + "."
+            )
+    if not observations and not parent:
+        for provider in groups.get("reviews", []):
+            for eid in provider.get("rating_ids", []):
+                rating = by_id[eid].structured_fact["platform_customer_rating"]
+                if rating["status"] in {"confirmed_on_profile", "confirmed_via_tavily_extract"}:
+                    scope = "location" if rating["scope"] == "individual_location" else "brand"
+                    cached = (
+                        " The extracted profile may be cached."
+                        if rating["status"] == "confirmed_via_tavily_extract"
+                        else ""
+                    )
+                    paragraphs.append(
+                        f"The {display_name(provider['provider'])} {scope} profile showed {rating['rating']:g}/{rating['scale_max']:g} from {rating['review_count']:,} reviews. [{eid}]{cached}"
+                    )
+    lines = ["## Executive summary", ""]
+    for p in paragraphs:
+        lines.extend([p, ""])
+    for eid, fact in observations:
+        if fact.get("scope") != "company" or fact.get("metric") not in {
+            "cet1",
+            "total_capital_ratio",
+            "lcr",
+            "nsfr",
+        }:
+            continue
+        rows = [
+            by_id[i].structured_fact.get("banking_regulatory_metric", {}) for i in fact["inputs"]
+        ]
+        if not rows or any(row.get("unit") != "%" for row in rows):
+            continue
+
+        def cell(row):
+            basis = row["reporting_basis"].replace("_", " ")
+            if basis == "average" and row.get("averaging_window"):
+                basis = row["averaging_window"] + " average"
+            return f"{row['period']} · {row['value']}% ({basis})"
+
+        label = (
+            "Total capital ratio"
+            if fact["metric"] == "total_capital_ratio"
+            else fact["metric"].upper()
+        )
+        table.append(
+            f"| {label} | {cell(rows[1]) if len(rows) == 2 else '—'} | {cell(rows[0])} | [{eid}] |"
+        )
+    if table:
+        lines += [
+            "### Key figures · standalone company",
+            "",
+            "| Measure | Previous period | Latest period | Evidence |",
+            "| --- | --- | --- | --- |",
+            *table,
+            "",
+        ]
+    return lines

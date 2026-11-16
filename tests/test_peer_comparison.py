@@ -214,25 +214,27 @@ async def test_discovery_identity_validation_self_exclusion_and_timeout_preserva
             "company_name": "Example bank",
             "company_status": "active",
             "sic_codes": ["64191"],
-            "accounts": {"last_accounts": {"made_up_to": "2025-03-31"}},
+            "accounts": {
+                "last_accounts": {"made_up_to": "2025-06-30" if n == "22222222" else "2025-03-31"}
+            },
         }
 
     async def collect(number, *args, **kwargs):
         assert number != "11111111"
-        if number == "33333333":
+        if number == "22222222":
             raise TimeoutError()
         return accounts(loans="70")
 
     monkeypatch.setattr(peers, "collect_accounts", collect)
     report, _ = await peers.collect_peer_comparison(pack, accounts(), registry, "bank")
     assert report.status == "partial"
-    assert [p.company_number for p in report.peers] == ["22222222"]
+    assert [p.company_number for p in report.peers] == ["33333333"]
     assert report.comparisons[0].difference == 10
     assert any("budget" in g for g in report.gaps)
     bundle, groups = EvidenceBundle(evidence=[], uncertainty=[]), {}
     peers.add_peer_evidence(bundle, groups, report)
     assert bundle.evidence[0].typed_fact.difference == 10
-    assert "Financial peer comparison" in "\n".join(peers.render_peers(groups))
+    assert "Financial peer comparison" in "\n".join(peers.render_peer_snapshot(groups))
 
 
 @pytest.mark.asyncio
@@ -361,7 +363,7 @@ async def test_accounts_can_skip_note_search_without_skipping_identity_or_figure
         return document, {"selected_pages": []}
 
     monkeypatch.setattr(extractor, "download_document", download)
-    monkeypatch.setattr(extractor, "read_statement_pages", lambda *args: document)
+    monkeypatch.setattr(extractor, "read_statement_pages", lambda *args, **kwargs: document)
     monkeypatch.setattr(document_context, "bind_document", bind)
     monkeypatch.setattr(table_interpretation, "prepare_context", lambda path, doc: doc)
     monkeypatch.setattr(hybrid_accounts, "enrich_filing", enrich)
@@ -566,6 +568,10 @@ def test_peer_evidence_survives_full_report_citation_validation():
     peers.add_peer_evidence(bundle, groups, result)
     rendered = render_report(bundle, groups, [])
     assert "Financial peer comparison" in rendered
+    assert rendered.index("## Financial peer comparison") < rendered.index(
+        "## Business Model Summary"
+    )
+    assert "| Peer \u00b7" in rendered
     assert "subject minus peer" in rendered
     for eid in groups["peer_comparisons"]:
         assert f"- {eid} -> https://example.com/accounts.pdf" in rendered
@@ -604,3 +610,183 @@ def stub_discovery(numbers):
         )
 
     return discover
+
+
+@pytest.mark.parametrize("printed", ["(1,250)", "-1,250"])
+def test_signed_current_ratio_preserves_source_and_revalidates_formula(printed):
+    data = accounts()
+    f = data["filings"][0]["figures"]
+    f["current_assets"] = {**f["total_assets"], "value": "2500"}
+    f["current_liabilities"] = {
+        **f["total_assets"],
+        "value": "-1250",
+        "excerpt": f"{printed} | (900)",
+        "source_text": printed,
+        "source_label": "Current liabilities",
+    }
+    policy = peers.load_peer_runbook("trading")[0]
+    result = peers.measurements("12345678", data, policy)[0]
+    ratio = next(r for r in result if r.metric == "current_ratio")
+    assert ratio.value == 2 and ratio.sources[1].value == -1250
+    assert "abs(current_liabilities)" in ratio.formula
+    for changes in (
+        {"source_text": "(900)"},
+        {"source_label": "Non-current liabilities"},
+        {"source_text": None},
+        {"excerpt": "1,250 | (900)"},
+    ):
+        raw = ratio.model_dump()
+        raw["sources"][1].update(changes)
+        with pytest.raises(ValidationError):
+            PeerMeasurement.model_validate(raw)
+
+
+def test_group_qualification_and_size_cannot_borrow_company_figures():
+    data = accounts()
+    f = data["filings"][0]
+    f["group_figures"] = {k: {**v, "scope": "group"} for k, v in f["figures"].items()}
+    f["group_figures"]["revenue"] = f["group_figures"]["total_assets"].copy()
+    peer = deepcopy(data)
+    policy = peers.load_peer_runbook("retail")[0]
+    left, _ = peers.eligible_measurements("12345678", data, policy)
+    right, _ = peers.eligible_measurements("87654321", peer, policy)
+    (comparison,), _ = peers.compare_measurements(left, right, policy)
+    assert comparison.subject.scope == comparison.peer.scope == "group"
+    assert peers.size_compatibility(data, peer, comparison, 10) is None
+    peer["filings"][0]["group_figures"]["total_assets"]["value"] = "2001"
+    assert "Group asset sizes" in peers.size_compatibility(data, peer, comparison, 10)
+    del peer["filings"][0]["group_figures"]["revenue"]
+    peer["filings"][0]["figures"]["revenue"] = f["figures"]["total_assets"]
+    company_only, _ = peers.eligible_measurements("87654321", peer, policy)
+    assert not peers.compare_measurements(left, company_only, policy)[0]
+
+
+@pytest.mark.asyncio
+async def test_filing_screen_rejection_preserves_only_financial_attempt(monkeypatch):
+    from agent_ui import filing_peers, nonbank_peers
+    from agent_ui.peer_discovery_models import CandidateDecision, DiscoveryAudit
+
+    monkeypatch.delenv("PEER_COMPANY_NUMBERS", raising=False)
+    monkeypatch.delenv("TAVILY_API_KEY", raising=False)
+    policy, guidance, digest = peers.load_peer_runbook("retail")
+    monkeypatch.setattr(
+        peers,
+        "load_peer_runbook",
+        lambda sector: (policy.model_copy(update={"max_attempts": 1}), guidance, digest),
+    )
+    numbers = ["11111111", "22222222"]
+    events = []
+
+    async def discover(*args):
+        return DiscoveryAudit(
+            candidates=[
+                CandidateDecision(
+                    name=n, company_number=n, status="lead", reasons=["Registry lead"]
+                )
+                for n in numbers
+            ]
+        )
+
+    async def registry(name, args):
+        n = args["company_number"]
+        if name == "filing_history":
+            events.append(("history", n))
+            return {
+                "items": [
+                    {
+                        "category": "accounts",
+                        "date": "2025-09-01",
+                        "description_values": {"made_up_date": "2025-03-31"},
+                        "links": {"document_metadata": "source"},
+                    }
+                ]
+            }
+        return {
+            "company_number": n,
+            "company_name": n,
+            "company_status": "active",
+            "sic_codes": ["47190"],
+            "accounts": {"last_accounts": {"made_up_to": "2025-03-31"}},
+        }
+
+    async def screen(identity, item):
+        events.append(("screen", identity.company_number))
+        return {}
+
+    async def validate(subject, number, preview, candidate, **kwargs):
+        return (
+            ([], "Evidence insufficient")
+            if candidate == numbers[0]
+            else (["uk"], "Business overlap verified")
+        )
+
+    data = accounts()
+    figures = data["filings"][0]["figures"]
+    figures["revenue"] = figures["total_assets"].copy()
+
+    async def collect(number, name, registry, *args, **kwargs):
+        await registry("filing_history", {"company_number": number})
+        events.append(("extract", number))
+        return data
+
+    monkeypatch.setattr(nonbank_peers, "discover_filing_peers", discover)
+    monkeypatch.setattr(filing_peers, "screen_filing", screen)
+    monkeypatch.setattr(nonbank_peers, "validate_business_overlap", validate)
+    monkeypatch.setattr(peers, "collect_accounts", collect)
+    report, _ = await peers.collect_peer_comparison(
+        {"company_number": "12345678", "profile": {"sic_codes": ["47190"]}},
+        data,
+        registry,
+        "retail",
+    )
+    assert report.comparisons
+    assert events == [
+        ("history", numbers[0]),
+        ("screen", numbers[0]),
+        ("history", numbers[1]),
+        ("screen", numbers[1]),
+        ("extract", numbers[1]),
+    ]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("report_seconds,expected_peers", [(4, 1), (0.1, 0)])
+async def test_started_candidate_gets_remaining_report_time(
+    monkeypatch, report_seconds, expected_peers
+):
+    import asyncio
+
+    policy, guidance, digest = peers.load_peer_runbook("bank")
+    monkeypatch.setattr(
+        peers,
+        "load_peer_runbook",
+        lambda _: (policy.model_copy(update={"budget_seconds": 1}), guidance, digest),
+    )
+    monkeypatch.setenv("PEER_COMPANY_NUMBERS", "11111111,22222222")
+    started = []
+
+    async def registry(name, args):
+        return {
+            "company_number": args["company_number"],
+            "company_name": "Example bank",
+            "company_status": "active",
+            "sic_codes": ["64191"],
+            "accounts": {"last_accounts": {"made_up_to": "2025-03-31"}},
+        }
+
+    async def collect(number, *args, **kwargs):
+        started.append(number)
+        await asyncio.sleep(1.1)
+        return accounts(loans="70")
+
+    monkeypatch.setattr(peers, "collect_accounts", collect)
+    deadline = asyncio.get_running_loop().time() + report_seconds
+    report, _ = await peers.collect_peer_comparison(
+        {"company_number": "12345678", "profile": {"sic_codes": ["64191"]}},
+        accounts(),
+        registry,
+        "bank",
+        deadline=deadline,
+    )
+    assert len(report.peers) == expected_peers
+    assert started == ["11111111"]

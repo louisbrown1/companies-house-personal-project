@@ -90,11 +90,10 @@ def test_bank_report_cites_separate_group_loss_company_profit():
     add_financial_evidence(bundle, groups, {"filings": filings, "gaps": []})
     report = render_report(bundle, groups, [])
     summary = report.split("## Business Model Summary")[0]
-    assert "Company: 2025-03-31: profit before tax GBP 2.760m" in summary
-    assert "Group: 2025-03-31: profit after tax GBP -4.702m" in summary
-    assert "Company: 2025-03-31: cash GBP 357.292m" in summary
-    assert "not a regulatory liquidity or capital ratio" in summary
-    assert "capital adequacy" in summary
+    assert "pre-tax profit rose to £2.76m" in summary
+    assert "consolidated group reported an after-tax loss of £4.70m" in summary
+    assert "| Cash |" in summary and "2025-03-31 · £357.29m" in summary
+    assert "leave gaps in CET1, LCR, NSFR" in summary
     assert "current ratio" not in report
     by_id = {e.evidence_id: e for e in bundle.evidence}
     for eid in groups["financial_observations"]:
