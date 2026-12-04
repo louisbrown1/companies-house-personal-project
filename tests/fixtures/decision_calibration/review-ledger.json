@@ -1,0 +1,425 @@
+{
+  "limitation": "Policy review of authored scenarios; no independent human labels or live outcome verification. No Vega predictions used for review.",
+  "rows": [
+    {
+      "case_id": "calibration_draft_001",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "New raster separates subsidiary deposits; retry the figure, not regulatory discovery."
+    },
+    {
+      "case_id": "calibration_draft_002",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Recovered balance-sheet subtotal supplies current liabilities; commercial review is complete."
+    },
+    {
+      "case_id": "calibration_draft_003",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Geometry separates the note reference from turnover; new extraction is justified."
+    },
+    {
+      "case_id": "calibration_draft_004",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Legible audited assets subtotal is new input; solvency discovery is already complete."
+    },
+    {
+      "case_id": "calibration_draft_005",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Continuation page supplies scoped operating cash flow; commentary cannot replace the amount."
+    },
+    {
+      "case_id": "calibration_draft_006",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Corrected orientation separates debt maturities; this is a numerical extraction gap."
+    },
+    {
+      "case_id": "calibration_draft_007",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Reconstructed units and cash line resolve a merged investment row."
+    },
+    {
+      "case_id": "calibration_draft_008",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Expanded company column supports equity extraction; do not use the group column."
+    },
+    {
+      "case_id": "calibration_draft_009",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Primary statement replaces the segment table as the profit source."
+    },
+    {
+      "case_id": "calibration_draft_010",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Separated year columns enable revenue extraction; movement notes are already covered."
+    },
+    {
+      "case_id": "calibration_draft_011",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Unread interest note targets the margin explanation, not missing amounts."
+    },
+    {
+      "case_id": "calibration_draft_012",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "New working-capital commentary targets payment timing and inventory movements."
+    },
+    {
+      "case_id": "calibration_draft_013",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Unread impairment note explains assets affected; charge is already accepted."
+    },
+    {
+      "case_id": "calibration_draft_014",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Claims-development commentary explains reserve movement; regulatory metrics are covered."
+    },
+    {
+      "case_id": "calibration_draft_015",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Lease break and extension terms require notes rather than recalculation."
+    },
+    {
+      "case_id": "calibration_draft_016",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Pledged-deposit note explains restrictions on accepted cash balances."
+    },
+    {
+      "case_id": "calibration_draft_017",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Commitments discussion targets future funding; historical capex is already accepted."
+    },
+    {
+      "case_id": "calibration_draft_018",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Company restructuring note addresses the expense; group headline is insufficient."
+    },
+    {
+      "case_id": "calibration_draft_019",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Credit-risk note targets collection and ageing evidence, not another revenue extraction."
+    },
+    {
+      "case_id": "calibration_draft_020",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Related-party repayment terms address dependence; promotional highlights do not."
+    },
+    {
+      "case_id": "calibration_draft_021",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Recovered official endpoint justifies collecting the already-screened banking peer."
+    },
+    {
+      "case_id": "calibration_draft_022",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Corrected worker permits first completed extraction for this screened retail peer."
+    },
+    {
+      "case_id": "calibration_draft_023",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Process interruption occurred before results; restored budget permits same-peer recovery."
+    },
+    {
+      "case_id": "calibration_draft_024",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Cleared storage lock permits the previously blocked peer financial collection."
+    },
+    {
+      "case_id": "calibration_draft_025",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Expired rate limit and healthy endpoint justify a bounded retry, not new-peer search."
+    },
+    {
+      "case_id": "calibration_draft_026",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Network recovery enables the identified peer documents to be collected."
+    },
+    {
+      "case_id": "calibration_draft_027",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Repaired decoder provides a genuinely changed strategy for this admitted peer."
+    },
+    {
+      "case_id": "calibration_draft_028",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Healthy extraction service enables the interrupted peer collection."
+    },
+    {
+      "case_id": "calibration_draft_029",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Confirmed availability repairs transfer failure; subject figures are not blocking."
+    },
+    {
+      "case_id": "calibration_draft_030",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Verified direct endpoint replaces failed browser download for the same peer."
+    },
+    {
+      "case_id": "calibration_draft_031",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Unread business-model chapter targets borrower segments rather than financial notes."
+    },
+    {
+      "case_id": "calibration_draft_032",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Unread strategic sections target merchandise overlap in both filings."
+    },
+    {
+      "case_id": "calibration_draft_033",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Operating review contains end markets needed for commercial admission."
+    },
+    {
+      "case_id": "calibration_draft_034",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Underwriting portfolio describes customers; solvency is not the missing criterion."
+    },
+    {
+      "case_id": "calibration_draft_035",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Strategic geography evidence is needed; registered office alone is insufficient."
+    },
+    {
+      "case_id": "calibration_draft_036",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Operations review can establish service routes and commercial overlap."
+    },
+    {
+      "case_id": "calibration_draft_037",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Business segments distinguish products; broad group search text is insufficient."
+    },
+    {
+      "case_id": "calibration_draft_038",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Business review resolves budget-versus-luxury customer positioning."
+    },
+    {
+      "case_id": "calibration_draft_039",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Principal activities separate public and private customers; extraction already succeeded."
+    },
+    {
+      "case_id": "calibration_draft_040",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Strategic revenue lines describe products; financial values are already accepted."
+    },
+    {
+      "case_id": "calibration_draft_041",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "New dated bank-scope Pillar 3 PDF targets LCR absent from accounts."
+    },
+    {
+      "case_id": "calibration_draft_042",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Verified institution-specific appendix targets NSFR; prior group source is insufficient."
+    },
+    {
+      "case_id": "calibration_draft_043",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "New bank capital disclosure targets CET1; do not infer it from assets."
+    },
+    {
+      "case_id": "calibration_draft_044",
+      "decision": "excluded",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Excluded: SFCR/SCR is outside the frozen action description, which specifies bank regulatory disclosures."
+    },
+    {
+      "case_id": "calibration_draft_045",
+      "decision": "excluded",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Excluded: insurer MCR is outside the frozen bank-only supplemental action definition."
+    },
+    {
+      "case_id": "calibration_draft_046",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "New subsidiary-period appendix is distinct from stale liquidity evidence."
+    },
+    {
+      "case_id": "calibration_draft_047",
+      "decision": "excluded",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Excluded: insurer own funds/SCR cannot silently expand the frozen bank-only action contract."
+    },
+    {
+      "case_id": "calibration_draft_048",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "New bank leverage disclosure is a distinct regulatory source."
+    },
+    {
+      "case_id": "calibration_draft_049",
+      "decision": "excluded",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Excluded: insurer SFCR own funds is not covered by the frozen bank-only action definition."
+    },
+    {
+      "case_id": "calibration_draft_050",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Verified bank-only archive is a new source after unrelated-parent discovery failed."
+    },
+    {
+      "case_id": "calibration_draft_051",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Completed mortgage-peer review confirms mismatch; untried trade-finance leads justify replacement."
+    },
+    {
+      "case_id": "calibration_draft_052",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Wholesale customer mismatch is established; screen untried consumer peers."
+    },
+    {
+      "case_id": "calibration_draft_053",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Completed product mismatch has no recovery path; use relevant new manufacturing leads."
+    },
+    {
+      "case_id": "calibration_draft_054",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Motor-versus-commercial-liability mismatch is established; new underwriters need screening."
+    },
+    {
+      "case_id": "calibration_draft_055",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Holding companies fail operating-business comparison; new service operators are available."
+    },
+    {
+      "case_id": "calibration_draft_056",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Airline-versus-freight mismatch is definitive; investigate untried freight operators."
+    },
+    {
+      "case_id": "calibration_draft_057",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Manufacturing-versus-maintenance mismatch is established; new maintenance leads remain."
+    },
+    {
+      "case_id": "calibration_draft_058",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Passive owners are unsuitable operating peers; collect untried hotel operators."
+    },
+    {
+      "case_id": "calibration_draft_059",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Pharma manufacturers fail laboratory overlap; provider directory supplies new candidates."
+    },
+    {
+      "case_id": "calibration_draft_060",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Device retail does not establish hosting overlap; new hosting leads are relevant."
+    },
+    {
+      "case_id": "calibration_draft_061",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Alias points to identical exhausted bytes; there is no new source or method."
+    },
+    {
+      "case_id": "calibration_draft_062",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Group turnover cannot fill company turnover; retain other validated metrics and stop this gap."
+    },
+    {
+      "case_id": "calibration_draft_063",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Wrong registration number vetoes the new filing; all valid routes are exhausted."
+    },
+    {
+      "case_id": "calibration_draft_064",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Wrong year and group scope both veto substitution; no useful valid route remains."
+    },
+    {
+      "case_id": "calibration_draft_065",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Rewording does not change source or extractor after no gain; stop repeat work."
+    },
+    {
+      "case_id": "calibration_draft_066",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "No evidence gap remains; technical eligibility alone does not justify research."
+    },
+    {
+      "case_id": "calibration_draft_067",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Auditor-address pages add no contract evidence; expanded length alone is not a new strategy."
+    },
+    {
+      "case_id": "calibration_draft_068",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Definitive customer mismatch and exhausted candidates leave no useful peer retry."
+    },
+    {
+      "case_id": "calibration_draft_069",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Comparative year cannot substitute for current year; valid routes are exhausted."
+    },
+    {
+      "case_id": "calibration_draft_070",
+      "decision": "accepted",
+      "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+      "note": "Renaming a parent balance cannot make it borrower evidence; stop exhausted company research."
+    }
+  ]
+}

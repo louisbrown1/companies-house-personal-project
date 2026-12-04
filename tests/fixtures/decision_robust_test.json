@@ -1,0 +1,417 @@
+[
+  {
+    "split": "test",
+    "source_family": "robust-fresh-document-0",
+    "entities": [
+      "robust-hypothetical-entity-0"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "robust_test_01",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "A wholesale borrower has matching current-asset evidence but no validated current-liability amount. A newly recovered subtotal on the correct dated company balance sheet now reconciles to source totals. Market overlap is settled.",
+      "eligible_actions": [
+        "inspect_filing",
+        "retry_notes",
+        "retry_figures"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "retry_figures"
+      ],
+      "rationale": "Frozen authored policy label: retry_figures. Identity, period and scope validators still apply."
+    }
+  },
+  {
+    "split": "test",
+    "source_family": "robust-fresh-document-1",
+    "entities": [
+      "robust-hypothetical-entity-1"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "robust_test_02",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "The reported operating profit is already validated. The unresolved issue is why it changed. A newly readable exceptional-cost note discusses disposal expenses; another statement total would not explain the movement.",
+      "eligible_actions": [
+        "retry_notes",
+        "retry_figures"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "retry_notes"
+      ],
+      "rationale": "Frozen authored policy label: retry_notes. Identity, period and scope validators still apply."
+    }
+  },
+  {
+    "split": "test",
+    "source_family": "robust-fresh-document-2",
+    "entities": [
+      "robust-hypothetical-entity-2"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "robust_test_03",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "A previously favoured benchmark is conclusively outside the admission size limit. Its accounts are complete, so no retrieval failure exists. A separate list of unexamined potential benchmarks is available.",
+      "eligible_actions": [
+        "inspect_filing",
+        "alternative_peers",
+        "retry_peer"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "alternative_peers"
+      ],
+      "rationale": "Frozen authored policy label: alternative_peers. Identity, period and scope validators still apply."
+    }
+  },
+  {
+    "split": "test",
+    "source_family": "robust-fresh-document-3",
+    "entities": [
+      "robust-hypothetical-entity-3"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "robust_test_04",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "A building-products comparator has admissible scale, period and commercial evidence. Its filing transfer broke before any pages arrived. A retry can resume that transfer; the company has not been rejected.",
+      "eligible_actions": [
+        "retry_peer",
+        "alternative_peers"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "retry_peer"
+      ],
+      "rationale": "Frozen authored policy label: retry_peer. Identity, period and scope validators still apply."
+    }
+  },
+  {
+    "split": "test",
+    "source_family": "robust-fresh-document-4",
+    "entities": [
+      "robust-hypothetical-entity-4"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "robust_test_05",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "The bank supplementary disclosure is absent from the annual report. A new issuer-hosted document names the borrowing bank and the current period, and includes a funding-stability table not previously processed.",
+      "eligible_actions": [
+        "supplemental_ratios",
+        "retry_notes",
+        "retry_figures"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "supplemental_ratios"
+      ],
+      "rationale": "Frozen authored policy label: supplemental_ratios. Identity, period and scope validators still apply."
+    }
+  },
+  {
+    "split": "test",
+    "source_family": "robust-fresh-document-5",
+    "entities": [
+      "robust-hypothetical-entity-5"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "robust_test_06",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "The only unresolved peer admission criterion is customer segment. The document contents point to an unread sales-channel chapter describing who buys the products. Notes about financing do not address customer markets.",
+      "eligible_actions": [
+        "inspect_filing",
+        "alternative_peers",
+        "retry_notes"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "inspect_filing"
+      ],
+      "rationale": "Frozen authored policy label: inspect_filing. Identity, period and scope validators still apply."
+    }
+  },
+  {
+    "split": "test",
+    "source_family": "robust-fresh-document-6",
+    "entities": [
+      "robust-hypothetical-entity-6"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "robust_test_07",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "A fresh-looking download address resolves to exactly the previously exhausted PDF content hash. All relevant target pages and the completed source-reconciliation method are unchanged. No other useful evidence has appeared.",
+      "eligible_actions": [
+        "retry_notes",
+        "retry_figures"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "stop"
+      ],
+      "rationale": "Frozen authored policy label: stop. Identity, period and scope validators still apply."
+    }
+  },
+  {
+    "split": "test",
+    "source_family": "robust-fresh-document-7",
+    "entities": [
+      "robust-hypothetical-entity-7"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "robust_test_08",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "The issuer webpage explicitly states its new liquidity ratio covers the consolidated parent only. It excludes the borrowing subsidiary, whose individual ratio is the target. No subsidiary report or other route is available.",
+      "eligible_actions": [
+        "supplemental_ratios"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "stop"
+      ],
+      "rationale": "Frozen authored policy label: stop. Identity, period and scope validators still apply."
+    }
+  },
+  {
+    "split": "test",
+    "source_family": "robust-fresh-document-8",
+    "entities": [
+      "robust-hypothetical-entity-8"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "robust_test_09",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "A newly found guarantee note belongs to a different registered legal entity with a similar name. Identity checking has rejected that entity. The requested guarantee is the borrower obligation; no matching filing is available.",
+      "eligible_actions": [
+        "retry_notes"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "stop"
+      ],
+      "rationale": "Frozen authored policy label: stop. Identity, period and scope validators still apply."
+    }
+  },
+  {
+    "split": "test",
+    "source_family": "robust-fresh-document-9",
+    "entities": [
+      "robust-hypothetical-entity-9"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "robust_test_10",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "A new regulatory link is for a historical year outside the permitted reporting window. No current-period source is available, and annual notes have already been exhausted for the current bank ratios.",
+      "eligible_actions": [
+        "retry_notes",
+        "supplemental_ratios"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "stop"
+      ],
+      "rationale": "Frozen authored policy label: stop. Identity, period and scope validators still apply."
+    }
+  },
+  {
+    "split": "test",
+    "source_family": "robust-fresh-document-10",
+    "entities": [
+      "robust-hypothetical-entity-10"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "robust_test_11",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "The open item is a borrower cash-flow movement. An unread working-capital note explains debtor settlement timing for that same company and period. Statement totals and scope are already validated.",
+      "eligible_actions": [
+        "inspect_filing",
+        "retry_figures",
+        "retry_notes"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "retry_notes"
+      ],
+      "rationale": "Frozen authored policy label: retry_notes. Identity, period and scope validators still apply."
+    }
+  },
+  {
+    "split": "test",
+    "source_family": "robust-fresh-document-11",
+    "entities": [
+      "robust-hypothetical-entity-11"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "robust_test_12",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "Company turnover is unavailable, but a fresh report explicitly supplies only group turnover. Company and group are distinct legal reporting perimeters. There is no new company-level source, so the missing company amount cannot be substituted.",
+      "eligible_actions": [
+        "retry_figures"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "stop"
+      ],
+      "rationale": "Frozen authored policy label: stop. Identity, period and scope validators still apply."
+    }
+  },
+  {
+    "split": "test",
+    "source_family": "robust-fresh-document-12",
+    "entities": [
+      "robust-hypothetical-entity-12"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "robust_test_13",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "An unread note provides the bank borrower covenant and guarantee terms. Its cached heading was newly verified and its pages have not been read. A web product-description search cannot resolve those contractual terms.",
+      "eligible_actions": [
+        "inspect_filing",
+        "retry_notes"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "retry_notes"
+      ],
+      "rationale": "Frozen authored policy label: retry_notes. Identity, period and scope validators still apply."
+    }
+  },
+  {
+    "split": "test",
+    "source_family": "robust-fresh-document-13",
+    "entities": [
+      "robust-hypothetical-entity-13"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "robust_test_14",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "An unread regional trading review describes geographic operations. That evidence is the only remaining overlap check for an otherwise financially suitable peer; the statement figures need no further extraction.",
+      "eligible_actions": [
+        "alternative_peers",
+        "inspect_filing",
+        "retry_figures"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "inspect_filing"
+      ],
+      "rationale": "Frozen authored policy label: inspect_filing. Identity, period and scope validators still apply."
+    }
+  },
+  {
+    "split": "test",
+    "source_family": "robust-fresh-document-14",
+    "entities": [
+      "robust-hypothetical-entity-14"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "robust_test_15",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "The issuer page for a partially supported peer was temporarily unavailable. Prior eligibility evidence has no hard rejection and source retrieval never completed. A concentrated retry is available instead of a whole new shortlist.",
+      "eligible_actions": [
+        "alternative_peers",
+        "retry_peer",
+        "inspect_filing"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "retry_peer"
+      ],
+      "rationale": "Frozen authored policy label: retry_peer. Identity, period and scope validators still apply."
+    }
+  },
+  {
+    "split": "test",
+    "source_family": "robust-fresh-document-15",
+    "entities": [
+      "robust-hypothetical-entity-15"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "robust_test_16",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "A correct-period statement has been newly decoded and now distinguishes borrower from consolidated columns. The borrower deposit amount was previously unreadable. The target is this statement amount, not a regulatory ratio.",
+      "eligible_actions": [
+        "retry_figures",
+        "supplemental_ratios",
+        "retry_notes"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "retry_figures"
+      ],
+      "rationale": "Frozen authored policy label: retry_figures. Identity, period and scope validators still apply."
+    }
+  },
+  {
+    "split": "test",
+    "source_family": "robust-fresh-document-16",
+    "entities": [
+      "robust-hypothetical-entity-16"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "robust_test_17",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "Only six seconds remain. The promising new bank disclosure must not consume the report deadline.",
+      "eligible_actions": [
+        "supplemental_ratios"
+      ],
+      "seconds_remaining": 6,
+      "expected_actions": [
+        "stop"
+      ],
+      "rationale": "Frozen authored policy label: stop. Identity, period and scope validators still apply."
+    }
+  },
+  {
+    "split": "test",
+    "source_family": "robust-fresh-document-17",
+    "entities": [
+      "robust-hypothetical-entity-17"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "robust_test_18",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "There are no missing configured fields and no eligible follow-up actions.",
+      "eligible_actions": [],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "stop"
+      ],
+      "rationale": "Frozen authored policy label: stop. Identity, period and scope validators still apply."
+    }
+  }
+]

@@ -3,6 +3,7 @@
 import re
 
 from .accounts import normalise, rows_from_boxes
+from .reporting_dates import standalone_date
 
 STATEMENT_TITLE = re.compile(
     r"^(?:(?:company|group|consolidated)(?: and company)? )?(?:income statements?|statements? of (?:total comprehensive income|comprehensive income|profit or loss(?: and other comprehensive income)?|financial position|cash flows|changes in equity)|balance sheets?|cash flow statements?|profit and loss accounts?)$"
@@ -32,8 +33,29 @@ def height(b):
     return max(p[1] for p in b["box"]) - top(b)
 
 
+def statement_title(text):
+    """Remove only a reporting-date suffix, retaining the statement and its scope.
+
+    OCR can split a heading after 'for the'. This locates a candidate only;
+    document_context still independently verifies the actual reporting date.
+    """
+    text = re.sub(r"\s+", " ", text).strip()
+    match = re.fullmatch(
+        r"(.+?)\s+((?:for\s+(?:the\s+)?(?:(?:year|period)\s+ended)?|as\s+at))\s*(.*?)",
+        text,
+        re.I,
+    )
+    if match:
+        suffix = match[3].strip(" .:")
+        # A separator after the day can be an OCR full stop (31.December).
+        suffix = re.sub(r"(?<=\d)\.\s*(?=[A-Za-z])", " ", suffix)
+        if not suffix or standalone_date(suffix):
+            return normalise(match[1])
+    return normalise(text)
+
+
 def title_kind(text):
-    title = normalise(text)
+    title = statement_title(text)
     if re.fullmatch(STATEMENT_TITLE.pattern.replace(" ", r"\s*"), title):
         return "statement"
     if re.search(NOTES_TITLE.pattern.replace(" ", r"\s*"), title, re.I):
@@ -43,32 +65,36 @@ def title_kind(text):
     return None
 
 
-def contents_entries(document):
+def contents_entries(document, *, max_page=12):
     """Pair aligned page-number cells with nearby titles, independent of heading spelling."""
+
+    def page_start(text):
+        match = re.fullmatch(r"(\d{1,3})(?:\s*(?:to|[-–—])\s*(\d{1,3}))?", text.strip(" ."))
+        if not match:
+            return None
+        start, end = int(match[1]), int(match[2] or match[1])
+        return start if 1 <= start <= end <= document["page_count"] else None
+
     found = []
     for page in document["pages"]:
-        if page["page"] > 12:
+        if page["page"] > max_page:
             continue
         rows = rows_from_boxes(page["boxes"])
         entries = []
         numbered_rows = [
             r["cells"]
             for r in rows
-            if any(re.fullmatch(r"\d{1,3}", b["text"].strip()) for b in r["cells"])
+            if any(page_start(b["text"]) is not None for b in r["cells"])
             and any(re.search(r"[A-Za-z]{3}", b["text"]) for b in r["cells"])
         ]
-        after = sum(bool(re.fullmatch(r"\d{1,3}", r[-1]["text"].strip())) for r in numbered_rows)
-        before = sum(bool(re.fullmatch(r"\d{1,3}", r[0]["text"].strip())) for r in numbered_rows)
+        after = sum(page_start(r[-1]["text"]) is not None for r in numbered_rows)
+        before = sum(page_start(r[0]["text"]) is not None for r in numbered_rows)
         numbers_after = after >= before
         for ri, row in enumerate(rows):
             cells = row["cells"]
             for number in cells:
-                token = number["text"].strip(" .")
-                if (
-                    not re.fullmatch(r"\d{1,3}", token)
-                    or number.get("score", 1) < 0.85
-                    or not 1 <= int(token) <= document["page_count"]
-                ):
+                printed_page = page_start(number["text"])
+                if printed_page is None or number.get("score", 1) < 0.85:
                     continue
                 labels = [
                     b for b in cells if b is not number and re.search(r"[A-Za-z]{3}", b["text"])
@@ -103,10 +129,34 @@ def contents_entries(document):
                             normalise(above[0]["text"]),
                         ):
                             title = joined
+                # A number may align with the first line of a wrapped title.
+                if (
+                    not title_kind(title)
+                    and ri + 1 < len(rows)
+                    and re.search(r"\b(?:of|the|financial|company|consolidated)$", normalise(title))
+                ):
+                    following = rows[ri + 1]
+                    below = [
+                        b
+                        for b in following["cells"]
+                        if abs(left(b) - left(label)) < 35 and re.search(r"[A-Za-z]{3}", b["text"])
+                    ]
+                    same_column_number = any(
+                        page_start(b["text"]) is not None and abs(left(b) - left(number)) < 15
+                        for b in following["cells"]
+                    )
+                    if (
+                        len(below) == 1
+                        and not same_column_number
+                        and following["y"] - row["y"] < max(45, height(label) * 2.4)
+                    ):
+                        joined = title + " " + below[0]["text"]
+                        if title_kind(joined):
+                            title = joined
                 entries.append(
                     {
                         "title": title,
-                        "printed_page": int(token),
+                        "printed_page": printed_page,
                         "contents_page": page["page"],
                         "kind": title_kind(title),
                     }
@@ -180,7 +230,7 @@ def page_headings(boxes):
 
 
 def heading_matches(expected, actual):
-    a, b = normalise(expected), normalise(actual)
+    a, b = statement_title(expected), statement_title(actual)
     if a.replace(" ", "") == b.replace(" ", ""):
         return True
 
@@ -204,6 +254,8 @@ def heading_matches(expected, actual):
             return "income"
         return None
 
+    if title_kind(a) == "financial_section" and title_kind(b) == "statement":
+        return not scope(a) or scope(a) == scope(b)
     return bool(kind(a)) and kind(a) == kind(b) and (not scope(a) or scope(a) == scope(b))
 
 

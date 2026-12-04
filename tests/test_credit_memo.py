@@ -4,8 +4,8 @@ import json
 from pathlib import Path
 
 import pytest
+from fixture_credit import COMPANY, FACILITY, bm_evidence, bm_reviews
 from pydantic import ValidationError
-from test_metric_coverage import extract, source
 
 from agent_ui.credit_memo import (
     EvidenceReview,
@@ -15,52 +15,8 @@ from agent_ui.credit_memo import (
     liquidity_observation,
     reviewed_facts,
 )
-from agent_ui.financial_health import add_financial_evidence
 from agent_ui.hybrid_accounts import candidate_rows
 from agent_ui.validation import EvidenceBundle
-
-COMPANY = {"company_name": "B & M RETAIL LIMITED", "company_number": "01357507"}
-FACILITY = FacilityRequest(
-    facility_type="Working-capital revolver",
-    amount_gbp="25000000",
-    tenor_months=12,
-    purpose="Fund seasonal stock purchases.",
-    repayment="Cash collections from stock sales.",
-    hypothetical=True,
-)
-
-
-def bm_evidence():
-    filing = extract("bm", source("bm"))
-    filing.update(
-        filed="2026-08-07",
-        description="full accounts",
-        url="https://find-and-update.company-information.service.gov.uk/company/01357507/filing-history/MzUzNzE5MDE4OGFkaXF6a2N4/document?format=pdf&download=0",
-    )
-    bundle = EvidenceBundle(evidence=[], uncertainty=[])
-    add_financial_evidence(bundle, {}, {"filings": [filing], "gaps": []})
-    return collect_review_facts(bundle, COMPANY["company_number"])
-
-
-def bm_reviews(rows):
-    # Values independently checked against the printed B&M statement fixtures.
-    verified = {
-        "revenue": ("4624", 56),
-        "operating_profit": ("327", 56),
-        "current_assets": ("1040", 57),
-        "current_liabilities": ("-681", 57),
-    }
-    result = {}
-    for r in rows:
-        if r["metric"] in verified:
-            assert (r["value"], r["page"]) == verified[r["metric"]]
-            assert (r["scale"], r["scope"], r["period"]) == (1000000, "company", "2026-03-28")
-            result[r["id"]] = EvidenceReview(status="confirmed")
-    assert len(result) == len(verified)
-    result[next(r["id"] for r in rows if r["metric"] == "current_ratio")] = EvidenceReview(
-        status="confirmed"
-    )
-    return result
 
 
 def test_bm_working_capital_draft(monkeypatch):
@@ -187,3 +143,48 @@ def test_barclays_same_amount_requires_source_page_scope():
             for f in facts
             if f["period"].startswith(year) and f["value"] == value
         } == {(202, "group"), (203, "company")}
+
+
+def test_memo_highlights_are_compact_latest_borrower_facts_without_losing_units():
+    from agent_ui.credit_memo import memo_highlight_candidates
+
+    base = {
+        "id": "ev_001",
+        "metric": "cash",
+        "period": "2026-03-28",
+        "scope": "company",
+        "value": "269",
+        "scale": 1000000,
+        "page": 1,
+        "currency": "GBP",
+        "url": "https://example.com/filing#page=1",
+        "excerpt": "Long source " * 5000,
+        "source_pdf_sha256": "a" * 64,
+        "duration_excerpt": "Long header " * 5000,
+    }
+    rows = [
+        base,
+        dict(base, id="ev_002", period="2025-03-29"),
+        dict(base, id="ev_003", scope="group", period="2027-03-28"),
+    ]
+    candidates = memo_highlight_candidates(rows)
+    assert [r.evidence_id for r in candidates] == ["ev_001"]
+    fact = candidates[0].structured_fact["cash"]
+    assert fact == {
+        "value": "269",
+        "scale": 1000000,
+        "page": 1,
+        "currency": "GBP",
+        "scope": "company",
+        "period": "2026-03-28",
+    }
+    assert len(json.dumps([r.structured_fact for r in candidates])) < 300
+    assert candidates[0].verbatim_excerpt == base["excerpt"]
+    assert (
+        len(
+            memo_highlight_candidates(
+                [dict(base, id=f"ev_{i}", metric=f"metric_{i}") for i in range(50)]
+            )
+        )
+        == 20
+    )

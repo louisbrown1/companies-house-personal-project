@@ -2,8 +2,8 @@
 
 from decimal import Decimal
 
+from .evidence_builder import append_evidence
 from .peer_models import ratio_denominator
-from .validation import EvidenceItem
 
 
 def add_financial_evidence(bundle, groups, accounts):
@@ -14,6 +14,7 @@ def add_financial_evidence(bundle, groups, accounts):
             "figures": f.get("group_figures", {}),
             "comparatives": f.get("group_comparatives", {}),
             "notes": None,
+            "filing_disclosures": [],
         }
         for f in accounts["filings"]
     ]
@@ -41,6 +42,9 @@ def add_financial_evidence(bundle, groups, accounts):
     add_banking_note_evidence(
         bundle, groups, accounts["filings"] + accounts.get("supplemental_filings", [])
     )
+    from .insurance_solvency import add_solvency_evidence
+
+    add_solvency_evidence(bundle, groups, accounts)
 
 
 def _add_financial_evidence(bundle, groups, accounts):
@@ -51,25 +55,91 @@ def _add_financial_evidence(bundle, groups, accounts):
     bundle.uncertainty.extend(accounts["gaps"])
 
     def add(label, fact, url, excerpt="", observation=False):
-        eid = f"ev_{len(bundle.evidence) + 1:03d}"
-        bundle.evidence.append(
-            EvidenceItem.model_validate(
-                {
-                    "evidence_id": eid,
-                    "claim": label,
-                    "source": {"url": url, "kind": "companies_house_api"},
-                    "verbatim_excerpt": excerpt,
-                    "structured_fact": {label: fact},
-                    "confidence": 0.8,
-                }
-            )
+        eid = append_evidence(
+            bundle.evidence,
+            claim=label,
+            source={"url": url, "kind": "companies_house_api"},
+            verbatim_excerpt=excerpt,
+            structured_fact={label: fact},
+            confidence=0.8,
+            group=groups["financial_observations" if observation else "financial"],
         )
-        groups["financial_observations" if observation else "financial"].append(eid)
         return eid
+
+    durations = {f["period"]: f.get("period_days") for f in accounts["filings"]}
+    duration_sources = {
+        f["period"]: {
+            "duration_source_url": f["url"] + f"#page={f.get('period_basis_page', 1)}",
+            "duration_excerpt": f.get("period_basis_excerpt"),
+        }
+        for f in accounts["filings"]
+        if f.get("period_days")
+    }
+
+    def duration_proof(filing, period):
+        proof = filing.get("column_durations", {}).get(period)
+        if proof:
+            return {
+                "period_days": proof["period_days"],
+                "duration_source_url": filing["url"] + f"#page={proof['period_basis_page']}",
+                "duration_excerpt": proof["period_basis_excerpt"],
+            }
+        return {"period_days": durations.get(period), **duration_sources.get(period, {})}
 
     periods = []
     for filing in accounts["filings"]:
         period, figures, ids = filing["period"], filing["figures"], {}
+        for disclosure in filing.get("filing_disclosures", []):
+            if disclosure["status"] == "not_filed":
+                add(
+                    "financial_observation",
+                    {
+                        "observation": f"{period}: The income statement was not filed. The missing income statement is a filing limitation; any figures disclosed separately in the notes require their own validation.",
+                        "inputs": [],
+                        "category": "filing_availability",
+                    },
+                    filing["url"] + f"#page={disclosure['page']}",
+                    disclosure["excerpt"],
+                    observation=True,
+                )
+            elif filing is accounts["filings"][0]:
+                eid = add(
+                    "accounts_note_disclosure",
+                    {
+                        **disclosure,
+                        "attribution": "Filed unaudited company accounts; OCR transcription requires source review",
+                        "scope_evidence": {
+                            "issuer_header": filing.get("document_identity", {}).get(
+                                "company_name", ""
+                            ),
+                            "basis": "explicit_subject",
+                            "quotation": filing.get("abridged_scope_evidence", ""),
+                        },
+                    },
+                    filing["url"] + f"#page={disclosure['page']}",
+                    disclosure["excerpt"],
+                )
+                groups["financial"].remove(eid)
+                groups["financial_notes"].append(eid)
+        activity = filing.get("business_profile") or {}
+        if (
+            activity.get("status") == "supported"
+            and activity.get("evidence")
+            and next(iter(figures.values()), {}).get("scope", "company") == "company"
+        ):
+            source = activity["evidence"][0]
+            add(
+                "financial_observation",
+                {
+                    "observation": f"Company activity profile: {activity['profile'].replace('_', ' ')}. Classification is based on the filing's company activity disclosure, not group branding or SIC alone.",
+                    "period": period,
+                    "profile": activity,
+                    "inputs": [],
+                },
+                filing["url"] + f"#page={source['page']}",
+                source["quotation"],
+                observation=True,
+            )
         add(
             "accounts_filing",
             {
@@ -78,6 +148,7 @@ def _add_financial_evidence(bundle, groups, accounts):
                 "scope": next(iter(figures.values()), {}).get("scope", "company"),
                 "type": filing["description"],
                 "sha256": filing.get("sha256"),
+                "business_profile": filing.get("business_profile", {}),
                 "extracted_figures": len(figures),
                 "extraction_diagnostics": filing.get("extraction_diagnostics", {}),
                 "page_selection": {
@@ -98,7 +169,18 @@ def _add_financial_evidence(bundle, groups, accounts):
             filing["url"],
         )
         for name, fact in figures.items():
-            ids[name] = add(name, fact, filing["url"] + f"#page={fact['page']}", fact["excerpt"])
+            provenance = {
+                "filing_period": period,
+                "filed": filing.get("filed"),
+                "accounting_basis": "reported",
+                **duration_proof(filing, fact["period"]),
+            }
+            ids[name] = add(
+                name,
+                {**fact, **provenance},
+                filing["url"] + f"#page={fact['page']}",
+                fact["excerpt"],
+            )
 
         def ratio(a, b, multiplier, title, suffix, absolute=False):
             if a not in figures or b not in figures:
@@ -155,7 +237,15 @@ def _add_financial_evidence(bundle, groups, accounts):
             )
 
         ratio("operating_profit", "revenue", 100, "operating margin", "%")
-        ratio("current_assets", "current_liabilities", 1, "current ratio", "×", absolute=True)
+        if (filing.get("business_profile") or {}).get("profile") not in {
+            "insurance_carrier",
+            "insurance_broker",
+        }:
+            ratio("current_assets", "current_liabilities", 1, "current ratio", "×", absolute=True)
+        else:
+            bundle.uncertainty.append(
+                f"{period}: generic current-ratio interpretation withheld for the insurance profile; client-money restrictions or insurance obligations require separate assessment."
+            )
         if "operating_cash_flow" in figures:
             value = amount(figures["operating_cash_flow"])
             add(
@@ -187,25 +277,52 @@ def _add_financial_evidence(bundle, groups, accounts):
         add_commitments(filing, ids, add)
         if filing.get("notes"):
             add_notes(filing, ids, add, groups)
-    if len(periods) == 2:
-        (new, ni), (old, oi) = periods
-        if not new.get("banking"):
+    # Separate comparative observations preserve restatements without duplicating
+    # current assessment inputs. They need their own evidence review.
+    comparative_ids = {}
+    for filing in accounts["filings"]:
+        for metric, fact in filing.get("comparatives", {}).items():
+            eid = add(
+                metric,
+                {
+                    **fact,
+                    "series_only": True,
+                    "filing_period": filing["period"],
+                    "filed": filing.get("filed"),
+                    "accounting_basis": "reported",
+                    "column_role": "comparative",
+                    **duration_proof(filing, fact["period"]),
+                },
+                filing["url"] + f"#page={fact['page']}",
+                fact["excerpt"],
+            )
+            groups["financial"].remove(eid)
+            comparative_ids[(filing["url"], metric)] = eid
+
+    for new, ni in periods:
+        comparatives = new.get("comparatives", {})
+        prior_periods = {v["period"] for v in comparatives.values()}
+        if not new.get("banking") and len(prior_periods) == 1:
+            old = {"period": next(iter(prior_periods)), "figures": comparatives}
+            oi = {metric: comparative_ids[(new["url"], metric)] for metric in comparatives}
             add_profit_bridge(new, old, ni, oi, add, bundle)
+    for new, ni in periods:
         for metric in ("revenue", "operating_profit", "profit_after_tax", "cash"):
-            a, b = new["figures"].get(metric), old["figures"].get(metric)
-            comparative = new.get("comparatives", {}).get(metric)
+            a = new["figures"].get(metric)
+            b = new.get("comparatives", {}).get(metric)
             if not a or not b or not compatible(a, b) or amount(b) <= 0:
                 continue
-            # Do not silently compare against an unreconciled or restated prior year.
-            if (
-                not comparative
-                or not compatible(b, comparative)
-                or amount(comparative) != amount(b)
-            ):
+            if b["period"] >= a["period"]:
+                continue
+            a_days = duration_proof(new, a["period"]).get("period_days")
+            b_days = duration_proof(new, b["period"]).get("period_days")
+            if metric != "cash" and a_days and b_days and a_days != b_days:
                 bundle.uncertainty.append(
-                    f"{metric}: prior filing could not be reconciled with the latest comparative column; growth calculation withheld."
+                    f"{metric}: unequal reporting-period lengths; growth calculation withheld."
                 )
                 continue
+            old = {"period": b["period"]}
+            oi = {metric: comparative_ids[(new["url"], metric)]}
             change = (amount(a) / amount(b) - 1) * 100
             takeaway = None
             if metric == "operating_profit" and not new.get("banking") and change:
@@ -225,7 +342,7 @@ def _add_financial_evidence(bundle, groups, accounts):
                     "metric": metric,
                     **({"takeaway": takeaway} if takeaway else {}),
                     "inputs": [ni[metric], oi[metric]],
-                    "comparison": "As-filed reporting periods; not annualised. Latest comparative agrees with prior filing.",
+                    "comparison": "Current and comparative columns from the same filing; not annualised.",
                 },
                 new["url"] + f"#page={a['page']}",
                 observation=True,
@@ -507,9 +624,13 @@ def add_notes(filing, statement_ids, add, groups):
             "non-current funding receivable; not cash available within twelve months",
         ),
         ("intergroup_loan_payables", "current funding payable"),
+        ("intercompany_receivables", "amounts due from group undertakings"),
+        ("intercompany_payables", "amounts due to group undertakings"),
     ]:
         if metric in pairs:
             fact = pairs[metric]
+            if metric.startswith("intercompany_"):
+                term += f" ({fact.get('classification', 'unconfirmed')} classification; not necessarily loans)"
             observation(
                 f"Group {term}: GBP {millions(fact, 'current'):g}m versus {millions(fact, 'previous'):g}m. "
                 "Funding balances are not the same as cash transfers; do not assume netting or unrestricted access to group funds.",

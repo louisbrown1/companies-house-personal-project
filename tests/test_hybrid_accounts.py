@@ -213,7 +213,7 @@ def test_high_resolution_retry_reuses_verified_discovery(tmp_path, monkeypatch):
     monkeypatch.setattr(accounts, "CACHE", cache)
     calls = []
 
-    def ocr(picture):
+    def ocr(picture, **settings):
         calls.append(picture.size)
         return SimpleNamespace(txts=[], boxes=[], scores=[])
 

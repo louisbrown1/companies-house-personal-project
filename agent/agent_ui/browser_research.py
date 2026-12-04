@@ -29,6 +29,7 @@ class BrowserPage(BaseModel):
 class BrowserDiscovery(BaseModel):
     status: Literal["completed", "partial", "disabled", "blocked", "failed", "limit_reached"]
     pages: list[BrowserPage] = Field(default_factory=list)
+    biographies: list[dict] = Field(default_factory=list, max_length=12)
     links: list[str] = Field(default_factory=list)
     steps: list[dict] = Field(default_factory=list)
     reason: str | None = None
@@ -167,23 +168,45 @@ def shortlist_links(links, purpose, visited, company="", number=""):
         ).path.lower().endswith(".pdf"):
             continue
         context = url + " " + link["label"]
-        if re.search(r"career|leadership|our-team|cookie|mortgage|savings|login", context, re.I):
+        if re.search(r"career|cookie|mortgage|savings|login", context, re.I) or (
+            purpose != "management" and re.search(r"leadership|our-team", context, re.I)
+        ):
             continue
         disclosure = bool(
-            re.search(r"pillar|disclos|investor|annual|financial.report|results", context, re.I)
+            re.search(
+                r"pillar|sfcr|solvency|disclos|investor|annual|financial.report|results",
+                context,
+                re.I,
+            )
         )
         identity = bool(re.search(r"terms|legal|about|contact|corporate", context, re.I))
         home = urlsplit(url).path in {"", "/"}
         rank = (
             (0 if disclosure else 1 if identity else 2 if home else 3)
-            if purpose == "pillar3"
+            if purpose in {"pillar3", "sfcr"}
             else (0 if identity else 1 if home else 2)
         )
+        if purpose == "management":
+            rank = (
+                0
+                if re.search(
+                    r"leadership|our-team|board|director|management|governance|investor|corporate",
+                    context,
+                    re.I,
+                )
+                else 1
+                if identity
+                else 2
+                if home
+                else 3
+            )
+            if re.search(r"our-board|leadership|management-team|our-team", context, re.I):
+                rank = -1
         if purpose == "issuer" and re.search(
             r"legal[- ]information|(?:/important-information/?$)", urlsplit(url).path, re.I
         ):
             rank = -1
-        if rank < (3 if purpose == "pillar3" else 2):
+        if rank < (3 if purpose in {"pillar3", "sfcr", "management"} else 2):
             ranked.append((rank, link))
     if not ranked:
         return []
@@ -206,7 +229,6 @@ def shortlist_links(links, purpose, visited, company="", number=""):
 
 def document_issuer_links(document, company):
     """Literal URLs from a validated filing; candidates are not verified publishers."""
-    from .pillar3 import publisher_matches
 
     if not document.get("identity", {}).get("verified"):
         return []
@@ -217,9 +239,15 @@ def document_issuer_links(document, company):
             url = raw.rstrip(".,;:)")
             if url.startswith("www."):
                 url = "https://" + url
-            if public_https(url) and publisher_matches(url, company):
+            if public_https(url) and management_publisher_candidate(url, company):
                 found.setdefault(
-                    url, {"url": url, "page": page["page"], "document_sha256": document["sha256"]}
+                    url,
+                    {
+                        "url": url,
+                        "page": page["page"],
+                        "document_sha256": document["sha256"],
+                        "excerpt": raw,
+                    },
                 )
     return list(found.values())[:20]
 
@@ -281,6 +309,54 @@ async def choose_link(company, number, purpose, period, text, links):
     )
 
 
+def management_content(text):
+    """A management page needs both a role and biographical/governance context."""
+    roster = re.search(
+        r"\b[A-Z][a-z]+(?:[ '-][A-Z][a-z]+){1,3}\s*\n\s*(?:Interim |Group )?(?:Chief Executive|Chief Financial|Non.Executive Director|Chair)\b",
+        text,
+    )
+    return bool(roster) or bool(
+        re.search(r"\b(chief executive|chief financial|director|leadership)\b", text, re.I)
+        and re.search(r"\b(appointed|joined|experience|previously|responsible)\b", text, re.I)
+    )
+
+
+def management_publisher_candidate(url, company):
+    """Candidate filter only: initial-based brands still require page/role review."""
+    from .document_context import canonical_name
+    from .pillar3 import publisher_matches
+
+    if publisher_matches(url, company):
+        return True
+    words = canonical_name(company).split()
+    initials = ""
+    for word in words:
+        if len(word) != 1 or not word.isalpha():
+            break
+        initials += word
+    host = (urlsplit(url).hostname or "").removeprefix("www.").split(".")[0]
+    return 2 <= len(initials) <= 4 and (
+        host.startswith(initials) or host.startswith("and".join(initials))
+    )
+
+
+def blocked_publisher(url, hosts):
+    host = (urlsplit(url).hostname or "").removeprefix("www.")
+    return any(host == denied or host.endswith("." + denied) for denied in hosts)
+
+
+def management_recovery(url, purpose, pending_searches, blocked_hosts):
+    """Leave an unavailable publisher; never retry its challenge or a blocked search engine."""
+    if purpose != "management" or is_search_page(url):
+        return None
+    host = (urlsplit(url).hostname or "").removeprefix("www.")
+    if host:
+        blocked_hosts.add(host)
+    if pending_searches:
+        return pending_searches.pop(0)
+    return None
+
+
 def discovery_queries(company, number, purpose, period):
     """Broaden an empty disclosure search to issuer discovery, without guessing domains."""
     from .document_context import canonical_name
@@ -290,9 +366,17 @@ def discovery_queries(company, number, purpose, period):
         " ".join(w for w in name.split() if w not in {"limited", "plc", "financial", "group"})
         or name
     )
+    if purpose == "management":
+        # Canonical identity text splits initial brands; search engines need their spelling.
+        brand = re.sub(r"\b([a-z]) ([a-z])\b", r"\1&\2", brand)
+        return [
+            f"{brand} corporate board leadership",
+            f"{brand} corporate investor relations board leadership",
+            f"{brand} group corporate governance directors",
+        ]
     primary = (
-        f"{brand} Pillar 3 disclosures {period[:4]}"
-        if purpose == "pillar3"
+        f"{brand} {'SFCR solvency financial condition' if purpose == 'sfcr' else 'Pillar 3'} disclosures {period[:4]}"
+        if purpose in {"pillar3", "sfcr"}
         else f'"{name}" {number}'
     )
     return list(dict.fromkeys([primary, f'"{name}" official website', f"{brand} official website"]))
@@ -337,6 +421,8 @@ async def run_browser(company, number, purpose, period, seeds=()):
 
     from .pillar3 import page_links, publisher_identity, publisher_matches
 
+    matches = management_publisher_candidate if purpose == "management" else publisher_matches
+
     result = BrowserDiscovery(status="partial")
     supplied_seeds = list(seeds)
     cached_seeds = await asyncio.to_thread(issuer_seeds, company, number)
@@ -353,9 +439,7 @@ async def run_browser(company, number, purpose, period, seeds=()):
         (
             u
             for u in seeds
-            if public_https(u)
-            and publisher_matches(u, company)
-            and not urlsplit(u).path.endswith(".pdf")
+            if public_https(u) and matches(u, company) and not urlsplit(u).path.endswith(".pdf")
         ),
         None,
     )
@@ -367,6 +451,26 @@ async def run_browser(company, number, purpose, period, seeds=()):
     if search_url is None:
         return BrowserDiscovery(status="failed", reason="Unsupported browser search engine")
     pending_searches = [search_url + quote(query) for query in queries]
+    if purpose == "management":
+        alternate = (
+            "https://html.duckduckgo.com/html/?q="
+            if engine == "bing"
+            else "https://www.bing.com/search?q="
+        )
+        # One alternative engine for corporate discovery; no additional steps or time.
+        pending_searches[1] = alternate + quote(queries[1])
+        if supplied_seeds and initial in supplied_seeds:
+            # Filing links are a search-free route. Try remaining observed filing URLs only.
+            pending_searches = list(
+                dict.fromkeys(
+                    u
+                    for u in supplied_seeds
+                    if u != initial
+                    and public_https(u)
+                    and matches(u, company)
+                    and not urlsplit(u).path.endswith(".pdf")
+                )
+            )[:3]
     result.initial_source = (
         "search"
         if initial is None
@@ -377,6 +481,8 @@ async def run_browser(company, number, purpose, period, seeds=()):
     initial = initial or pending_searches.pop(0)
     max_steps = min(8, max(1, int(os.getenv("BROWSER_RESEARCH_MAX_STEPS", "6"))))
     seconds = min(180, max(10, int(os.getenv("BROWSER_RESEARCH_TIMEOUT_SEC", "120"))))
+    if purpose == "management":
+        max_steps, seconds = min(max_steps, 6), min(seconds, 60)
     try:
         async with asyncio.timeout(seconds), async_playwright() as playwright:
             browser = await playwright.chromium.launch(
@@ -438,6 +544,7 @@ async def run_browser(company, number, purpose, period, seeds=()):
                 page.set_default_timeout(12000)
                 page.on("dialog", lambda dialog: dialog.dismiss())
                 visited = set()
+                blocked_hosts = set()
                 next_url = initial
                 for _ in range(max_steps):
                     resources.begin_page()
@@ -459,6 +566,21 @@ async def run_browser(company, number, purpose, period, seeds=()):
                             "blocked" if response.status in {401, 403, 429} else "failed"
                         )
                         result.reason = f"Browser HTTP {response.status}; navigation stopped"
+                        alternative = management_recovery(
+                            page.url, purpose, pending_searches, blocked_hosts
+                        )
+                        if alternative:
+                            result.steps.append(
+                                {
+                                    "url": page.url,
+                                    "action": "alternate_publisher_search",
+                                    "reason": result.reason,
+                                    "selected_url": alternative,
+                                }
+                            )
+                            result.status = "partial"
+                            next_url = alternative
+                            continue
                         break
                     await page.wait_for_timeout(800)
                     search_page = is_search_page(page.url)
@@ -475,6 +597,21 @@ async def run_browser(company, number, purpose, period, seeds=()):
                             "blocked",
                             "Browser encountered an access/CAPTCHA challenge; no bypass attempted.",
                         )
+                        alternative = management_recovery(
+                            page.url, purpose, pending_searches, blocked_hosts
+                        )
+                        if alternative:
+                            result.steps.append(
+                                {
+                                    "url": page.url,
+                                    "action": "alternate_publisher_search",
+                                    "reason": result.reason,
+                                    "selected_url": alternative,
+                                }
+                            )
+                            result.status = "partial"
+                            next_url = alternative
+                            continue
                         break
                     links = observed_links(
                         await page.locator("a[href]").evaluate_all(
@@ -485,7 +622,7 @@ async def run_browser(company, number, purpose, period, seeds=()):
                             for url, label in page_links(await page.content(), page.url)
                         ]
                     )
-                    issuer = publisher_matches(page.url, company)
+                    issuer = matches(page.url, company)
                     if issuer:
                         result.pages.append(
                             BrowserPage(
@@ -496,7 +633,12 @@ async def run_browser(company, number, purpose, period, seeds=()):
                                 retrieved_at=datetime.now(timezone.utc).isoformat(),
                             )
                         )
-                    candidates = [link for link in links if publisher_matches(link["url"], company)]
+                    candidates = [
+                        link
+                        for link in links
+                        if matches(link["url"], company)
+                        and not blocked_publisher(link["url"], blocked_hosts)
+                    ]
                     for item in candidates:
                         if item["url"] not in result.links:
                             result.links.append(item["url"])
@@ -504,7 +646,11 @@ async def run_browser(company, number, purpose, period, seeds=()):
                     if verified:
                         for link in links:
                             if urlsplit(link["url"]).path.lower().endswith(".pdf") and re.search(
-                                r"pillar[\s_-]*(?:3|iii|three)",
+                                (
+                                    r"sfcr|solvency.{0,30}financial.condition"
+                                    if purpose == "sfcr"
+                                    else r"pillar[\s_-]*(?:3|iii|three)"
+                                ),
                                 link["url"] + " " + link["label"],
                                 re.I,
                             ):
@@ -515,6 +661,15 @@ async def run_browser(company, number, purpose, period, seeds=()):
                                         "label": link["label"],
                                     }
                                 )
+                    if purpose == "management" and issuer and management_content(text):
+                        from .management_biographies import extract_biographies
+
+                        result.biographies = await extract_biographies(
+                            page, datetime.now(timezone.utc).isoformat()
+                        )
+                        result.status = "completed" if verified else "partial"
+                        result.reason = "Management page retrieved; role, experience and company/group scope require review."
+                        break
                     if verified and (
                         purpose == "issuer"
                         or any(
@@ -522,7 +677,13 @@ async def run_browser(company, number, purpose, period, seeds=()):
                             for d in result.documents
                         )
                         or any(
-                            re.search(r"pillar[\s_-]*(?:3|iii|three)", u, re.I)
+                            re.search(
+                                r"sfcr|solvency"
+                                if purpose == "sfcr"
+                                else r"pillar[\s_-]*(?:3|iii|three)",
+                                u,
+                                re.I,
+                            )
                             and urlsplit(u).path.lower().endswith(".pdf")
                             and disclosure_matches_period(u, "", period)
                             and u not in {d["url"] for d in result.documents}
@@ -562,6 +723,18 @@ async def run_browser(company, number, purpose, period, seeds=()):
                             }
                         )
                         break
+                    if purpose == "management":
+                        # Deterministic observed-link navigation also works when local inference is offline.
+                        next_url = available[0]["url"]
+                        result.steps.append(
+                            {
+                                "url": page.url,
+                                "action": "visit",
+                                "selected_url": next_url,
+                                "reason": "Highest ranked observed management link",
+                            }
+                        )
+                        continue
                     action = await choose_link(company, number, purpose, period, text, available)
                     result.steps.append(
                         {"url": page.url, "offered_links": available, **action.model_dump()}
@@ -591,18 +764,27 @@ async def run_browser(company, number, purpose, period, seeds=()):
     return result
 
 
-async def discover(company, number, purpose: Literal["issuer", "pillar3"], period="", seeds=()):
+async def discover(
+    company,
+    number,
+    purpose: Literal["issuer", "pillar3", "sfcr", "management"],
+    period="",
+    seeds=(),
+):
     if not enabled():
         return BrowserDiscovery(status="disabled")
     if (
-        purpose not in {"issuer", "pillar3"}
-        or model_provider() != "gemma"
-        or urlsplit(os.getenv("GEMMA_API_BASE", "http://127.0.0.1:9379/v1")).hostname
-        not in {"127.0.0.1", "localhost", "::1"}
+        purpose not in {"issuer", "pillar3", "sfcr", "management"}
+        or (purpose != "management" and model_provider() != "gemma")
+        or (
+            purpose != "management"
+            and urlsplit(os.getenv("GEMMA_API_BASE", "http://127.0.0.1:9379/v1")).hostname
+            not in {"127.0.0.1", "localhost", "::1"}
+        )
     ):
         return BrowserDiscovery(
             status="failed",
-            reason="Browser fallback requires local Gemma and an issuer/Pillar 3 task.",
+            reason="Browser fallback requires local Gemma and an issuer/Pillar 3/SFCR task.",
         )
     budget = active_budget.get()
     if budget:

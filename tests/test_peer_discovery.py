@@ -32,6 +32,59 @@ def draft(source_id="p1"):
 
 
 @pytest.mark.asyncio
+async def test_slow_issuer_verification_does_not_block_next_peer(monkeypatch):
+    import asyncio
+
+    monkeypatch.setattr(discovery, "PEER_VERIFICATION_SECONDS", 0.02)
+    subject, peer = page("subject"), page("peer", "87654321")
+    lead = page("lead", kind="search_snippet")
+    lead.text = "Slowbank and Fastbank offer UK banking services."
+    audit = discovery.DiscoveryAudit(
+        subject=discovery.validated_profile(draft("subject"), "Subject bank", "12345678", [subject])
+    )
+    stopped = []
+
+    async def registry(name, args):
+        if name == "resolve_company":
+            if args["identifier_or_name"] == "Slowbank":
+                try:
+                    await asyncio.sleep(10)
+                finally:
+                    stopped.append("Slowbank")
+            return {"candidates": [{"company_number": "87654321", "title": "Fastbank Limited"}]}
+        return {
+            "company_number": "87654321",
+            "company_name": "Fastbank Limited",
+            "company_status": "active",
+        }
+
+    class Web:
+        async def issuer_pages(self, *args):
+            return [peer]
+
+    async def complete(*args):
+        return discovery.validated_profile(draft("peer"), "Fastbank Limited", "87654321", [peer])
+
+    monkeypatch.setattr(discovery, "complete_profile", complete)
+    await discovery.verify_proposals(
+        [discovery.grounded_candidate(name, "lead", [lead]) for name in ("Slowbank", "Fastbank")],
+        [lead],
+        {},
+        web=Web(),
+        audit=audit,
+        registry_tool=registry,
+        aliases={"subject bank"},
+        brand="subject",
+        seen={"12345678"},
+        guidance="",
+        sector="bank",
+    )
+    assert stopped == ["Slowbank"]
+    assert "time budget exhausted" in audit.candidates[0].reasons[0]
+    assert audit.candidates[1].status == "shortlisted"
+
+
+@pytest.mark.asyncio
 async def test_complete_profile_targets_missing_subject_customer_overlap_and_preserves_evidence(
     monkeypatch,
 ):
@@ -388,24 +441,6 @@ async def test_brand_resolution_uses_page_crn_not_registry_top_hit(monkeypatch, 
 
 
 @pytest.mark.asyncio
-async def test_model_request_has_typed_schema_and_no_tool_execution(monkeypatch):
-    from types import SimpleNamespace
-
-    class Model:
-        async def generate_content_async(self, request, stream):
-            assert request.config.response_schema is ProfileSelection
-            yield SimpleNamespace(
-                error_code=None,
-                content=SimpleNamespace(
-                    parts=[SimpleNamespace(text=json.dumps({"selected_ids": []}))]
-                ),
-            )
-
-    monkeypatch.setattr(discovery, "agent_model", lambda: Model())
-    assert (await discovery.ask_model(ProfileSelection, "Select statements")).selected_ids == []
-
-
-@pytest.mark.asyncio
 async def test_switch_directory_requires_subject_membership_and_matching_service(monkeypatch):
     from agent_ui import peer_directory
 
@@ -432,6 +467,31 @@ async def test_switch_directory_requires_subject_membership_and_matching_service
     assert "Another Bank Personal:" in sources[0].text
     subject.sources = [page().model_copy(update={"url": "https://unlisted.co.uk"})]
     assert await peer_directory.directory_leads(web, subject) == ([], {})
+
+
+@pytest.mark.asyncio
+async def test_followup_directory_excludes_tried_names_before_applying_lead_limit(monkeypatch):
+    from agent_ui import peer_directory
+
+    entries = {"Example Bank": {"personal": "https://examplebank.co.uk/personal"}}
+    entries.update(
+        {
+            f"Provider {i:02d}": {"personal": f"https://provider{i:02d}.co.uk/personal"}
+            for i in range(12)
+        }
+    )
+
+    async def directory(*args):
+        return entries, peer_directory.DIRECTORY
+
+    monkeypatch.setattr(peer_directory, "directory_entries", directory)
+    web = discovery.TavilyResearch(None, discovery.DiscoveryAudit())
+    subject = discovery.validated_profile(draft(), "Example Bank", "12345678", [page()])
+    _, first = await peer_directory.directory_leads(web, subject)
+    sources, second = await peer_directory.directory_leads(web, subject, exclude_names=list(first))
+    assert len(first) == 8 and len(second) == 4
+    assert not set(first) & set(second)
+    assert all("Example Bank Personal:" in s.text for s in sources)
 
 
 @pytest.mark.asyncio

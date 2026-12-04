@@ -1,113 +1,18 @@
 """Replay verified filing pages. Set LIVE_GEMMA_BENCHMARK=1 for the model/cache comparison."""
 
 import asyncio
-import gzip
-import json
 import os
-from decimal import Decimal
-from pathlib import Path
 from time import monotonic
 
 import pytest
+from fixture_accounts import CASES, extract, score, source
 
 from agent_ui import accounts
 from agent_ui.metric_coverage import coverage, retry_statement_pages
 from agent_ui.scoped_accounts import extract_scoped_figures
 from agent_ui.table_interpretation import interpret_document
 
-FIXTURES = Path(__file__).parent / "fixtures"
 # Metric, reporting scope, literal value, printed scale, PDF page.
-CASES = {
-    "bm": (
-        "01357507",
-        "2026-03-28",
-        [
-            ("revenue", "company", 4624, 1000000, 56),
-            ("current_assets", "company", 1040, 1000000, 57),
-            ("current_liabilities", "company", -681, 1000000, 57),
-        ],
-    ),
-    "greggs": (
-        "00502851",
-        "2025-12-27",
-        [
-            ("revenue", "group", "2151.2", 1000000, 130),
-            ("total_assets", "group", "1484.0", 1000000, 131),
-            ("total_equity", "group", "625.2", 1000000, 131),
-            ("total_equity", "company", "623.7", 1000000, 131),
-        ],
-    ),
-    "ms": (
-        "00214436",
-        "2026-03-28",
-        [
-            ("revenue", "group", "14035.6", 1000000, 43),
-            ("current_assets", "company", "1966.5", 1000000, 96),
-            ("current_liabilities", "company", "4812.0", 1000000, 96),
-            ("total_assets", "company", "11032.9", 1000000, 96),
-        ],
-    ),
-    "chetwood": (
-        "09964966",
-        "2025-03-31",
-        [
-            ("profit_before_tax", "company", 2760, 1000, 32),
-            ("total_assets", "company", 4529104, 1000, 29),
-            ("total_assets", "group", 4532547, 1000, 28),
-        ],
-    ),
-}
-
-
-def source(case):
-    if case == "chetwood":
-        return json.loads((FIXTURES / "chetwood_statements_2025.json").read_text())
-    with gzip.open(FIXTURES / f"{case}_coverage.json.gz") as src:
-        return json.load(src)
-
-
-def score(case, filing, doc):
-    number, period, expected = CASES[case]
-    counts = dict(correct=0, incorrect=0, missing=0, wrong_withholding_reason=0)
-    for metric, scope, value, scale, page in expected:
-        fact = filing.get("group_figures" if scope == "group" else "figures", {}).get(metric)
-        if fact is None:
-            counts["missing"] += 1
-        elif (
-            Decimal(fact["value"]),
-            fact["scale"],
-            fact["page"],
-            fact["scope"],
-            fact["period"],
-            fact["currency"],
-        ) == (Decimal(value), scale, page, scope, period, "GBP"):
-            counts["correct"] += 1
-        else:
-            counts["incorrect"] += 1
-    if case == "ms":
-        revenue = next(
-            r
-            for r in coverage(filing, doc, number)
-            if r.scope == "company" and r.metric == "revenue"
-        )
-        counts["wrong_withholding_reason"] += int(
-            (revenue.status, revenue.page) != ("statement_omitted", 99)
-        )
-        counts["incorrect"] += int("revenue" in filing["figures"])
-    return counts
-
-
-def extract(case, doc):
-    _, period, _ = CASES[case]
-    filing = {"period": period, "figures": {}, "group_figures": {}}
-    if case == "bm":
-        filing["figures"], _ = accounts.extract_figures(doc, period, "B & M Retail Limited")
-    elif case == "chetwood":
-        for scope, key in [("company", "figures"), ("group", "group_figures")]:
-            filing[key], _ = extract_scoped_figures(
-                doc, period, "Chetwood Financial Limited", scope
-            )
-    return filing
 
 
 def test_source_exemption_does_not_mask_a_group_fact_or_a_conflict():
@@ -197,7 +102,10 @@ def test_note_recovery_requires_explicit_scope_and_rejects_conflicting_totals():
         }
 
     filing = {"period": "2026-03-28", "description": "group"}
-    records = [r for r in coverage(filing, {"pages": []}, "00214436") if r.metric == "revenue"]
+    # An omitted company income statement does not prohibit a separately published note.
+    document = source("ms")
+    records = [r for r in coverage(filing, document, "00214436") if r.metric == "revenue"]
+    assert next(r for r in records if r.scope == "company").status == "statement_omitted"
     boxes = [
         box("Revenue", 10, 40),
         box("Company", 300, 70),
@@ -215,6 +123,11 @@ def test_note_recovery_requires_explicit_scope_and_rejects_conflicting_totals():
     assert filing["group_figures"]["revenue"]["value"] == "700"
     assert filing["figures"]["revenue"]["scale"] == 1000
     assert filing["figures"]["revenue"]["page"] == 8
+    assert all(
+        r.status == "validated"
+        for r in coverage(filing, document, "00214436")
+        if r.metric == "revenue"
+    )
 
     fresh = {"period": "2026-03-28", "description": "group"}
     apply_revenue_notes(
@@ -234,7 +147,53 @@ def test_note_recovery_requires_explicit_scope_and_rejects_conflicting_totals():
     assert "figures" not in ambiguous
 
 
-def test_standalone_ratio_can_be_displayed_without_admitting_peer():
+def test_ms_related_party_sales_and_group_revenue_do_not_qualify_company_turnover():
+    import gzip
+    import json
+    from pathlib import Path
+
+    from agent_ui.metric_coverage import apply_revenue_notes
+    from agent_ui.peer_comparison import sector_accounts_verified
+
+    with gzip.open(
+        Path(__file__).parent / "fixtures/ms_revenue_scope_notes.json.gz", "rt", encoding="utf-8"
+    ) as stream:
+        notes = json.load(stream)
+    document = source("ms")
+    assert notes["sha256"] == document["sha256"]
+    texts = {p["page"]: " ".join(b["text"] for b in p["boxes"]) for p in notes["pages"]}
+    assert "C22 RELATED PARTY TRANSACTIONS" in texts[133]
+    assert "Trading sales" in texts[133] and "Company and its subsidiaries" in texts[133]
+    assert "The Group tracks" in texts[135] and "Sales" in texts[135]
+
+    def fact(value, scope, page):
+        return dict(
+            value=value,
+            scope=scope,
+            page=page,
+            period="2026-03-28",
+            currency="GBP",
+            scale=1000000,
+            excerpt=f"Validated {scope} figure: {value}",
+        )
+
+    filing = {
+        "period": "2026-03-28",
+        "figures": {"total_assets": fact("11032.9", "company", 96)},
+        "group_figures": {"revenue": fact("14035.6", "group", 43)},
+    }
+    records = [r for r in coverage(filing, document, "00214436") if r.metric == "revenue"]
+    apply_revenue_notes(filing, notes["pages"], records)
+    assert "revenue" not in filing["figures"]
+    assert filing["group_figures"]["revenue"]["value"] == "14035.6"
+    assert not sector_accounts_verified({"filings": [filing]}, "retail", scope="company")
+    statuses = {
+        r.scope: r.status for r in coverage(filing, document, "00214436") if r.metric == "revenue"
+    }
+    assert statuses == {"company": "statement_omitted", "group": "validated"}
+
+
+def test_valid_ratio_survives_missing_turnover_and_can_be_shown_standalone():
     from agent_ui.peer_comparison import (
         eligible_measurements,
         load_peer_runbook,
@@ -269,7 +228,9 @@ def test_standalone_ratio_can_be_displayed_without_admitting_peer():
     policy = load_peer_runbook("retail")[0]
     values, _ = measurements("00214436", accounts_data, policy)
     admitted, gaps = eligible_measurements("00214436", accounts_data, policy)
-    assert not admitted and any("p. 99" in gap for gap in gaps)
+    assert admitted == values and any(
+        "turnover-based size matching unavailable" in gap for gap in gaps
+    )
     text = " ".join(
         render_peer_snapshot(
             {
@@ -358,3 +319,110 @@ def test_scope_specific_policy_is_read_even_if_model_only_selects_group_note():
     pages, decisions = revenue_note_pages(plan, index, {"company"})
     assert pages == [42, 43, 88]
     assert decisions[-1]["section_id"] == "policies"
+
+
+@pytest.mark.parametrize("supported", [True, False])
+def test_carrier_coverage_does_not_retry_retailer_metrics(supported):
+    filing = {
+        "period": "2025-12-31",
+        "figures": {},
+        "business_profile": {
+            "status": "supported" if supported else "unresolved",
+            "profile": "insurance_carrier",
+        },
+    }
+    metrics = {r.metric for r in coverage(filing, {"pages": []}, "12345678")}
+    assert {"total_assets", "profit_before_tax", "profit_after_tax"} <= metrics
+    if supported:
+        assert {"cash", "operating_cash_flow", "total_equity"} <= metrics
+        assert not metrics & {
+            "current_assets",
+            "current_liabilities",
+            "revenue",
+            "operating_profit",
+        }
+    else:
+        assert {"current_assets", "current_liabilities", "revenue", "operating_profit"} <= metrics
+
+
+def test_insurer_history_reuses_only_complete_same_scope_comparatives():
+    required = {"profit_before_tax", "total_assets", "total_equity", "cash", "operating_cash_flow"}
+    filing = {
+        "document_identity": {"verified": True},
+        "comparatives": {
+            metric: {"period": "2024-12-31", "scope": "company", "excerpt": metric, "page": 2}
+            for metric in required
+        },
+    }
+    assert accounts.comparative_history_complete(filing, "2024-12-31", "insurance_carrier")
+    assert not accounts.comparative_history_complete(filing, "2024-12-31", "trading")
+    filing["comparatives"]["cash"]["scope"] = "group"
+    assert not accounts.comparative_history_complete(filing, "2024-12-31", "insurance_carrier")
+
+
+def test_peer_snapshot_keeps_company_and_group_figures_separate():
+    from agent_ui.peer_comparison import financial_snapshot, render_peer_snapshot
+    from agent_ui.peer_models import PeerIdentity, PeerReport
+
+    identity = PeerIdentity(
+        company_name="Marks and Spencer plc",
+        company_number="00214436",
+        sic_codes=[],
+        registry_url="https://example.org/company",
+    )
+
+    def fact(value, scope, page):
+        return dict(
+            value=value,
+            scope=scope,
+            page=page,
+            period="2026-03-28",
+            currency="GBP",
+            scale=1000000,
+            excerpt=f"Published amount {value}",
+        )
+
+    filing = dict(
+        period="2026-03-28",
+        url="https://example.org/accounts.pdf",
+        figures={
+            "current_assets": fact("1966.5", "company", 96),
+            "current_liabilities": fact("4812.0", "company", 96),
+        },
+        group_figures={"revenue": fact("14035.6", "group", 43)},
+    )
+    snapshot = financial_snapshot(identity, {"filings": [filing]})
+    report = PeerReport(sector="retail", runbook_sha256="test", financial_snapshots=[snapshot])
+    text = "\n".join(render_peer_snapshot({"peer_report": report.model_dump(mode="json")}))
+    assert "| Figure | Company only | Consolidated group |" in text
+    assert "| Revenue | Not validated | 14,035.6 [p. 43]" in text
+    assert "| Current assets | 1,966.5 [p. 96]" in text
+    assert "#page=43" in text
+    assert not report.comparisons and not report.peers
+    # Wrong scope/period and conflicting duplicates must not become display facts.
+    filing["figures"]["revenue"] = fact("14035.6", "group", 43)
+    filing["group_figures"]["cash"] = {**fact("922.6", "group", 44), "period": "2025-03-29"}
+    filing["extraction_conflicts"] = [["company", "2026-03-28", "current_assets"]]
+    clean = financial_snapshot(identity, {"filings": [filing]})
+    assert {(s.scope, s.field) for s in clean.sources} == {
+        ("group", "revenue"),
+        ("company", "current_liabilities"),
+    }
+    from copy import deepcopy
+
+    other = deepcopy(filing)
+    other["group_figures"]["revenue"]["value"] = "14000"
+    clean = financial_snapshot(identity, {"filings": [filing, other]})
+    assert all(s.field != "revenue" for s in clean.sources)
+
+
+def test_peer_snapshot_survives_unsuccessful_planner_retry():
+    from agent_ui.gap_actions import merge_peers
+    from agent_ui.peer_models import PeerFinancialSnapshot, PeerReport
+
+    snapshot = PeerFinancialSnapshot(
+        company_name="Example", company_number="00214436", period="2026-03-28", sources=[]
+    )
+    old = PeerReport(sector="retail", runbook_sha256="test", financial_snapshots=[snapshot])
+    new = PeerReport(sector="retail", runbook_sha256="test")
+    assert merge_peers(old, new).financial_snapshots == [snapshot]

@@ -1,8 +1,10 @@
 import copy
 
 import pytest
-from test_accounts_notes import doc, extract, maturity
-from test_banking_notes import document as bank_document
+from fixture_documents import bank_notes_document as bank_document
+from fixture_documents import extract_notes_fixture as extract
+from fixture_documents import maturity_document as maturity
+from fixture_documents import note_document as doc
 
 from agent_ui.banking_notes import extract_banking_notes
 

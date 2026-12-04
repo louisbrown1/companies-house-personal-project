@@ -1,0 +1,519 @@
+[
+  {
+    "split": "test",
+    "source_family": "calibration-pilot-unseen-v1-01",
+    "entities": [
+      "hypothetical-pilot-unseen-entity-01"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "calibration_pilot_test_01",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-pilot-test-v1",
+      "state": "A printing business has complete notes. The accepted statement lacks receivables because a footnote number joined the amount. A newly generated cell-coordinate export separates those tokens and retains the company/date header.",
+      "eligible_actions": [
+        "retry_figures",
+        "retry_notes",
+        "retry_peer",
+        "inspect_filing",
+        "supplemental_ratios",
+        "alternative_peers"
+      ],
+      "seconds_remaining": 150,
+      "expected_actions": [
+        "retry_figures"
+      ],
+      "rationale": "The new cell representation targets an amount; further narrative would not repair it."
+    }
+  },
+  {
+    "split": "test",
+    "source_family": "calibration-pilot-unseen-v1-02",
+    "entities": [
+      "hypothetical-pilot-unseen-entity-02"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "calibration_pilot_test_02",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-pilot-test-v1",
+      "state": "A waste processor has validated commercial overlap. An unread second panel of the verified company statement contains the missing current liabilities subtotal. The panel has just been added to the extraction context.",
+      "eligible_actions": [
+        "inspect_filing",
+        "retry_figures",
+        "alternative_peers"
+      ],
+      "seconds_remaining": 150,
+      "expected_actions": [
+        "retry_figures"
+      ],
+      "rationale": "Recover the known financial panel before researching more peers."
+    }
+  },
+  {
+    "split": "test",
+    "source_family": "calibration-pilot-unseen-v1-03",
+    "entities": [
+      "hypothetical-pilot-unseen-entity-03"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "calibration_pilot_test_03",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-pilot-test-v1",
+      "state": "A deposit taker has validated all requested regulatory ratios. A new text layer of its company balance sheet separates customer loans from interbank lending; the customer loan amount was previously rejected.",
+      "eligible_actions": [
+        "supplemental_ratios",
+        "retry_figures"
+      ],
+      "seconds_remaining": 150,
+      "expected_actions": [
+        "retry_figures"
+      ],
+      "rationale": "The gap is an accounting amount, not a regulatory ratio."
+    }
+  },
+  {
+    "split": "test",
+    "source_family": "calibration-pilot-unseen-v1-04",
+    "entities": [
+      "hypothetical-pilot-unseen-entity-04"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "calibration_pilot_test_04",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-pilot-test-v1",
+      "state": "An agricultural supplier has accepted debt and cash. The maturity table is already extracted but the refinancing conditions are absent from the report. An unexamined financing note explicitly describes those conditions.",
+      "eligible_actions": [
+        "retry_figures",
+        "retry_notes",
+        "retry_peer",
+        "inspect_filing",
+        "supplemental_ratios",
+        "alternative_peers"
+      ],
+      "seconds_remaining": 150,
+      "expected_actions": [
+        "retry_notes"
+      ],
+      "rationale": "Read contractual explanation rather than extract accepted debt again."
+    }
+  },
+  {
+    "split": "test",
+    "source_family": "calibration-pilot-unseen-v1-05",
+    "entities": [
+      "hypothetical-pilot-unseen-entity-05"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "calibration_pilot_test_05",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-pilot-test-v1",
+      "state": "A cinema operator has all required figures and a valid peer comparison. Its auditor flags a covenant waiver whose detailed conditions occur in an unread financing note. Those conditions are missing from the assessment.",
+      "eligible_actions": [
+        "retry_notes",
+        "alternative_peers"
+      ],
+      "seconds_remaining": 150,
+      "expected_actions": [
+        "retry_notes"
+      ],
+      "rationale": "The remaining gap is a known note disclosure."
+    }
+  },
+  {
+    "split": "test",
+    "source_family": "calibration-pilot-unseen-v1-06",
+    "entities": [
+      "hypothetical-pilot-unseen-entity-06"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "calibration_pilot_test_06",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-pilot-test-v1",
+      "state": "A bank has accepted its capital ratios and peer figures. It lacks a supported explanation for the impairment movement. Newly indexed borrower-scoped staging commentary has not been selected.",
+      "eligible_actions": [
+        "supplemental_ratios",
+        "retry_notes",
+        "retry_peer"
+      ],
+      "seconds_remaining": 150,
+      "expected_actions": [
+        "retry_notes"
+      ],
+      "rationale": "Read staging commentary; regulatory collection will not explain the charge."
+    }
+  },
+  {
+    "split": "test",
+    "source_family": "calibration-pilot-unseen-v1-07",
+    "entities": [
+      "hypothetical-pilot-unseen-entity-07"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "calibration_pilot_test_07",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-pilot-test-v1",
+      "state": "A food-packaging peer satisfies the admission checks. Its official accounts transfer ended at half the expected bytes after a network disconnect. Connectivity is restored and the same verified endpoint passes an availability check.",
+      "eligible_actions": [
+        "retry_figures",
+        "retry_notes",
+        "retry_peer",
+        "inspect_filing",
+        "supplemental_ratios",
+        "alternative_peers"
+      ],
+      "seconds_remaining": 150,
+      "expected_actions": [
+        "retry_peer"
+      ],
+      "rationale": "Recover the incomplete transfer of an already-screened peer."
+    }
+  },
+  {
+    "split": "test",
+    "source_family": "calibration-pilot-unseen-v1-08",
+    "entities": [
+      "hypothetical-pilot-unseen-entity-08"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "calibration_pilot_test_08",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-pilot-test-v1",
+      "state": "A screened dental-services peer has documented commercial overlap. A file permission error prevented its financial extraction from starting; the permissions have been repaired. No completed financial collection exists for this peer.",
+      "eligible_actions": [
+        "retry_peer",
+        "inspect_filing",
+        "retry_notes"
+      ],
+      "seconds_remaining": 150,
+      "expected_actions": [
+        "retry_peer"
+      ],
+      "rationale": "Repair permits first completion; commercial screening is not the outstanding task."
+    }
+  },
+  {
+    "split": "test",
+    "source_family": "calibration-pilot-unseen-v1-09",
+    "entities": [
+      "hypothetical-pilot-unseen-entity-09"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "calibration_pilot_test_09",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-pilot-test-v1",
+      "state": "A screened lending peer lacks all financial results because its download was cancelled by a local service restart. The issuer link and source period remain verified; the service is now healthy. The subject bank figures are complete.",
+      "eligible_actions": [
+        "retry_figures",
+        "retry_peer"
+      ],
+      "seconds_remaining": 150,
+      "expected_actions": [
+        "retry_peer"
+      ],
+      "rationale": "Collect the interrupted peer, not subject figures."
+    }
+  },
+  {
+    "split": "test",
+    "source_family": "calibration-pilot-unseen-v1-10",
+    "entities": [
+      "hypothetical-pilot-unseen-entity-10"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "calibration_pilot_test_10",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-pilot-test-v1",
+      "state": "A furniture manufacturer has accepted figures but the candidate might serve trade rather than household buyers. The already retrieved report has an unread sales-channel review. No financial download has failed.",
+      "eligible_actions": [
+        "retry_figures",
+        "retry_notes",
+        "retry_peer",
+        "inspect_filing",
+        "supplemental_ratios",
+        "alternative_peers"
+      ],
+      "seconds_remaining": 150,
+      "expected_actions": [
+        "inspect_filing"
+      ],
+      "rationale": "Sales-channel evidence decides customer overlap before peer collection."
+    }
+  },
+  {
+    "split": "test",
+    "source_family": "calibration-pilot-unseen-v1-11",
+    "entities": [
+      "hypothetical-pilot-unseen-entity-11"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "calibration_pilot_test_11",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-pilot-test-v1",
+      "state": "A cleaning-services candidate has accepted ratios. Its market footprint is unclear because the first excerpt only gives its office address. An unread operations chapter in the same filing lists territories served.",
+      "eligible_actions": [
+        "inspect_filing",
+        "alternative_peers"
+      ],
+      "seconds_remaining": 150,
+      "expected_actions": [
+        "inspect_filing"
+      ],
+      "rationale": "Use available footprint evidence before abandoning the candidate."
+    }
+  },
+  {
+    "split": "test",
+    "source_family": "calibration-pilot-unseen-v1-12",
+    "entities": [
+      "hypothetical-pilot-unseen-entity-12"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "calibration_pilot_test_12",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-pilot-test-v1",
+      "state": "A specialist bank candidate has all required regulatory and financial ratios. It remains unclear whether it lends to consumers or enterprises. An unread business overview in its verified report identifies the client base.",
+      "eligible_actions": [
+        "supplemental_ratios",
+        "inspect_filing",
+        "retry_figures"
+      ],
+      "seconds_remaining": 150,
+      "expected_actions": [
+        "inspect_filing"
+      ],
+      "rationale": "Commercial evidence is the only unresolved gap."
+    }
+  },
+  {
+    "split": "test",
+    "source_family": "calibration-pilot-unseen-v1-13",
+    "entities": [
+      "hypothetical-pilot-unseen-entity-13"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "calibration_pilot_test_13",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-pilot-test-v1",
+      "state": "A building society annual report lacks NSFR. Its verified regulatory archive now supplies a separate dated liquidity disclosure naming the society. All relevant annual-report notes have been exhausted.",
+      "eligible_actions": [
+        "retry_figures",
+        "retry_notes",
+        "retry_peer",
+        "inspect_filing",
+        "supplemental_ratios",
+        "alternative_peers"
+      ],
+      "seconds_remaining": 150,
+      "expected_actions": [
+        "supplemental_ratios"
+      ],
+      "rationale": "Read the new institution-scoped regulatory source."
+    }
+  },
+  {
+    "split": "test",
+    "source_family": "calibration-pilot-unseen-v1-14",
+    "entities": [
+      "hypothetical-pilot-unseen-entity-14"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "calibration_pilot_test_14",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-pilot-test-v1",
+      "state": "A bank has a complete balance sheet but the requested capital coverage is absent. A new issuer Pillar 3 annex explicitly identifies the bank and year, unlike the previously processed parent presentation.",
+      "eligible_actions": [
+        "retry_figures",
+        "supplemental_ratios",
+        "inspect_filing"
+      ],
+      "seconds_remaining": 150,
+      "expected_actions": [
+        "supplemental_ratios"
+      ],
+      "rationale": "The distinct bank regulatory annex is the relevant source."
+    }
+  },
+  {
+    "split": "test",
+    "source_family": "calibration-pilot-unseen-v1-15",
+    "entities": [
+      "hypothetical-pilot-unseen-entity-15"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "calibration_pilot_test_15",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-pilot-test-v1",
+      "state": "A deposit-taking company has complete peer comparisons. Its LCR remains missing. The issuer has published a new, identity-checked bank liquidity PDF for the requested date; it has not been parsed.",
+      "eligible_actions": [
+        "retry_peer",
+        "supplemental_ratios"
+      ],
+      "seconds_remaining": 150,
+      "expected_actions": [
+        "supplemental_ratios"
+      ],
+      "rationale": "Target the new LCR source rather than repeat finished peer collection."
+    }
+  },
+  {
+    "split": "test",
+    "source_family": "calibration-pilot-unseen-v1-16",
+    "entities": [
+      "hypothetical-pilot-unseen-entity-16"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "calibration_pilot_test_16",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-pilot-test-v1",
+      "state": "All examined peers distribute fuel while the borrower supplies renewable equipment. Completed commercial reviews establish the mismatch and offer no relevant unused sections. A verified directory contains unexamined equipment suppliers with accounts links.",
+      "eligible_actions": [
+        "retry_figures",
+        "retry_notes",
+        "retry_peer",
+        "inspect_filing",
+        "supplemental_ratios",
+        "alternative_peers"
+      ],
+      "seconds_remaining": 150,
+      "expected_actions": [
+        "alternative_peers"
+      ],
+      "rationale": "Reject exhausted mismatches and screen relevant new leads."
+    }
+  },
+  {
+    "split": "test",
+    "source_family": "calibration-pilot-unseen-v1-17",
+    "entities": [
+      "hypothetical-pilot-unseen-entity-17"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "calibration_pilot_test_17",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-pilot-test-v1",
+      "state": "A legal-services borrower has validated figures. Its collected candidates are passive holding entities with no comparable service activity; this is confirmed by full accounts review. Several untried law firms have official registry identifiers.",
+      "eligible_actions": [
+        "alternative_peers",
+        "retry_figures"
+      ],
+      "seconds_remaining": 150,
+      "expected_actions": [
+        "alternative_peers"
+      ],
+      "rationale": "New operating peers are needed, not replacement borrower figures."
+    }
+  },
+  {
+    "split": "test",
+    "source_family": "calibration-pilot-unseen-v1-18",
+    "entities": [
+      "hypothetical-pilot-unseen-entity-18"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "calibration_pilot_test_18",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-pilot-test-v1",
+      "state": "A trade lender has complete capital disclosures. Current candidates serve only household mortgages and fail customer overlap after full review. A verified banking directory identifies untried trade lenders; there is no recoverable failure in existing candidates.",
+      "eligible_actions": [
+        "supplemental_ratios",
+        "alternative_peers",
+        "retry_peer"
+      ],
+      "seconds_remaining": 150,
+      "expected_actions": [
+        "alternative_peers"
+      ],
+      "rationale": "Research untried relevant peers rather than retry definitive failures."
+    }
+  },
+  {
+    "split": "test",
+    "source_family": "calibration-pilot-unseen-v1-19",
+    "entities": [
+      "hypothetical-pilot-unseen-entity-19"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "calibration_pilot_test_19",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-pilot-test-v1",
+      "state": "A company revenue gap persists. The completed extraction used every relevant company note, and a new URL resolves to the same source hash. There are no additional relevant pages or changed extraction method; the only available revenue remains group-scoped.",
+      "eligible_actions": [
+        "retry_figures",
+        "retry_notes",
+        "retry_peer",
+        "inspect_filing",
+        "supplemental_ratios",
+        "alternative_peers"
+      ],
+      "seconds_remaining": 150,
+      "expected_actions": [
+        "stop"
+      ],
+      "rationale": "No new source or strategy justifies retrying or substituting group revenue."
+    }
+  },
+  {
+    "split": "test",
+    "source_family": "calibration-pilot-unseen-v1-20",
+    "entities": [
+      "hypothetical-pilot-unseen-entity-20"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "calibration_pilot_test_20",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-pilot-test-v1",
+      "state": "Peer research has exhausted all candidates and directory leads. Each remaining candidate fails confirmed business overlap. There is no transient retrieval failure or unseen candidate, despite both peer action types being technically eligible.",
+      "eligible_actions": [
+        "retry_peer",
+        "alternative_peers"
+      ],
+      "seconds_remaining": 150,
+      "expected_actions": [
+        "stop"
+      ],
+      "rationale": "Availability of an action is not evidence of a useful next step."
+    }
+  },
+  {
+    "split": "test",
+    "source_family": "calibration-pilot-unseen-v1-21",
+    "entities": [
+      "hypothetical-pilot-unseen-entity-21"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "calibration_pilot_test_21",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-pilot-test-v1",
+      "state": "The sole new liquidity document is explicitly for the parent and an old year. Both scope and date validation reject it; the required bank sources and notes have been completely reviewed without the ratio. No distinct source or method remains.",
+      "eligible_actions": [
+        "supplemental_ratios",
+        "retry_notes"
+      ],
+      "seconds_remaining": 150,
+      "expected_actions": [
+        "stop"
+      ],
+      "rationale": "Respect scope/date vetoes; stop the exhausted gap."
+    }
+  }
+]

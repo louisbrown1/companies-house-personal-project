@@ -7,14 +7,14 @@ from datetime import datetime, timezone
 from urllib.parse import urlsplit
 
 import httpx
-from google.adk.models.llm_request import LlmRequest
 from google.adk.tools import FunctionTool
-from google.genai import types
 from pydantic import ConfigDict, create_model
 
+from .evidence_builder import append_evidence
 from .model_config import agent_model
 from .research_requests import post_json
-from .validation import EvidenceItem, parse_model_json
+from .structured_model import model_text, structured_request
+from .validation import parse_model_json
 
 PROVIDERS = {
     "Trustpilot": ["trustpilot.com"],
@@ -76,7 +76,9 @@ def profile_identity(title, company_name, url, provider):
         return {"match_name": company_name, "relation": "name_match_only; legal_entity_unverified"}
     # A bank's short brand is only a candidate when both the profile title and
     # Trustpilot's reviewed domain independently match that exact brand.
-    brand = re.sub(r"\s+bank\s+(?:plc|limited|ltd)\.?$", "", company_name, flags=re.I).strip()
+    brand = re.sub(
+        r"\s+bank(?:\s+uk)?\s+(?:plc|limited|ltd)\.?$", "", company_name, flags=re.I
+    ).strip()
     if brand == company_name or provider != "Trustpilot":
         return None
 
@@ -317,22 +319,9 @@ async def analyse_review_snippets(search):
                 'Example: {"selection":"positive|q2"}.\n'
                 + json.dumps({"title": item["title"], "passages": passages})
             )
-            request = LlmRequest(
-                contents=[types.Content(role="user", parts=[types.Part(text=prompt)])],
-                config=types.GenerateContentConfig(
-                    temperature=0,
-                    max_output_tokens=64,
-                    response_mime_type="application/json",
-                    response_schema=schema,
-                ),
-            )
+            request = structured_request(prompt, schema, max_output_tokens=64)
             try:
-                text = ""
-                async for response in agent_model().generate_content_async(request, stream=False):
-                    if response.error_code:
-                        raise ValueError("Model error")
-                    if response.content:
-                        text += "".join(p.text for p in response.content.parts or [] if p.text)
+                text = await model_text(agent_model(), request, error_message="Model error")
                 selected = parse_model_json(text)
                 if (
                     not isinstance(selected, dict)
@@ -360,6 +349,7 @@ async def analyse_review_snippets(search):
 def add_review_evidence(bundle, groups, search):
     groups["reviews"] = []
     groups["rating_fallback"] = search.get("rating_fallback")
+    groups["browser_rating_fallback"] = search.get("browser_rating_fallback")
     for provider in search["providers"]:
         entry = {k: v for k, v in provider.items() if k != "results"}
         entry["evidence_ids"] = []
@@ -367,21 +357,15 @@ def add_review_evidence(bundle, groups, search):
         for result in provider["results"]:
             if result.get("aggregate"):
                 aggregate = {"provider": provider["provider"], **result["aggregate"]}
-                rating_id = f"ev_{len(bundle.evidence) + 1:03d}"
-                bundle.evidence.append(
-                    EvidenceItem.model_validate(
-                        {
-                            "evidence_id": rating_id,
-                            "claim": "platform_customer_rating",
-                            "source": {"url": aggregate["url"], "kind": "review_site"},
-                            "verbatim_excerpt": aggregate.get("source_excerpt", ""),
-                            "structured_fact": {"platform_customer_rating": aggregate},
-                            "confidence": 0.0,
-                        }
-                    )
+                append_evidence(
+                    bundle.evidence,
+                    claim="platform_customer_rating",
+                    source={"url": aggregate["url"], "kind": "review_site"},
+                    verbatim_excerpt=aggregate.get("source_excerpt", ""),
+                    structured_fact={"platform_customer_rating": aggregate},
+                    confidence=0.0,
+                    group=entry["rating_ids"],
                 )
-                entry["rating_ids"].append(rating_id)
-            eid = f"ev_{len(bundle.evidence) + 1:03d}"
             value = {
                 "provider": provider["provider"],
                 **{
@@ -390,19 +374,15 @@ def add_review_evidence(bundle, groups, search):
                     if k not in ("aggregate", "excerpt", "excerpt_truncated")
                 },
             }
-            bundle.evidence.append(
-                EvidenceItem.model_validate(
-                    {
-                        "evidence_id": eid,
-                        "claim": "preliminary_review_sentiment",
-                        "source": {"url": result["url"], "kind": "search_result"},
-                        "verbatim_excerpt": result["excerpt"],
-                        "structured_fact": {"preliminary_review_sentiment": value},
-                        "confidence": 0.0,
-                    }
-                )
+            append_evidence(
+                bundle.evidence,
+                claim="preliminary_review_sentiment",
+                source={"url": result["url"], "kind": "search_result"},
+                verbatim_excerpt=result["excerpt"],
+                structured_fact={"preliminary_review_sentiment": value},
+                confidence=0.0,
+                group=entry["evidence_ids"],
             )
-            entry["evidence_ids"].append(eid)
         groups["reviews"].append(entry)
     bundle.uncertainty.append(
         "Review sentiment is a model interpretation of bounded search snippets, not full reviews or a representative sample. "

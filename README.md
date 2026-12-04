@@ -7,6 +7,18 @@ The existing browser interface is retained; no React migration is needed.
 
 ## Setup
 
+### Credit assessment
+
+Generate a company report, open **Prepare credit memo**, enter the facility terms and review the evidence. **Generate draft credit memo** now produces a structured recommendation with cited strengths, risks, gaps and validated calculations. Facility guidance covers working-capital revolvers, overdrafts and term loans.
+
+The assessment includes all seven CAMPARI areas: Character, Ability, Means, Purpose, Amount, Repayment and Insurance. Each has a status, conclusion, source evidence with company/group scope and period, risks, missing information and facility-runbook questions. Expand the source details in the GUI to follow citations. The overall recommendation names the unresolved areas; there is no averaged CAMPARI score. A source-backed, confirmed **CAMPARI analyst review** can document judgements and resolve qualitative gaps. It cannot override failed or incomplete repayment calculations. Good forecast coverage alone no longer supports approval while other CAMPARI areas are unresolved. Analyst references are labelled as supplied judgements, not automatically verified external documents.
+
+The typed runbooks are in `agent/agent_ui/knowledge/credit`: common questions plus facility-specific purpose, amount and repayment questions. Their merged content hash is retained in each assessment. A proposed amount or security description does not establish funding need or enforceable protection. The existing report excerpt reviews remain separate from CAMPARI judgements, and earlier saved memos remain readable until regenerated.
+
+Historical accounts alone lead to **Defer pending information**. The optional repayment forecast panel accepts analyst-reviewed borrower forecasts and a documented lender DSCR threshold. Base coverage below 1× recommends declining the proposed structure; base or downside coverage below the supplied policy threshold defers. Passing coverage supports approval only when the forecast covers the tenor, facility checks are documented and evidence gaps are resolved; recorded conditions produce conditional support. These inputs and checks are analyst assertions, not independent document verification. Aggregate horizon coverage does not independently test monthly liquidity, covenants, security or cash restrictions. Gemma may prioritise evidence, but code computes the recommendation and ratios. The human reviewer retains the final decision.
+
+Current ratios use compatible company GBP inputs and source-validated liability signs. Historical cash flow divided by the requested facility is explicitly not DSCR. Corrections are applied before calculations; group figures cannot replace borrower figures. Changing form inputs clears the forecast-review confirmation and displayed assessment until saved or regenerated.
+
 Use Python 3.12 and uv 0.13.7. Install uv using the [official instructions](https://docs.astral.sh/uv/getting-started/installation/). From the project root:
 
 ```powershell
@@ -39,6 +51,21 @@ $env:PORT = "8081"
 ```
 
 Start the UI in another terminal:
+
+After changing registry tool arguments, restart the registry service as well as the UI.
+The HTTP registry on port 8081 retains its loaded tool schema until restarted; restarting
+only the UI can leave the two services on incompatible versions.
+
+Memo generation interprets confirmed management biographies using
+`agent/agent_ui/knowledge/credit/management.md` and a Pydantic response schema.
+The configured model (including local Gemma) selects management topics and source
+sentences. The application checks topic/source compatibility and supplies explanations
+from `management_topics.json`, producing a separate AI draft with exact quotations,
+strengths, gaps and execution risks. Free-form career claims are not accepted. This does not
+approve an analyst conclusion or change source reviews. Use the CAMPARI analyst
+review fields to record your judgement after checking the draft and its sources.
+The interpretation has a 180-second limit; failures are shown explicitly and can
+be retried by generating the memo again.
 
 ```powershell
 .venv/Scripts/python.exe -m uvicorn agent_ui.app:app --app-dir agent --env-file .env --port 8080
@@ -587,6 +614,43 @@ existing application Docker image. Context consumer tests are in
 anchor checks are `redteam.results.run_layout_benchmark` and
 `redteam.results.check_layout_reports`.
 
+### Insurance activity profiles
+
+The accounts workflow can select `insurance_carrier`, `insurance_broker` or
+`insurance_service` from explicit company-activity quotations in an identity-checked
+filing. Classification stores the PDF hash, period, page and quotation using
+Pydantic models. Brand names, group activity and SIC codes alone do not establish
+a profile; ambiguous/conflicting descriptions remain unresolved.
+
+Each profile has typed evidence fields and separate accounts, navigation and peer
+OKF runbooks. Carrier guidance covers underwriting, claims, reinsurance, capital
+and liquidity; broker guidance covers commissions, client money and acquisition
+debt; service-company guidance covers recharges, affiliate collection and support.
+Profile-specific note passages remain reviewable source excerpts, not automatically
+validated insurer ratios. Supported carrier profiles trigger bounded automatic SFCR
+retrieval from filing/web issuer links, with search and a local-browser fallback
+when no issuer seed is available. Discovery reads at most six pages and four PDFs
+within 120 seconds and the remaining report deadline. Service companies and brokers
+never trigger this step.
+
+Company-only SCR and MCR coverage use eligible own funds divided by the respective
+capital requirement, multiplied by 100. The native-text QRT parser requires the
+Total C0010 column, row codes and labels, exact legal name on the SFCR cover,
+a matching reporting period, GBP thousands and agreement with the published ratio.
+The requested company number is inherited from the verified filing; the SFCR's
+identity basis is explicitly recorded as its cover name (not an independently
+verified registration number if absent). Source excerpts, page, PDF hash, inputs
+and calculations are retained in typed evidence and financial observations.
+Scanned/unsupported layouts, other currencies/units and group reports remain gaps.
+Underwriting/combined ratios and insurer peer-ratio comparisons are not implemented.
+SFCR documents are fetched afresh; ordinary search/browser caches still apply.
+
+Insurance peers require the same supported company profile, plus existing source,
+period, size and business-overlap checks. Group comparisons require a separate
+classification and are currently withheld for these profiles. Generic current-ratio
+interpretation is withheld for carriers/brokers; the service-company profile retains
+it with explicit group-collection context. Existing bank and retail routes remain.
+
 ### Temporary document evidence and discovered review profiles
 
 Each hybrid extraction builds a separate, temporary OKF evidence bundle from
@@ -805,6 +869,294 @@ allowlisted. Existing OKF runbooks provide document-selection guidance; executab
 rules own approval, collection, validation and citations. No runtime monkey patches
 are introduced by this adapter.
 
+### Bounded evidence-gap follow-up
+
+Local Gemma reports can follow unresolved validated note and peer gaps with a small
+research plan. Gemma selects from additional indexed filing sections, a targeted
+note retry, a concentrated retry of one partially evidenced peer, new issuer sources
+for supplementary regulatory ratios, or alternative peer discovery. Each action
+runs at most once, with at most three actions in total,
+240 seconds per action, 20 seconds per planning decision, and at most
+600 seconds overall, always within the report deadline. New filing reads are
+limited to two observed sections and twelve pages. A failed extraction may revisit
+previously read pages and refine at most six using the existing OCR recovery path.
+The planner receives the precise missing items, and supported peer criteria take
+priority over blind sector discovery. Every retried peer re-enters all admission
+gates; prior overlap decisions are not reused as proof. Regulatory follow-ups
+require a new issuer source since the previous attempt. The planner reserves up to a
+third of remaining report time (capped at 600 seconds); it does not extend the
+report timeout. Set `EVIDENCE_GAP_PLANNER_ENABLED=0` to disable it.
+
+Source-bound figure, note and commercial-filing retries remember completed no-gain
+attempts in `.data/planner-attempts.sqlite3` (`PLANNER_ATTEMPTS_PATH` overrides the
+location). The key includes the legal entity, filing content hash, reporting period,
+scope, missing target, relevant page context and extraction-strategy version.
+Changing a model rationale or using another URL for the same PDF is not new evidence.
+Already exhausted combinations are removed before asking Gemma to choose an action;
+the report shows skipped retries and the stopping reason. New regulatory-source
+discovery remains available, and failures/timeouts are not marked exhausted.
+An untried targeted strategy may run once; a completed no-gain attempt suppresses
+subsequent identical retries. Bump the corresponding version in `planner_attempts.py`
+when deliberately changing that strategy. This store contains fingerprints, not
+financial findings, and cannot relax any source-validation rule.
+
+The audit includes a derived `effectiveness` summary, also shown in the report's
+Evidence follow-up table: initial gaps closed, new gaps, resolved missing items,
+additional evidence, no-gain actions, failures/timeouts and seconds per action.
+Closure uses gap identity (including company/group scope and period), rather than
+subtracting two counts. Total planner time includes decision/coordination overhead.
+These measurements describe the same run before and after follow-up; they do not
+measure overall credit-report quality or substitute for a planner-disabled control.
+
+An offline decision-choice pilot is available without executing research actions:
+
+```powershell
+$env:PYTHONPATH = "agent"
+.venv/Scripts/python.exe -m agent_ui.decision_evaluation tests/fixtures/decision_cases.json output/decision-pilot/rules.json --arm rules
+.venv/Scripts/python.exe -m agent_ui.decision_evaluation tests/fixtures/decision_cases.json output/decision-pilot/current-gemma.json --arm production-gemma
+```
+
+Use a fresh output filename for each run. `--arm gemma` tests an experimental
+probability-output prompt; `production-gemma` uses the deployed chooser prompt with
+compact scenario context. `--reverse-options` reverses research-action order while
+keeping stop last. `--arm small --model-path <local-model-directory>` implements the
+documented `rony/gemma3-270m-typed-decisions` letter-logit interface and requires an
+isolated environment with PyTorch and Transformers; these are not live dependencies.
+Cases include saved-audit summaries and explicitly labelled regression scenarios.
+Labels never enter model prompts, gated stops are excluded from choice accuracy,
+and malformed distributions are errors, not silently replaced decisions. This tests
+rubric agreement and latency, not actual gap closure or calibrated recovery odds.
+
+An experimental LoRA training path uses the isolated decision-model environment
+(PyTorch, Transformers and PEFT, not live dependencies):
+
+```powershell
+$env:PYTHONPATH = "agent"
+tmp/decision-model-env/Scripts/python.exe -m agent_ui.decision_training tests/fixtures/decision_training/train.json tests/fixtures/decision_training/validation.json tmp/decision-small-model output/new-decision-adapter
+tmp/decision-model-env/Scripts/python.exe -m agent_ui.decision_holdout tests/fixtures/decision_training/test.json output/new-decision-adapter/test.json --arm adapted --base tmp/decision-small-model --adapter output/new-decision-adapter/adapter
+```
+
+Use a fresh output directory. Training opens only train/validation files, changes
+LoRA parameters only, randomizes option positions and selects the checkpoint by
+validation loss. `decision_holdout` also supports `rules`, `untuned` and `gemma`.
+The bundled corpus is primarily authored scenarios with only two negative audit-derived
+examples. It is not a production credit-training dataset. Its test set has already
+been evaluated; freeze new issuer/source-disjoint examples before further tuning
+and claims about unseen-case performance. No command automatically promotes an adapter.
+
+For the experimental robustness path, add `--robust --initial-adapter PATH --epochs 2`
+to training. It balances every action across letter positions and adds an
+action-aligned consistency loss. Score validation first, then freeze its policy
+before scoring a fresh test file:
+
+```powershell
+tmp/decision-model-env/Scripts/python.exe -m agent_ui.decision_stability_evaluation tests/fixtures/decision_training/validation.json output/new-decision-adapter/validation.json tmp/decision-small-model output/new-decision-adapter/adapter --split validation
+tmp/decision-model-env/Scripts/python.exe -m agent_ui.decision_stability_evaluation tests/fixtures/decision_robust_test.json output/new-decision-adapter/test.json tmp/decision-small-model output/new-decision-adapter/adapter --split test
+```
+
+The offline `RobustSelector` averages action probabilities across canonical cyclic
+orders and defers unstable decisions to its supplied fallback. Disabled policies
+skip small-model inference; hard budget gates skip both models. Validation must
+accept at least two cases without observed errors to enable a policy. This small
+sample rule is not a confidence guarantee. The November 25 robustness experiment
+failed that acceptance check, so all decisions defer to Gemma. The new authored
+test fixture has now been evaluated too; use new cases for future unseen-case claims.
+These commands and policies are not connected to the live planner.
+
+The optional Laya diagnostic uses the **classic encoder**, explicitly disabling
+the package's newer default engine. Install only into the isolated ML environment;
+it is not a live dependency. The tested source revision is
+`5b32bd39bd775d28dfb0138c62687f5084e91824` (Laya 0.5.4), and the
+`convaiinnovations/laya-typed-decisions` checkpoint revision is
+`57d0994ab292b9dc1737f64ce31addae25a3c127`. Download the checkpoint before inference.
+The experiment installed the pinned source with `uv pip install --no-deps --python
+tmp/decision-model-env/Scripts/python.exe` into the existing PyTorch/Transformers
+environment; it does not install or use the separate continuous-learning package.
+
+```powershell
+$env:PYTHONPATH = "agent"
+tmp/decision-model-env/Scripts/python.exe -m agent_ui.decision_laya tests/fixtures/decision_robust_test.json output/new-laya-diagnostic.json tmp/laya-typed-decisions
+```
+
+Inference runs offline on CPU with four threads, preserves the checkpoint's
+1,024-token sequence and 256-token question budgets, and rejects truncation of
+instructions, criteria or evidence. It records original, fully reversed and
+canonical cyclic orders, including stop, with hard gates excluded from model
+accuracy. Output includes artifact hashes; errors remain in the denominator.
+The existing fixtures are development diagnostics, not an independently reviewed
+holdout. No acceptance threshold or live fallback policy is fitted by this command.
+Keep Gemma as the live chooser until separately reviewed, source-disjoint cases
+justify a change. The upstream generic API and newer model family are not being
+evaluated by this classic-encoder test.
+
+Train the classic Laya decision layers with the encoder frozen:
+
+```powershell
+$env:PYTHONPATH = "agent"
+tmp/decision-model-env/Scripts/python.exe -m agent_ui.decision_laya_training tests/fixtures/decision_training/train.json tests/fixtures/decision_training/validation.json tmp/laya-typed-decisions output/new-laya-training --epochs 2
+tmp/decision-model-env/Scripts/python.exe -m agent_ui.decision_laya tests/fixtures/decision_robust_test.json output/new-laya-training/diagnostic.json output/new-laya-training/checkpoint
+```
+
+This isolated experiment uses the upstream training functions with soft cross
+entropy, CPU float32, four threads, head learning rate `1e-4`, micro-batch one,
+four-step gradient accumulation and seed 1729. Canonical cyclic option rotations
+include every stop position. Each rotation is a training item, so cases with more
+eligible actions contribute more items; rotations are not independent examples.
+Training reads only the train and validation splits and checks source/entity
+separation. Checkpoint selection includes the unchanged model at epoch zero and
+uses validation loss with the shipped temperatures fixed. No confidence or
+abstention thresholds are fitted. Training on these predominantly authored cases
+does not establish performance on real underwriting decisions. Saved diagnostics
+remain development evidence and never automatically change the live chooser.
+
+The newer Vega engine is a separate, unfitted diagnostic in `tmp/vega-env`:
+
+```powershell
+$env:PYTHONPATH = "agent"
+tmp/vega-env/Scripts/python.exe -m agent_ui.decision_vega tests/fixtures/decision_robust_test.json output/new-vega-diagnostic tmp/vega-engine tmp/Qwen3.5-0.8B
+```
+
+The experiment pins vegaml source `8af02a9039a0dbdab732456c2a6716f190abcfd0`,
+Laya source `5b32bd39bd775d28dfb0138c62687f5084e91824`, Vega-U checkpoint
+`22303fad539fbaea5584e70619ab1680c1ae61b6`, and Qwen3.5-0.8B reader
+`2fc06364715b967f1860aea9cf38778875588b17`. Dependencies are isolated because
+Vega requires newer Transformers. Download root engine files and the reader before
+running; the local reader directory name must match the checkpoint's reader name.
+The CLI uses offline inference, the engine readout without fitting, and a 4,096-token
+experimental limit. It checks complete state, instructions and option descriptions,
+records original/reversed/paraphrased decisions and the wrapper's uncertainty routes,
+and retains per-case checkpoints, package versions and process memory counters.
+Errors count as failures and deferrals; hard gates call no model. `auto` is measured
+as a model output, never permission to execute an action. No continuous-learning
+package, remote teacher, live planner integration or automatic model promotion is used.
+
+An optional Vega head-fitting pilot uses the same frozen reader:
+
+```powershell
+$env:PYTHONPATH = "agent"
+tmp/vega-env/Scripts/python.exe -m agent_ui.decision_vega_training tests/fixtures/decision_training/train.json tests/fixtures/decision_training/validation.json tmp/vega-engine tmp/Qwen3.5-0.8B output/new-vega-fitting
+```
+
+It excludes entire shared company/source groups before the library's row-stratified
+cross-validation, requires three independent rows per action, and uses three folds.
+The current corpus leaves 22 authored fitting cases and eight separate validation
+cases. Rotations are not added as independent examples. The wrapper's fitting API
+overwrites the global menu with the last per-row menu; the pilot instead uses public
+`vega.fit` with all seven head labels and preserves each example's actual eligible
+menu. No upstream monkey patch is used. The head is retained only if the library's
+cross-validation checks pass. The saved policy has no fitted calibration because
+eight validation cases are below the wrapper's ten-case minimum. Evaluation explicitly
+requests the fitted head and requires a `review` route for every prediction; an
+internal `used_by_auto` result is not live deployment or acceptance permission.
+The CLI evaluates validation only and never opens test cases. Saved policies include
+integrity metadata and can be reloaded with `load_calibration` for separate diagnostics.
+
+Additional calibration candidates live in
+`tests/fixtures/decision_calibration/drafts.json`: 70 hypothetical authored cases,
+ten per action, across ten sectors. The manifest records coverage, provenance and
+the corpus hash. A local review page is available at
+`output/decision-calibration-drafts-20261125/review.html`; proposed labels are
+collapsed so reviewers can decide first. The page is read-only and does not save
+approvals. All six research actions plus stop are offered in each case; this is a
+balanced stress set, not a sample of live action frequencies.
+
+`decision_calibration.load_calibration` rejects drafts by default. Inspecting drafts
+requires `require_reviewed=False`. To review a case, assess the evidence assumptions
+and competing actions, correct or reject ambiguous labels, then record a reviewer,
+judgement note, `review_status="reviewed"` and `reviewed_case_sha256=case_hash(case)`.
+Changing the case or label invalidates that review hash. These fields are recorded
+attestations, not authenticated reviewer identities. Do not bulk-approve labels from
+model agreement. Keep related scenarios/paraphrases in the same source family.
+The calibration schema is deliberately incompatible with training fixtures; do not
+reuse these rows for training or final testing once they calibrate a model.
+Human review improves labels but does not make synthetic cases representative of
+production: add independently reviewed live outcomes before trusting a live acceptance
+threshold. The original draft file remains unchanged; the calibration pilot below
+uses a separately reviewed copy.
+
+The separate training expansion is `tests/fixtures/decision_training/expanded_train.json`:
+the original 22 retained cases plus 42 new authored scenarios (64 total), with hashes
+and the fixed comparison protocol in `expanded_manifest.json`. It does not include
+the 70 calibration drafts. To repeat the expanded fitting experiment into a fresh path:
+
+```powershell
+tmp/vega-env/Scripts/python.exe -m agent_ui.decision_vega_training tests/fixtures/decision_training/expanded_train.json tests/fixtures/decision_training/validation.json tmp/vega-engine tmp/Qwen3.5-0.8B output/new-vega-expanded --reserved-calibration tests/fixtures/decision_calibration/drafts.json
+```
+
+`--reserved-calibration` reads that set only for a separation audit and records its
+hash; none of its rows enters fitting, validation scoring or threshold selection.
+Compare saved heads on the unchanged validation/diagnostic corpora using the same
+original, reversed and paraphrased variants. These are development comparisons;
+unique hypothetical scenario identifiers do not establish statistical independence
+or replace a fresh independently reviewed test set.
+
+The offline calibration pilot uses `decision_calibration/reviewed.json`: 66 cases
+with individual assistant policy-review notes, not independent human approval.
+Four insurer regulatory cases were excluded because the frozen action contract
+describes bank disclosures. `review-ledger.json` records all 70 decisions.
+`audit-review.json` records two real B&M/Barclays no-gain reviews; those audits
+already appeared in development and are excluded from calibration and new testing.
+`evaluation.json` contains 21 new authored cases, fixed before fitting, including
+14 restricted menus. Hashes and limitations are in `pilot-manifest.json`.
+
+```powershell
+$env:PYTHONPATH = "agent"
+tmp/vega-env/Scripts/python.exe -m agent_ui.decision_vega_calibration tmp/vega-engine tmp/Qwen3.5-0.8B output/decision-vega-expanded-20261125/policy output/new-vega-calibration
+```
+
+This calibrates the frozen head explicitly with `readout="ttt"`, saves a new
+policy, verifies reload integrity, and scores original, reversed and paraphrased
+test inputs. It never executes research or changes the live planner. Temperature
+changes confidence, not the chosen action. Fit-set calibration error is not a
+held-out result. The offline routing adapter defers whenever the precision band
+is unreachable, the offered menu was absent from calibration, or the prediction
+set is not a singleton. This deliberately avoids Laya's fallback to automatic
+singleton routing when the requested precision band cannot be established.
+The 25 November pilot did not establish its 95% precision target; retain Gemma
+review and obtain fresh independently reviewed live cases before promotion.
+
+### Optional local Vega adviser
+
+Set `VEGA_PLANNER_MODE=advisor` and
+`VEGA_ADVISOR_URL=http://127.0.0.1:9380` in the local environment. The default is
+`off`. Start the verified fitted head in its isolated environment before starting
+the website API:
+
+```powershell
+$env:PYTHONPATH = "agent"
+tmp/vega-env/Scripts/python.exe -m agent_ui.vega_advisor_server tmp/vega-engine tmp/Qwen3.5-0.8B output/decision-vega-expanded-20261125/policy
+```
+
+The service binds to loopback, warms the model before readiness, and permits one
+inference at a time; concurrent requests return busy instead of queuing research.
+It uses the trained head without calibrated automatic routing. The separately
+calibrated pilot is deliberately not served. Loading the model requires the
+existing local reader/engine files and dedicated Vega environment; no download
+or training occurs during requests.
+
+The planner converts typed gaps into concise text while preserving company,
+scope, period, target pages and previous outcomes. It asks Vega only after its
+existing budget, eligibility and exhausted-evidence gates. Vega has at most three
+seconds within the existing twenty-second decision budget. Gemma independently
+reviews any valid proposal and makes the final choice. Failure, busy status,
+invalid output or timeout falls back to Gemma alone; caller cancellation still
+propagates. Suggestions never bypass evidence validation or approve credit.
+
+New planner audits contain `vega_decisions`, including policy hash, proposal,
+Gemma choice, timing and an index into the executed action. The report's
+Research decision review table joins that record to validated evidence gains,
+no-gain outcomes and failures. A stopping decision remains visible even when no
+action ran. These are observational measurements, not a causal comparison against
+Gemma alone. Existing stored reports are unchanged; generate a new report to see
+the table. Disable the feature by setting the mode to `off` and restarting the API.
+
+Follow-ups retain existing accepted evidence and pass new findings through the
+same identity, scope, period, business-overlap, size and calculation checks.
+Failed actions discard their provisional state. The report records actions,
+remaining gaps and the stopping reason; source-backed passages alone do not
+establish an eligible peer or a validated financial measurement. Explicitly
+selected peers are not replaced by automatic peer research.
+
 ### Financial peer comparison
 
 Reports now include a **Financial peer comparison** section. Packaged sector
@@ -866,3 +1218,73 @@ still undergo registry identity, active status, SIC, sector-account and calculat
 validation; the subject excludes itself. Reports disclose whether selection was
 explicit or automatic. A rejected explicit peer is not silently replaced by an
 automatically discovered company.
+
+## Review-profile browser fallback
+
+Customer ratings use direct profile metadata, then Tavily Extract, then an optional
+rendered-profile fallback for Trustpilot and Yelp. Set `REVIEW_BROWSER_ENABLED=1`
+to enable it independently; if unset it inherits `BROWSER_RESEARCH_ENABLED`.
+It uses the installed Playwright browser group and `BROWSER_RESEARCH_CHANNEL`
+(default `msedge`), with no additional model calls. It opens discovered profile
+URLs only, never clicks through access challenges, and does not discover new profiles.
+
+Each report can attempt two profiles within 60 seconds, with a 25-second limit
+per profile, at most 100 requests and three navigation requests per profile.
+The attempt shares the report's browser-run allowance. Confirmed ratings and
+conflicting evidence from earlier retrieval are preserved. Browser results require
+matching visible business headings, an explicit score/scale and an exact count;
+conflicting metadata and header values are withheld. Yelp remains location-level,
+and a brand name/domain match does not verify ownership by the assessed legal entity.
+
+Only verified browser snapshots are cached, for at most 15 minutes (or the shorter
+report cache TTL). Cached snapshots are parsed again, retain their original check
+time and are labelled in the report. `SEARCH_CACHE_TTL_SECONDS=0` disables reuse.
+
+To compare all three routes on the same observed test leads without publishing a
+report, run:
+
+```powershell
+uv run --group browser python tests/benchmark_review_retrieval.py --output output/review-comparison-new
+```
+
+This deliberately attempts each route independently, including browser retrieval
+where a prior route succeeded. The supplied Yelp links are branch candidates from
+directory pages, not verified borrower profiles. Results record this distinction.
+
+The unit suite mocks browser transport. Set `RUN_REVIEW_BROWSER_TESTS=1` to also
+run the two local-HTML Playwright integration tests in `tests/test_review_browser.py`.
+They check nested headings, the exact score beside a rounded star graphic, and
+exclusion of individual-review content without contacting review websites.
+
+## Offline lesson evaluation
+
+Proposed retrieval lessons can be compared with the current runbooks using saved
+Barclays and B&M source fixtures and local Gemma. The command uses isolated model
+caches and does not change live runbooks or promote lessons. See
+[the evaluation guide](docs/lesson-evaluation.md) for the command, scoring rules,
+source coverage and review process.
+
+Management evidence in new reports includes current Companies House director records and officer-collection completeness. Existing cited accounts notes remain part of CAMPARI. Up to two targeted management searches and four page candidates use the shared research cache/budget (35-second ceiling); page claims require analyst review and do not establish management competence. Missing research is recorded, and company/group scope remains explicit. Existing saved reports are not silently rewritten.
+
+When Tavily returns quota statuses 429, 432 or 433, management research can use the existing browser fallback (`BROWSER_RESEARCH_ENABLED=1`). One attempt uses at most six navigation steps and 60 seconds, respects the shared browser-run budget, and stops at access challenges. It follows ranked observed public issuer links without requiring Gemma. Retrieved biographies remain unreviewed website claims with unconfirmed individual-role scope. The complete management stage reserves up to 95 seconds (35 seconds API research plus 60 seconds browser); existing accounts evidence remains available if retrieval fails.
+
+Management browser discovery prioritises corporate/investor leadership pages. If a publisher blocks access, the same bounded run can search for an alternative publisher, excluding the blocked host and its subdomains. One alternate search engine is available; search-engine challenges stop the run. Group biographies remain attributed context with unconfirmed borrower-role scope. No company-specific domains are hardcoded.
+
+Management research now prefers literal website addresses extracted from identity-verified accounts, including full pages already retained in the OCR cache. Candidates carry the filing URL, page and PDF hash into evidence review. When filing links exist, browser navigation uses them directly and tries remaining supplied links if one publisher is blocked; that route makes no Tavily or search-engine requests. It retains the existing navigation/time limits and leaves individual-role scope unconfirmed.
+
+Visually verified accounts-note corrections can be retained locally in `.data/verified_notes.json` using the `VerifiedNote` schema in `agent/agent_ui/verified_notes.py`. They apply only to matching filing bytes and source evidence, preserve explicit analyst reviews, and invalidate stale drafts. This is a trusted local review register, not model-generated guidance or an approval override; it is not included in Git. Changed or missing source provenance leaves the correction unapplied.
+
+Credit memos include a typed historical series and credit-led write-up. Main-company reports request three distinct annual filings (peer collection remains at two). Reviewed comparative columns are retained as separate history-only evidence so revisions remain auditable without duplicating decision inputs. Financial movements distinguish currency changes, percentage growth and percentage-point changes, and explicitly qualify or withhold unreconciled or unequal-period comparisons. The GUI leads with credit drivers, a multi-year table, movement explanations and liquidity; CAMPARI and detailed evidence remain expandable. No new forecast, rating threshold or lending policy is inferred.
+
+Year-on-year movements use each report's own current and comparative columns. The older standalone report is not needed merely to reconcile those values; additional reports extend history or fill missing fields. Later restatements remain visible separately and do not rewrite an earlier report's own comparison. Statement column headings can establish 52/53-week period lengths. Peer collection retains its separate nearest-period retrieval behaviour.
+
+
+### Separate parent-group benchmarks
+
+Automatic registry discovery or a reviewed parent source can supply a separate consolidated current-ratio benchmark without adding the parent figures to the borrower accounts, evidence-review facts or credit calculations. The report places this section on the peer-comparison board and names both reporting entities. It does not imply a guarantee or access to parent liquidity.
+
+`agent/agent_ui/knowledge/parent_group_sources.json` maps borrower company numbers to `parent_name`, `lei` and a dated official iXBRL `url`. B&M's 2026 FCA source is included. Override the mapping using `PARENT_GROUP_SOURCES_FILE`. These optional entries are reviewed source leads, not company-specific extraction rules. Every run checks the latest verified borrower filing's explicit parent relationship and matches the parent name, LEI, period, GBP unit and visible consolidated statement heading to standard IFRS tags. A different reporting period requires a newly reviewed source; stale sources produce a gap.
+
+When no reviewed source is configured, retail/trading reports discover one parent from explicit relationship disclosures in the latest identity-verified borrower accounts. Immediate and ultimate parents are labelled separately; ambiguous, historical, self-referential or merely similar names are rejected. A unique exact Companies House search match and active profile must confirm the legal identity. The workflow then retrieves one parent filing for exactly the borrower's reporting date, using the existing PDF/OCR/OKF extraction and validation pipeline, without retrieving parent notes or recursing to another parent. It requires validated GBP consolidated current assets, current liabilities and total assets. This route has a 240-second cap within the remaining report deadline and reuses source-document/page caches, while rechecking registry identity and relationship evidence each run. It does not require Tavily credits or a supplied parent company number. Unlisted overseas parents, undisclosed relationships, unsupported sectors or unavailable group figures are not inferred; overseas sources can still use the reviewed iXBRL route.
+
+Downloads use the existing public-address checks, a 25 MB maximum and a 60-second remaining-report budget. Successfully validated bytes are cached under `.data/accounts/*-parent-ixbrl.xhtml`; cached content is revalidated each run. Eligible peer group ratios must belong to an already admitted borrower peer, be within 93 days and within a tenfold total-assets range. Wider-group business perimeters remain explicitly qualified. Unsupported tags or retrieval failures leave the borrower report intact and publish a benchmark gap. After registry verification, the identified parent and relationship citation remain visible even when its statements cannot be validated; no parent ratio is published in that case.

@@ -29,6 +29,11 @@ OMISSION = re.compile(
 
 
 def omitted_statement(document):
+    from .abridged_accounts import disclosures
+
+    for item in disclosures(document, document.get("identity", {}).get("period", "")):
+        if item["topic"] == "income_statement" and item["status"] == "not_filed":
+            return item["page"], item["excerpt"]
     for page in document.get("pages", []):
         boxes = page.get("boxes", [])
         for i, box in enumerate(boxes):
@@ -52,9 +57,13 @@ def omitted_statement(document):
 
 
 def coverage(filing, document, number, prior=None):
+    profile = filing.get("business_profile") or {}
+    carrier = profile.get("status") == "supported" and profile.get("profile") == "insurance_carrier"
     metrics = {"total_assets", "profit_before_tax", "profit_after_tax"} | (
         {"interest_income", "customer_loans", "customer_deposits"}
         if filing.get("banking")
+        else {"cash", "operating_cash_flow", "total_equity"}
+        if carrier
         else {"revenue", "operating_profit", "current_assets", "current_liabilities"}
     )
     scopes = ["company"]
@@ -162,7 +171,17 @@ def revenue_note_pages(plan, index, scopes):
 
 
 async def retry_coverage(
-    path, filing, document, number, company_name, company_type, prior, memory, *, peer_scan=False
+    path,
+    filing,
+    document,
+    number,
+    company_name,
+    company_type,
+    prior,
+    memory,
+    *,
+    peer_scan=False,
+    targets=None,
 ):
     import asyncio
     import logging
@@ -179,6 +198,16 @@ async def retry_coverage(
     records = coverage(filing, document, number, prior)
     filing["metric_coverage"] = [r.model_dump(mode="json") for r in records]
     audit = filing["coverage_retry"] = {}
+
+    def requested(record):
+        return targets is None or (
+            (record.scope, record.metric) in targets and str(record.period) == filing["period"]
+        )
+
+    if targets is not None:
+        audit["requested_targets"] = [
+            {"scope": scope, "metric": metric} for scope, metric in sorted(targets)
+        ]
     peer_fields = {
         "revenue",
         "total_assets",
@@ -187,7 +216,8 @@ async def retry_coverage(
         "current_liabilities",
     }
     pages = retry_statement_pages(
-        document, [r for r in records if not peer_scan or r.metric in peer_fields]
+        document,
+        [r for r in records if requested(r) and (not peer_scan or r.metric in peer_fields)],
     )
     audit["statement_pages"] = pages
     if pages:
@@ -214,7 +244,7 @@ async def retry_coverage(
     missing = [
         r
         for r in records
-        if r.metric == "revenue" and r.status in {"unlocated", "statement_omitted"}
+        if requested(r) and r.metric == "revenue" and r.status in {"unlocated", "statement_omitted"}
     ]
     if missing:
         fields = [

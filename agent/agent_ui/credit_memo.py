@@ -7,6 +7,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from .campari import CampariArea, CampariReview
+from .credit_assessment import RepaymentCase, assess_credit, render_assessment
 from .evidence_models import Disclosure, FilingDisclosure, FinancialFact, LeaseMaturity, PairedNote
 from .peer_models import ratio_denominator
 from .validation import EvidenceBundle, EvidenceItem
@@ -28,6 +30,8 @@ class FacilityRequest(MemoInput):
     repayment: ShortText | None = None
     security: ShortText | None = None
     hypothetical: bool = False
+    repayment_case: RepaymentCase | None = None
+    campari_reviews: dict[CampariArea, CampariReview] = Field(default_factory=dict, max_length=7)
 
 
 class EvidenceReview(MemoInput):
@@ -44,10 +48,17 @@ class EvidenceReview(MemoInput):
         return self
 
 
-def collect_review_facts(bundle, number):
+def collect_review_facts(bundle, number, document_hashes=None):
     rows = []
     by_id = {}
     for item in bundle.evidence:
+        if item.claim in {"banking_regulatory_metric", "insurance_solvency_ratio"}:
+            from .regulatory_evidence import collect_observation
+
+            observation = collect_observation(item, number, document_hashes or {})
+            if observation:
+                rows.append(observation)
+            continue
         url = str(item.source.url)
         if item.source.url.host != "find-and-update.company-information.service.gov.uk" or not (
             item.source.url.path or ""
@@ -56,6 +67,25 @@ def collect_review_facts(bundle, number):
         fact = item.typed_fact
         if item.claim == "financial_observation":
             observation = item.structured_fact[item.claim]
+            if observation.get("profile"):
+                from .business_profiles import BusinessProfile
+
+                profile = BusinessProfile.model_validate(observation["profile"])
+                if profile.status == "supported" and profile.company_number == number:
+                    rows.append(
+                        dict(
+                            id=item.evidence_id,
+                            kind="note",
+                            metric="business_profile",
+                            scope="company",
+                            period=profile.period,
+                            url=url,
+                            page=profile.evidence[0].page,
+                            excerpt=profile.evidence[0].quotation,
+                            business_profile=profile.model_dump(mode="json"),
+                        )
+                    )
+                continue
             ids = observation.get("inputs", [])
             if len(ids) != 2 or any(i not in by_id for i in ids):
                 continue
@@ -67,7 +97,10 @@ def collect_review_facts(bundle, number):
                 and observation.get("formula") == "(latest / previous - 1) × 100"
                 and left["period"] > right["period"]
                 and observation.get("comparison")
-                == "As-filed reporting periods; not annualised. Latest comparative agrees with prior filing."
+                in {
+                    "As-filed reporting periods; not annualised. Latest comparative agrees with prior filing.",
+                    "Current and comparative columns from the same filing; not annualised.",
+                }
             )
             if growth:
                 spec = (left["metric"] + "_growth", observation["formula"])
@@ -149,6 +182,14 @@ def collect_review_facts(bundle, number):
                         "excerpt",
                         "source_text",
                         "source_label",
+                        "filing_period",
+                        "filed",
+                        "accounting_basis",
+                        "column_role",
+                        "series_only",
+                        "period_days",
+                        "duration_source_url",
+                        "duration_excerpt",
                     },
                 ),
             }
@@ -209,7 +250,10 @@ def reviewed_facts(rows, reviews):
     return [
         {**r, "value": str(review.corrected_value) if review.status == "corrected" else r["value"]}
         for r in rows
-        if not r.get("kind") and (review := reviews.get(r["id"])) and review.status != "excluded"
+        if not r.get("kind")
+        and not r.get("series_only")
+        and (review := reviews.get(r["id"]))
+        and review.status != "excluded"
     ]
 
 
@@ -239,26 +283,91 @@ def liquidity_observation(facts):
     return f"At {period}, the borrower had £{ratio:.2f} of current assets per £1 of current liabilities [{assets['id']}, {liabilities['id']}]. This year-end measure does not establish cash available at peak borrowing."
 
 
+def memo_highlight_candidates(facts):
+    """Bound local-model prioritisation to compact, latest borrower observations.
+
+    Full excerpts and source history remain in the reviewed report. This prompt
+    only asks the model to order evidence IDs; it does not interpret source text.
+    """
+    borrower = [r for r in facts if r["scope"] == "company"]
+    period = max((r["period"] for r in borrower), default=None)
+    priority = (
+        "cash",
+        "operating_cash_flow",
+        "operating_profit",
+        "profit_before_tax",
+        "profit_after_tax",
+        "revenue",
+        "current_assets",
+        "current_liabilities",
+        "customer_loans",
+        "customer_deposits",
+        "total_equity",
+        "total_assets",
+        "net_interest_income",
+        "total_income",
+        "total_liabilities",
+    )
+    latest = [r for r in borrower if r["period"] == period]
+    latest.sort(
+        key=lambda r: (
+            priority.index(r["metric"]) if r["metric"] in priority else len(priority),
+            r["metric"],
+            r["id"],
+        )
+    )
+    return [
+        EvidenceItem(
+            evidence_id=r["id"],
+            claim=r["metric"],
+            source={"kind": "companies_house_api", "url": r["url"]},
+            structured_fact={
+                r["metric"]: {
+                    k: r[k] for k in ("value", "scale", "currency", "scope", "period", "page")
+                }
+            },
+            verbatim_excerpt=r["excerpt"],
+            confidence=1,
+        )
+        for r in latest[:20]
+    ]
+
+
 async def draft_memo(company, facility, rows, reviews, analyst_view):
     facts = reviewed_facts(rows, reviews)
+    assessment = assess_credit(facility, facts, rows, reviews)
+    from .credit_knowledge import build_knowledge, persist_metrics
+
+    assessment.knowledge = build_knowledge(company, facts, rows, reviews)
+    persist_metrics(assessment.knowledge, rows, reviews)
+    from .campari_writeup import include_sector_findings
+
+    include_sector_findings(assessment)
+    if assessment.campari.management:
+        from .management_interpretation import interpret_management
+
+        management = assessment.campari.management
+        management.automatic_draft = await interpret_management(rows, reviews, facility)
+        if management.automatic_draft and management.automatic_draft.status == "draft":
+            management.gaps = [
+                gap
+                for gap in management.gaps
+                if gap
+                != "Biographies are available, but a reviewed interpretation of their relevance is still needed."
+            ]
+    from .memo_context import apply_sections, build_packages, select_sections
+
+    packages = build_packages(company, facility, assessment, rows, reviews)
+    assessment.memo_context = await select_sections(packages, facility)
+    apply_sections(assessment, assessment.memo_context)
     focus = []
     if facts:
-        from .local_report import select_highlights
         from .model_config import model_provider
 
         if model_provider() == "gemma":
-            candidates = [
-                EvidenceItem(
-                    evidence_id=r["id"],
-                    claim=r["metric"],
-                    source={"kind": "companies_house_api", "url": r["url"]},
-                    structured_fact={r["metric"]: r},
-                    verbatim_excerpt=r["excerpt"],
-                    confidence=1,
-                )
-                for r in facts
-                if r["scope"] == "company"
-            ]
+            from .local_report import select_highlights
+
+            candidates = memo_highlight_candidates(facts)
             if candidates:
                 try:
                     async with asyncio.timeout(40):
@@ -275,6 +384,7 @@ async def draft_memo(company, facility, rows, reviews, analyst_view):
         "Draft credit memo",
         f"{company['company_name']} ({company['company_number']})",
         "",
+        *render_assessment(assessment),
         "Facility request"
         + (" (hypothetical)" if facility.hypothetical else " (applicant supplied)"),
         f"{facility.facility_type} · {amount} · {str(facility.tenor_months) + ' months' if facility.tenor_months else 'Tenor unspecified'}",
@@ -298,6 +408,15 @@ async def draft_memo(company, facility, rows, reviews, analyst_view):
         )
     lines += ["", "Repayment assessment"]
     accepted = {r["id"]: r for r in facts}
+    accepted.update(
+        {
+            r["id"]: r
+            for r in rows
+            if r.get("series_only")
+            and (review := reviews.get(r["id"]))
+            and review.status == "confirmed"
+        }
+    )
     if not any(r.get("kind") == "calculation" for r in rows):
         observation = liquidity_observation(facts)
         if observation:
@@ -329,14 +448,19 @@ async def draft_memo(company, facility, rows, reviews, analyst_view):
                 f"{r['scope'].capitalize()} {label} at {r['period']}: {value} ({', '.join(ids)}). {citation}"
             )
         else:
-            source = "Management explanation" if r["kind"] == "management" else "Accounts note"
+            source = {
+                "regulatory": "Published regulatory disclosure",
+                "management": "Management explanation",
+                "registry": "Registry record",
+                "research": "Management research",
+            }.get(r["kind"], "Accounts note")
+            page = f" · p. {r['page']}" if r.get("page") else ""
             lines.append(
-                f"{source} · {r['scope']} · {r['period']} · p. {r['page']}: “{r['excerpt']}” {citation}"
+                f"{source} · {r['scope']} · {r['period']}{page}: “{r['excerpt']}” {citation}"
             )
             if proof := r.get("scope_evidence"):
-                lines.append(
-                    f"Scope evidence (p. {r['page']}, {proof['issuer_header']}): {proof['quotation']}"
-                )
+                basis = proof.get("issuer_header") or proof.get("basis") or "source review"
+                lines.append(f"Scope evidence (p. {r['page']}, {basis}): {proof['quotation']}")
         if not review.reason and r["metric"] == "current_ratio":
             lines.append(
                 "Year-end asset cover depends on the timing of stock sales, collections and payments."
@@ -352,9 +476,15 @@ async def draft_memo(company, facility, rows, reviews, analyst_view):
             "Request a monthly cash forecast showing inventory purchases, collections, peak drawings and subsequent repayment against the requested limit."
         )
     lines += [
-        "Debt-service coverage is unassessed. Obtain forecast cash available for debt service and the scheduled interest and principal payments across all facilities.",
+        "Debt-service coverage is unassessed. Obtain forecast cash available for debt service and the scheduled interest and principal payments across all facilities."
+        if not facility.repayment_case or not facility.repayment_case.reviewed
+        else "Forecast debt-service coverage and its source limitations are set out in the credit assessment above.",
         "",
         "Analyst recommendation",
         analyst_view or "Pending analyst review.",
     ]
-    return {"text": "\n".join(lines), "highlight_ids": focus}
+    return {
+        "text": "\n".join(lines),
+        "highlight_ids": focus,
+        "assessment": assessment.model_dump(mode="json"),
+    }

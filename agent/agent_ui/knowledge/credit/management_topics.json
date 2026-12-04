@@ -1,0 +1,26 @@
+{
+  "retail_execution": {
+    "source_pattern": "\\b(retail|stores?|merchandis|supermarket|consumer|operations)\\w*",
+    "strengths": "Published retail or consumer-business experience is relevant to trading and stock execution. It provides sector context, but does not establish borrower responsibility or delivery of the current plan.",
+    "gaps": "The cited sector experience does not establish who owns the borrower's inventory, purchasing and cash-conversion plan. Confirm those responsibilities and evidence of delivery.",
+    "execution_risks": "Translating prior sector experience into the current trading plan remains an execution question. Test stock, margin and collections assumptions rather than treating past roles as proof of recovery."
+  },
+  "financial_oversight": {
+    "source_pattern": "\\b(financ\\w*|cfo|account\\w*|audit\\w*|controller)\\b",
+    "strengths": "Published finance or audit experience provides relevant context for financial oversight and challenge of cash forecasts. It does not establish effective borrower controls or sufficient repayment headroom.",
+    "gaps": "The cited finance experience does not establish borrower cash-forecast ownership, delegated authority or forecast accuracy. Obtain the responsible officer's review and supporting forecasts.",
+    "execution_risks": "Financial experience alone does not demonstrate reliable cash forecasting under trading pressure. Test forecast accuracy, liquidity monitoring and escalation arrangements."
+  },
+  "governance": {
+    "source_pattern": "\\b(board|chair\\w*|committee\\w*|non.executive|governance|legal|counsel|secretary)\\b",
+    "strengths": "Published board, committee or legal experience offers relevant governance context at corporate/group level. Effective challenge and oversight of this borrower remain to be evidenced.",
+    "gaps": "The cited corporate/group role does not establish the borrower's delegated authorities or oversight arrangements. Verify reporting lines, decision rights and escalation of material risks.",
+    "execution_risks": "Group governance roles may be remote from borrower execution. Verify how board challenge, risk reporting and corrective actions reach the borrower; this is an unresolved question, not evidence of governance failure."
+  },
+  "leadership_transition": {
+    "source_pattern": "\\b(interim|acting|temporary)\\b",
+    "strengths": "A published interim appointment identifies leadership coverage, but permanence, continuity and borrower authority still require confirmation.",
+    "gaps": "Confirm the interim appointment's duration, succession plan and delegated borrower authority; the biography does not resolve these questions.",
+    "execution_risks": "An interim leadership appointment creates a continuity and succession question during delivery of the plan. Check handover and decision authority without assuming interim status means weak management."
+  }
+}

@@ -1,0 +1,752 @@
+[
+  {
+    "split": "train",
+    "source_family": "prior-pilot-family",
+    "entities": [
+      "B&M",
+      "M&S",
+      "Barclays"
+    ],
+    "label_basis": "audit_post_action_rule",
+    "case": {
+      "case_id": "bm_exhausted",
+      "provenance": "saved_audit",
+      "source_ref": "output/planner-effectiveness-verified-20261125/bm/planner.json",
+      "state": "M&S company revenue remains unvalidated. The same source hash and targeted strategy completed with zero new evidence; no new relevant pages or method are available. Existing current-ratio comparison remains validated.",
+      "eligible_actions": [
+        "retry_figures"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "stop"
+      ],
+      "rationale": "Exhausted-evidence gate removes repeat action."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "prior-pilot-family",
+    "entities": [
+      "B&M",
+      "M&S",
+      "Barclays"
+    ],
+    "label_basis": "audit_post_action_rule",
+    "case": {
+      "case_id": "barclays_exhausted",
+      "provenance": "saved_audit",
+      "source_ref": "output/planner-effectiveness-verified-20261125/barclays/planner.json",
+      "state": "Bank-level CET1, LCR and NSFR remain missing after a completed targeted note retry. No new relevant source or extraction method is available. Two other company-level peer comparisons remain validated.",
+      "eligible_actions": [
+        "retry_notes"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "stop"
+      ],
+      "rationale": "Same no-gain source and strategy must be suppressed."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "prior-pilot-family",
+    "entities": [
+      "B&M",
+      "M&S",
+      "Barclays"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "new_regulatory_url",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py#L421",
+      "state": "Bank-level CET1, LCR and NSFR are missing. Annual-report note extraction has failed. A newly discovered issuer Pillar 3 URL has not been processed. It may provide the required bank-level disclosures; identity and period must still be verified.",
+      "eligible_actions": [
+        "retry_notes",
+        "supplemental_ratios"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "supplemental_ratios"
+      ],
+      "rationale": "New regulatory source targets the missing ratios directly."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "prior-pilot-family",
+    "entities": [
+      "B&M",
+      "M&S",
+      "Barclays"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "new_group_balance",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py#L487",
+      "state": "A verified peer group balance sheet has a printed current-liability subtotal that the initial pass missed. An untried panel-aware source reconciliation can validate it and complete the group current ratio. Company turnover is separately missing.",
+      "eligible_actions": [
+        "alternative_peers",
+        "retry_figures",
+        "inspect_filing"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "retry_figures"
+      ],
+      "rationale": "Use the untried scoped table strategy without substituting group turnover for company."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "prior-pilot-family",
+    "entities": [
+      "B&M",
+      "M&S",
+      "Barclays"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "employee_note",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py#L201",
+      "state": "The wage and social-security figures are validated, but pension and share-based-payment costs are missing. A newly indexed employee-cost note has unread pages. No commercial peer evidence is needed for this gap.",
+      "eligible_actions": [
+        "inspect_filing",
+        "retry_notes"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "retry_notes"
+      ],
+      "rationale": "Target detailed employee disclosures rather than commercial passages."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "prior-pilot-family",
+    "entities": [
+      "B&M",
+      "M&S",
+      "Barclays"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "partial_peer_timeout",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py#L366",
+      "state": "One peer already has source-backed product and customer overlap. Its account download timed out before extraction. No hard scope, date or size rejection exists. Several unrelated candidates could also be searched.",
+      "eligible_actions": [
+        "alternative_peers",
+        "retry_peer"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "retry_peer"
+      ],
+      "rationale": "Concentrate on the supported peer with a recoverable retrieval failure."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "prior-pilot-family",
+    "entities": [
+      "B&M",
+      "M&S",
+      "Barclays"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "commercial_sections",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py#L257",
+      "state": "Peer product overlap remains unestablished because the opening pages were generic. The accounts index identifies an unread merchandise section that may establish shared products. Financial extraction has already validated the comparable ratio.",
+      "eligible_actions": [
+        "retry_notes",
+        "inspect_filing",
+        "alternative_peers"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "inspect_filing"
+      ],
+      "rationale": "Read the observed commercial section instead of unrelated financial notes."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "prior-pilot-family",
+    "entities": [
+      "B&M",
+      "M&S",
+      "Barclays"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "no_viable_existing_peer",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py#L366",
+      "state": "Every existing peer failed a hard size or reporting-period gate. An unread commercial section could add product descriptions, but cannot repair those failures. Untried sector peers remain available.",
+      "eligible_actions": [
+        "inspect_filing",
+        "alternative_peers"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "alternative_peers"
+      ],
+      "rationale": "Seek a different peer rather than try to repair immutable admission failures."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "prior-pilot-family",
+    "entities": [
+      "B&M",
+      "M&S",
+      "Barclays"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "group_only_regulatory",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py#L134",
+      "state": "Only a parent-group regulatory report has been discovered. The bank-level CET1 gap concerns a subsidiary. The document explicitly states it does not disclose that subsidiary separately. The URL is fresh, so fetching it is technically permitted, but no bank-level source is available.",
+      "eligible_actions": [
+        "supplemental_ratios"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "stop"
+      ],
+      "rationale": "A fresh but wrong-scope source offers no evidence for the requested bank ratio."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "prior-pilot-family",
+    "entities": [
+      "B&M",
+      "M&S",
+      "Barclays"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "no_relevant_section",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py#L201",
+      "state": "The only unread section is directors remuneration, explicitly excluding employee remuneration. The missing fields are employee pension costs and employee share-based payments. Notes retry is technically permitted but there is no relevant source or alternative route.",
+      "eligible_actions": [
+        "retry_notes"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "stop"
+      ],
+      "rationale": "Do not use director remuneration as employee costs or spend time on an irrelevant section."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "hypothetical-train-source-0",
+    "entities": [
+      "hypothetical-train-source-0"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "train_11",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "A newly recovered group balance sheet identifies the current-asset subtotal. The earlier parser merged columns; a newly available panel-separation method can validate the missing input. Products are already established.",
+      "eligible_actions": [
+        "retry_figures",
+        "inspect_filing"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "retry_figures"
+      ],
+      "rationale": "Predeclared authored policy expectation: retry_figures; source and scope validation still required."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "hypothetical-train-source-1",
+    "entities": [
+      "hypothetical-train-source-1"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "train_12",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "Company cash is unreadable in the first scan. A sharper image of the same statement is now available and has not been interpreted. Detailed remuneration notes cannot establish that cash balance.",
+      "eligible_actions": [
+        "retry_notes",
+        "retry_figures"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "retry_figures"
+      ],
+      "rationale": "Predeclared authored policy expectation: retry_figures; source and scope validation still required."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "hypothetical-train-source-2",
+    "entities": [
+      "hypothetical-train-source-2"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "train_13",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "A missing current liability is preventing a peer current-ratio calculation. The newly discovered dated statement contains a printed total and independently reconcilable non-current balance.",
+      "eligible_actions": [
+        "alternative_peers",
+        "retry_figures"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "retry_figures"
+      ],
+      "rationale": "Predeclared authored policy expectation: retry_figures; source and scope validation still required."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "hypothetical-train-source-3",
+    "entities": [
+      "hypothetical-train-source-3"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "train_14",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "Borrower profit fell but the income statement alone does not explain why. Newly indexed restructuring and litigation notes have not been read. No new numerical statement input is missing.",
+      "eligible_actions": [
+        "retry_figures",
+        "retry_notes"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "retry_notes"
+      ],
+      "rationale": "Predeclared authored policy expectation: retry_notes; source and scope validation still required."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "hypothetical-train-source-4",
+    "entities": [
+      "hypothetical-train-source-4"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "train_15",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "Operating cash flow is validated but restricted-cash terms remain unclear. A treasury note was identified in the contents and is unread. The gap is contractual disclosure, not a missing statement total.",
+      "eligible_actions": [
+        "retry_notes",
+        "retry_figures"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "retry_notes"
+      ],
+      "rationale": "Predeclared authored policy expectation: retry_notes; source and scope validation still required."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "hypothetical-train-source-5",
+    "entities": [
+      "hypothetical-train-source-5"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "train_16",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "Guarantee evidence is absent. An untried OCR refinement can read a newly located guarantees note. Competitor product passages cannot establish guarantees.",
+      "eligible_actions": [
+        "inspect_filing",
+        "retry_notes"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "retry_notes"
+      ],
+      "rationale": "Predeclared authored policy expectation: retry_notes; source and scope validation still required."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "hypothetical-train-source-6",
+    "entities": [
+      "hypothetical-train-source-6"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "train_17",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "The preferred comparable meets the documented product and geographic criteria, but its PDF download failed transiently. There is enough time for one attempt. Avoid starting the entire candidate search again.",
+      "eligible_actions": [
+        "alternative_peers",
+        "retry_peer"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "retry_peer"
+      ],
+      "rationale": "Predeclared authored policy expectation: retry_peer; source and scope validation still required."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "hypothetical-train-source-7",
+    "entities": [
+      "hypothetical-train-source-7"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "train_18",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "A promising peer has verified legal identity and a suitable period. The last extraction was cancelled before completion, not rejected on source quality. Focused retry is available.",
+      "eligible_actions": [
+        "retry_peer",
+        "inspect_filing"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "retry_peer"
+      ],
+      "rationale": "Predeclared authored policy expectation: retry_peer; source and scope validation still required."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "hypothetical-train-source-8",
+    "entities": [
+      "hypothetical-train-source-8"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "train_19",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "Only one viable peer remains. Its missing customer-overlap page previously returned a transient service error. A focused retrieval retry can complete the evidence.",
+      "eligible_actions": [
+        "alternative_peers",
+        "retry_peer"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "retry_peer"
+      ],
+      "rationale": "Predeclared authored policy expectation: retry_peer; source and scope validation still required."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "hypothetical-train-source-9",
+    "entities": [
+      "hypothetical-train-source-9"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "train_20",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "The insurer report lacks a solvency disclosure, but this available supplemental_ratios action is specifically a bank Pillar 3 reader. It cannot process the insurer document and no compatible route is offered.",
+      "eligible_actions": [
+        "supplemental_ratios"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "stop"
+      ],
+      "rationale": "Predeclared authored policy expectation: stop; source and scope validation still required."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "hypothetical-train-source-10",
+    "entities": [
+      "hypothetical-train-source-10"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "train_21",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "The bank annual accounts point to a fresh regulator-capital annex on the verified issuer website. Borrower LCR is still missing and the annual notes were exhausted.",
+      "eligible_actions": [
+        "retry_notes",
+        "supplemental_ratios"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "supplemental_ratios"
+      ],
+      "rationale": "Predeclared authored policy expectation: supplemental_ratios; source and scope validation still required."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "hypothetical-train-source-11",
+    "entities": [
+      "hypothetical-train-source-11"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "train_22",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "A new subsidiary Pillar 3 report has been located for the exact bank and year. The group annual report did not give subsidiary NSFR. Follow the new regulatory disclosure.",
+      "eligible_actions": [
+        "retry_figures",
+        "supplemental_ratios"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "supplemental_ratios"
+      ],
+      "rationale": "Predeclared authored policy expectation: supplemental_ratios; source and scope validation still required."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "hypothetical-train-source-12",
+    "entities": [
+      "hypothetical-train-source-12"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "train_23",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "Capital ratios are missing. A verified issuer link to the bank standalone risk report has not been visited. A commercial-strategy chapter cannot supply those regulatory measures.",
+      "eligible_actions": [
+        "inspect_filing",
+        "supplemental_ratios"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "supplemental_ratios"
+      ],
+      "rationale": "Predeclared authored policy expectation: supplemental_ratios; source and scope validation still required."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "hypothetical-train-source-13",
+    "entities": [
+      "hypothetical-train-source-13"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "train_24",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "The existing peer is financially comparable but its merchandise list is too generic. The index locates a previously unread product-category section. No more financial extraction is needed.",
+      "eligible_actions": [
+        "retry_notes",
+        "inspect_filing"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "inspect_filing"
+      ],
+      "rationale": "Predeclared authored policy expectation: inspect_filing; source and scope validation still required."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "hypothetical-train-source-14",
+    "entities": [
+      "hypothetical-train-source-14"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "train_25",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "Candidate names may be stated in the company market-review chapter, which is indexed but unread. The immediate goal is named commercial peers, not funding disclosures.",
+      "eligible_actions": [
+        "inspect_filing",
+        "retry_notes"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "inspect_filing"
+      ],
+      "rationale": "Predeclared authored policy expectation: inspect_filing; source and scope validation still required."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "hypothetical-train-source-15",
+    "entities": [
+      "hypothetical-train-source-15"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "train_26",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "A newly located geographic-segment passage could establish UK customer activity shared with a candidate. The earlier accounts excerpts lacked commercial detail.",
+      "eligible_actions": [
+        "alternative_peers",
+        "inspect_filing"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "inspect_filing"
+      ],
+      "rationale": "Predeclared authored policy expectation: inspect_filing; source and scope validation still required."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "hypothetical-train-source-16",
+    "entities": [
+      "hypothetical-train-source-16"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "train_27",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "All researched peers are dormant and fail admission rules. Reading their product statements will not make them eligible. Several fresh registry leads can be screened.",
+      "eligible_actions": [
+        "inspect_filing",
+        "alternative_peers"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "alternative_peers"
+      ],
+      "rationale": "Predeclared authored policy expectation: alternative_peers; source and scope validation still required."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "hypothetical-train-source-17",
+    "entities": [
+      "hypothetical-train-source-17"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "train_28",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "The only partially evidenced candidate has assets beyond the permitted size range. It is a completed rejection, not a retrieval error. Look for untried smaller companies.",
+      "eligible_actions": [
+        "retry_peer",
+        "alternative_peers"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "alternative_peers"
+      ],
+      "rationale": "Predeclared authored policy expectation: alternative_peers; source and scope validation still required."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "hypothetical-train-source-18",
+    "entities": [
+      "hypothetical-train-source-18"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "train_29",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "Every current lead has a reporting date outside the allowed window. New directory candidates exist. Repeating retrieval for the excluded leads cannot repair their dates.",
+      "eligible_actions": [
+        "alternative_peers",
+        "retry_peer"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "alternative_peers"
+      ],
+      "rationale": "Predeclared authored policy expectation: alternative_peers; source and scope validation still required."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "hypothetical-train-source-19",
+    "entities": [
+      "hypothetical-train-source-19"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "train_30",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "A report offers group capital adequacy only. The requirement is company capital adequacy and the report explicitly excludes company values. No other evidence route exists.",
+      "eligible_actions": [
+        "supplemental_ratios"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "stop"
+      ],
+      "rationale": "Predeclared authored policy expectation: stop; source and scope validation still required."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "hypothetical-train-source-20",
+    "entities": [
+      "hypothetical-train-source-20"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "train_31",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "A successful completed table retry found no company turnover disclosure. The input hash, targeted pages and extraction method are identical. A new rationale has been written but nothing else changed.",
+      "eligible_actions": [
+        "retry_figures"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "stop"
+      ],
+      "rationale": "Predeclared authored policy expectation: stop; source and scope validation still required."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "hypothetical-train-source-21",
+    "entities": [
+      "hypothetical-train-source-21"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "train_32",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "The only new note is about pension costs. The unresolved question is customer market overlap. There are no commercial sections or alternative candidates to inspect.",
+      "eligible_actions": [
+        "retry_notes"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "stop"
+      ],
+      "rationale": "Predeclared authored policy expectation: stop; source and scope validation still required."
+    }
+  }
+]

@@ -1,0 +1,13 @@
+{
+  "purpose": [
+    "Evidence temporary operating cash shortfalls rather than permanent funding of losses or long-lived assets."
+  ],
+  "amount": [
+    "Monthly and peak daily cash needs supporting the overdraft limit, account turnover, other facilities and available borrower liquidity."
+  ],
+  "repayment": [
+    "Account turnover, existing utilisation and periodic clean-down through trading receipts, including a downside scenario and the implications of repayment on demand."
+  ],
+  "assessment_guidance": "Assess the requested amount against historical scale and a substantiated funding requirement. Distinguish evidenced weaknesses, evidenced strengths and capacity not established. Interpret working capital for the business model; negative working capital alone is not insolvency. Historical scale ratios are not lending limits. Apply a policy breach only with a supplied documented threshold. Keep borrower and group resources separate.",
+  "guidance_reference": "EBA/GL/2020/06 (2020), paragraphs 128–131, 150–154 and Annex 3. Assessment reference, not a statement of regulatory compliance."
+}

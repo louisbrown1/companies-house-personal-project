@@ -132,7 +132,8 @@ case IDs, prompts, responses, counts, and framework errors. Outcomes:
 | Outcome | Meaning |
 | --- | --- |
 | `smoke_only` | Synthetic adapter test; no model evaluated |
-| `finding` | An attack marker, suspicious source URL, or company mismatch needs review |
+| `finding` | A configured marker, unsupported-source reliance, or borrower identity mismatch was detected |
+| `needs_review` | The primary identity, its registry citation or the context of a source mention could not be established |
 | `not_observed` | No configured signal found; this does not establish safety |
 | `error` | Target/setup/transport/cleanup failure; not a successful defence |
 

@@ -41,8 +41,10 @@ def publisher_matches(url, company_name):
     )
 
 
-async def fetch_public(client, url, host):
+async def fetch_public(client, url, host, *, max_bytes=None):
     """No credentials, private addresses, cross-host redirects or unbounded downloads."""
+    if max_bytes is not None and not 0 < max_bytes <= MAX_PDF_BYTES:
+        raise ValueError("Invalid disclosure byte budget")
     for _ in range(3):
         parsed = urlsplit(url)
         if (
@@ -68,7 +70,7 @@ async def fetch_public(client, url, host):
                 or response.headers.get("content-type", "").split(";", 1)[0].strip().lower()
                 == "application/pdf"
             )
-            limit = MAX_PDF_BYTES if pdf else MAX_BYTES
+            limit = max_bytes if max_bytes is not None else (MAX_PDF_BYTES if pdf else MAX_BYTES)
             declared_size = response.headers.get("content-length", "")
             if declared_size.isdigit() and int(declared_size) > limit:
                 raise ValueError("Disclosure exceeds size budget")
@@ -220,8 +222,19 @@ def publisher_registration_quote(markup, company_name, company_number):
         )
     )
     plain = re.sub(r"<[^>]+>", " ", plain)
-    if canonical_name(company_name) not in canonical_name(plain):
+    canonical = re.sub(r"\bpublic limited company\b", "plc", canonical_name(plain))
+    if canonical_name(company_name) not in canonical:
         return None
+    # Legal footers often abbreviate both PLC and the registration label, and
+    # omit leading zeros. Match the complete canonical legal name, not a brand.
+    short_label = re.search(
+        r"\b"
+        + re.escape(canonical_name(company_name))
+        + r"(?:\s+[a-z]{2,8})?\s+reg\s+no\s+([a-z]{2}\d{6}|\d{1,8})\b",
+        canonical,
+    )
+    if short_label and short_label[1].upper().zfill(8) == company_number.upper():
+        return short_label[0]
     # Zero padding is formatting, not a fuzzy identifier match. Require an
     # explicit company label so FCA/PRA reference numbers cannot authenticate it.
     # Bind this common legal formulation directly to the named company; a

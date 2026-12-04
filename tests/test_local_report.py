@@ -2,25 +2,11 @@ import json
 from types import SimpleNamespace
 
 import pytest
+from fixture_credit import REGISTRY_ARGS as ARGS
+from fixture_credit import registry_pack as pack
 
 from agent_ui import local_report as local
 from agent_ui.validation import ReportValidationError
-
-
-def pack():
-    return {
-        "company_number": "01357507",
-        "profile": {
-            "company_number": "01357507",
-            "company_name": "Example Ltd",
-            "sic_codes": ["47190"],
-            "registered_office_address": {"locality": "Liverpool"},
-        },
-        "charges": {"total_count": 0},
-    }
-
-
-ARGS = {"sic_codes": ["47190"], "location": "Liverpool", "company_status": ["active"], "size": 1}
 
 
 def test_registry_count_uses_total_not_page_length_and_canonical_source():
@@ -111,13 +97,48 @@ async def test_highlight_request_uses_litert_compatible_schema(monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_workflow_runs_gap_followup_before_building_financial_evidence(monkeypatch):
+    from agent_ui import evidence_gap_planner
+
+    monkeypatch.delenv("TAVILY_API_KEY", raising=False)
+    seen = []
+
+    async def registry(*args):
+        raise RuntimeError("Unavailable optional source")
+
+    async def select(*args):
+        return ["ev_001"]
+
+    async def planner(pack, accounts, peers, registry, sector, **kwargs):
+        accounts["planner_checked"] = True
+        seen.append("planner")
+        return accounts, peers, evidence_gap_planner.PlannerAudit(stop_reason="actions_exhausted")
+
+    original = local.add_financial_evidence
+
+    def add(bundle, groups, accounts):
+        assert accounts["planner_checked"]
+        seen.append("evidence")
+        return original(bundle, groups, accounts)
+
+    monkeypatch.setattr(local, "select_highlights", select)
+    monkeypatch.setattr(evidence_gap_planner, "run_gap_planner", planner)
+    monkeypatch.setattr(local, "add_financial_evidence", add)
+    report = await local.generate_local_report(pack(), "test", registry)
+    assert seen == ["planner", "evidence"]
+    assert "## Evidence follow-up" in report
+
+
+@pytest.mark.asyncio
 async def test_financial_observations_render_even_when_not_selected(monkeypatch):
     monkeypatch.delenv("TAVILY_API_KEY", raising=False)
 
     async def registry(*args):
         return {"hits": 1}
 
-    async def accounts(*args):
+    async def accounts(*args, period_limit=2, deadline=None):
+        assert period_limit == 3
+        assert deadline is not None
         filings = []
         for period, revenue, profit in [("2026-03-28", "200", "10"), ("2025-03-29", "100", "20")]:
             figures = {

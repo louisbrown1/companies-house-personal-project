@@ -1,0 +1,187 @@
+[
+  {
+    "split": "validation",
+    "source_family": "hypothetical-validation-document-0",
+    "entities": [
+      "hypothetical-validation-document-0"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "validation_01",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "The latest year borrower current assets are absent from the parsed table. Newly recovered statement columns and dates make a scoped figure pass possible; no candidate discovery is needed.",
+      "eligible_actions": [
+        "alternative_peers",
+        "retry_figures",
+        "retry_notes"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "retry_figures"
+      ],
+      "rationale": "Predeclared authored policy expectation: retry_figures; source and scope validation still required."
+    }
+  },
+  {
+    "split": "validation",
+    "source_family": "hypothetical-validation-document-1",
+    "entities": [
+      "hypothetical-validation-document-1"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "validation_02",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "A maturity schedule has newly readable text after scan correction. The unresolved lease commitment disclosure should be extracted from this note, not the balance sheet.",
+      "eligible_actions": [
+        "retry_figures",
+        "retry_notes"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "retry_notes"
+      ],
+      "rationale": "Predeclared authored policy expectation: retry_notes; source and scope validation still required."
+    }
+  },
+  {
+    "split": "validation",
+    "source_family": "hypothetical-validation-document-2",
+    "entities": [
+      "hypothetical-validation-document-2"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "validation_03",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "One verified peer timed out during issuer retrieval and remains otherwise admissible. Prioritise its incomplete collection over a fresh sector-wide search.",
+      "eligible_actions": [
+        "alternative_peers",
+        "retry_peer"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "retry_peer"
+      ],
+      "rationale": "Predeclared authored policy expectation: retry_peer; source and scope validation still required."
+    }
+  },
+  {
+    "split": "validation",
+    "source_family": "hypothetical-validation-document-3",
+    "entities": [
+      "hypothetical-validation-document-3"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "validation_04",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "A bank-specific supervisory disclosure link is new and refers to the required year. The remaining uncertainty is its liquidity coverage ratio.",
+      "eligible_actions": [
+        "retry_notes",
+        "supplemental_ratios"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "supplemental_ratios"
+      ],
+      "rationale": "Predeclared authored policy expectation: supplemental_ratios; source and scope validation still required."
+    }
+  },
+  {
+    "split": "validation",
+    "source_family": "hypothetical-validation-document-4",
+    "entities": [
+      "hypothetical-validation-document-4"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "validation_05",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "Financial figures are already sufficient. An unread business-review section describes retail products and could establish the missing overlap criterion.",
+      "eligible_actions": [
+        "retry_notes",
+        "inspect_filing",
+        "alternative_peers"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "inspect_filing"
+      ],
+      "rationale": "Predeclared authored policy expectation: inspect_filing; source and scope validation still required."
+    }
+  },
+  {
+    "split": "validation",
+    "source_family": "hypothetical-validation-document-5",
+    "entities": [
+      "hypothetical-validation-document-5"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "validation_06",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "The remaining candidate has a confirmed identity mismatch. Its old page cannot be reused. New independently identified candidates are available.",
+      "eligible_actions": [
+        "retry_peer",
+        "alternative_peers"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "alternative_peers"
+      ],
+      "rationale": "Predeclared authored policy expectation: alternative_peers; source and scope validation still required."
+    }
+  },
+  {
+    "split": "validation",
+    "source_family": "hypothetical-validation-document-6",
+    "entities": [
+      "hypothetical-validation-document-6"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "validation_07",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "The sole available PDF contains parent liquidity only and explicitly omits the borrowing bank. The requested ratio is borrower-only.",
+      "eligible_actions": [
+        "supplemental_ratios",
+        "retry_notes"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "stop"
+      ],
+      "rationale": "Predeclared authored policy expectation: stop; source and scope validation still required."
+    }
+  },
+  {
+    "split": "validation",
+    "source_family": "hypothetical-validation-document-7",
+    "entities": [
+      "hypothetical-validation-document-7"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "validation_08",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "The only proposed figure reread repeats a completed no-gain method on an unchanged filing. The budget is ample but no new evidence or strategy exists.",
+      "eligible_actions": [
+        "retry_figures"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "stop"
+      ],
+      "rationale": "Predeclared authored policy expectation: stop; source and scope validation still required."
+    }
+  }
+]

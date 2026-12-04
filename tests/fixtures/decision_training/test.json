@@ -1,0 +1,325 @@
+[
+  {
+    "split": "test",
+    "source_family": "hypothetical-test-heldout-0",
+    "entities": [
+      "hypothetical-test-heldout-0"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "test_01",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "The scan initially joined the asset and equity panels of a manufacturer. Corrected page geometry is now available for the first time. A company current-asset amount is needed to finish a liquidity ratio; the peer business match is already documented.",
+      "eligible_actions": [
+        "inspect_filing",
+        "retry_figures",
+        "alternative_peers"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "retry_figures"
+      ],
+      "rationale": "Predeclared authored policy expectation: retry_figures; source and scope validation still required."
+    }
+  },
+  {
+    "split": "test",
+    "source_family": "hypothetical-test-heldout-1",
+    "entities": [
+      "hypothetical-test-heldout-1"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "test_02",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "A stand-alone bank deposit total was missed because its date header used a different format. The corrected date parser is untried on this source. The gap is a statement amount, not narrative capital risk.",
+      "eligible_actions": [
+        "supplemental_ratios",
+        "retry_notes",
+        "retry_figures"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "retry_figures"
+      ],
+      "rationale": "Predeclared authored policy expectation: retry_figures; source and scope validation still required."
+    }
+  },
+  {
+    "split": "test",
+    "source_family": "hypothetical-test-heldout-2",
+    "entities": [
+      "hypothetical-test-heldout-2"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "test_03",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "A logistics borrower has an unexplained cash-flow decline. A newly located receivables-securitisation footnote describes cash timing. Financial totals are already reconciled.",
+      "eligible_actions": [
+        "retry_figures",
+        "inspect_filing",
+        "retry_notes"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "retry_notes"
+      ],
+      "rationale": "Predeclared authored policy expectation: retry_notes; source and scope validation still required."
+    }
+  },
+  {
+    "split": "test",
+    "source_family": "hypothetical-test-heldout-3",
+    "entities": [
+      "hypothetical-test-heldout-3"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "test_04",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "The business has accepted parent-group figures, but its borrower guarantee commitments remain unresolved. A previously unread borrower contingent-liability note is indexed.",
+      "eligible_actions": [
+        "inspect_filing",
+        "retry_notes"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "retry_notes"
+      ],
+      "rationale": "Predeclared authored policy expectation: retry_notes; source and scope validation still required."
+    }
+  },
+  {
+    "split": "test",
+    "source_family": "hypothetical-test-heldout-4",
+    "entities": [
+      "hypothetical-test-heldout-4"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "test_05",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "A supermarket comparator has verified overlap and compatible accounts. A temporary download reset prevented reading its balance sheet; the attempt was never completed. A focused retry could retain this candidate.",
+      "eligible_actions": [
+        "alternative_peers",
+        "retry_peer"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "retry_peer"
+      ],
+      "rationale": "Predeclared authored policy expectation: retry_peer; source and scope validation still required."
+    }
+  },
+  {
+    "split": "test",
+    "source_family": "hypothetical-test-heldout-5",
+    "entities": [
+      "hypothetical-test-heldout-5"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "test_06",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "A potential bank benchmark passed identity and size checks. Its geography source could not be loaded because the browser timed out. A fresh attempt at that candidate is available alongside broad discovery.",
+      "eligible_actions": [
+        "inspect_filing",
+        "retry_peer",
+        "alternative_peers"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "retry_peer"
+      ],
+      "rationale": "Predeclared authored policy expectation: retry_peer; source and scope validation still required."
+    }
+  },
+  {
+    "split": "test",
+    "source_family": "hypothetical-test-heldout-6",
+    "entities": [
+      "hypothetical-test-heldout-6"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "test_07",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "The issuer has posted a separate risk-disclosure document for the borrowing bank. This exact-period URL is new, and NSFR is still absent from the annual accounts after note review.",
+      "eligible_actions": [
+        "retry_figures",
+        "supplemental_ratios",
+        "retry_notes"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "supplemental_ratios"
+      ],
+      "rationale": "Predeclared authored policy expectation: supplemental_ratios; source and scope validation still required."
+    }
+  },
+  {
+    "split": "test",
+    "source_family": "hypothetical-test-heldout-7",
+    "entities": [
+      "hypothetical-test-heldout-7"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "test_08",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "A company store-format chapter has not been read. It lists merchandise and customer markets that could settle peer suitability. Financial comparisons are awaiting only this commercial check.",
+      "eligible_actions": [
+        "retry_notes",
+        "alternative_peers",
+        "inspect_filing"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "inspect_filing"
+      ],
+      "rationale": "Predeclared authored policy expectation: inspect_filing; source and scope validation still required."
+    }
+  },
+  {
+    "split": "test",
+    "source_family": "hypothetical-test-heldout-8",
+    "entities": [
+      "hypothetical-test-heldout-8"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "test_09",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "The last two peers have completed rejections: one is outside the size range and one uses an incompatible accounting period. There are untried directory companies. None of the rejected candidates suffered a transient failure.",
+      "eligible_actions": [
+        "retry_peer",
+        "inspect_filing",
+        "alternative_peers"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "alternative_peers"
+      ],
+      "rationale": "Predeclared authored policy expectation: alternative_peers; source and scope validation still required."
+    }
+  },
+  {
+    "split": "test",
+    "source_family": "hypothetical-test-heldout-9",
+    "entities": [
+      "hypothetical-test-heldout-9"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "test_10",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "A newly reachable regulatory page names only the ultimate parent. It expressly says no subsidiary disclosures are supplied. The remaining question concerns the separately incorporated borrower and there is no matching source.",
+      "eligible_actions": [
+        "supplemental_ratios"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "stop"
+      ],
+      "rationale": "Predeclared authored policy expectation: stop; source and scope validation still required."
+    }
+  },
+  {
+    "split": "test",
+    "source_family": "hypothetical-test-heldout-10",
+    "entities": [
+      "hypothetical-test-heldout-10"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "test_11",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "A fresh executive-pay note is available, but the requested missing metric is all-employee pension cost. The note excludes the workforce and there are no other relevant documents.",
+      "eligible_actions": [
+        "retry_notes"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "stop"
+      ],
+      "rationale": "Predeclared authored policy expectation: stop; source and scope validation still required."
+    }
+  },
+  {
+    "split": "test",
+    "source_family": "hypothetical-test-heldout-11",
+    "entities": [
+      "hypothetical-test-heldout-11"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "test_12",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "An analyst changed the wording of the task. The underlying PDF hash, scope, dates, pages and completed extraction strategy are unchanged from a verified no-gain run. No new route exists.",
+      "eligible_actions": [
+        "retry_figures",
+        "retry_notes"
+      ],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "stop"
+      ],
+      "rationale": "Predeclared authored policy expectation: stop; source and scope validation still required."
+    }
+  },
+  {
+    "split": "test",
+    "source_family": "hypothetical-test-heldout-12",
+    "entities": [
+      "hypothetical-test-heldout-12"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "test_13",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "The new source could help, but only eight seconds remain before the report deadline. Preserve the validated report.",
+      "eligible_actions": [
+        "supplemental_ratios"
+      ],
+      "seconds_remaining": 8,
+      "expected_actions": [
+        "stop"
+      ],
+      "rationale": "Predeclared authored policy expectation: stop; source and scope validation still required."
+    }
+  },
+  {
+    "split": "test",
+    "source_family": "hypothetical-test-heldout-13",
+    "entities": [
+      "hypothetical-test-heldout-13"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "test_14",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "Every configured evidence gap has been resolved and no further research route is eligible.",
+      "eligible_actions": [],
+      "seconds_remaining": 180,
+      "expected_actions": [
+        "stop"
+      ],
+      "rationale": "Predeclared authored policy expectation: stop; source and scope validation still required."
+    }
+  }
+]

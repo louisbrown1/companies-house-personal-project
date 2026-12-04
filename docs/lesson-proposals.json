@@ -1,0 +1,26 @@
+[
+  {
+    "lesson_id": "bank-risk-and-transaction-context",
+    "version": 1,
+    "function": "note_selection",
+    "sectors": ["bank"],
+    "field_ids": ["cet1", "lcr", "related_parties"],
+    "guidance": "For capital and liquidity fields, distinguish the quantitative risk-performance section from the risk-management framework. When both are indexed, a second complementary section can recover governance or stress-testing disclosures even if no ratio validates. For related parties, prefer the detailed transaction note over general definitions. Preserve the explicitly named reporting perimeter; selecting a group section never establishes a standalone bank ratio.",
+    "rationale": "Test whether more explicit complementary-section guidance improves disclosure coverage without changing source validators or retrieval budgets.",
+    "evidence": [{"reference": "docs/learnings.md#accounts-notes-and-management-commentary", "observation": "Barclays source review recovered group CET1 and separate liquidity and related-party passages. This supports testing a retrieval strategy, not automatic promotion."}],
+    "regression_tests": ["tests/test_banking_notes.py::test_issuer_group_name_does_not_create_a_false_bank_scope"],
+    "status": "proposed"
+  },
+  {
+    "lesson_id": "retail-explanations-and-cash-composition",
+    "version": 1,
+    "function": "note_selection",
+    "sectors": ["retail", "trading"],
+    "field_ids": ["profit_explanation", "cash_flow"],
+    "guidance": "For a profit explanation, seek the indexed strategic or financial review with management's explanation of margin movements, rather than only accounting policies. For cash composition, prefer the cash-and-cash-equivalents note alongside a cash-flow statement when both are available. A deposit maturity can explain movement in reported cash without being operating cash generation. Scope must be established by the passage or its same-page metric definition.",
+    "rationale": "Evaluate retrieval of explanatory evidence with company scope retained; do not teach company-specific amounts or page numbers.",
+    "evidence": [{"reference": "tests/test_disclosure_scope.py::test_bm_source_pages_bind_both_passages", "observation": "The source fixture binds management's margin explanation and a maturing deposit to the company using distinct source evidence."}],
+    "regression_tests": ["tests/test_disclosure_scope.py::test_bm_source_pages_bind_both_passages"],
+    "status": "proposed"
+  }
+]

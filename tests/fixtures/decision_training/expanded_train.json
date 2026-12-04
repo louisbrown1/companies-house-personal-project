@@ -1,0 +1,1568 @@
+[
+  {
+    "split": "train",
+    "source_family": "hypothetical-train-source-0",
+    "entities": [
+      "hypothetical-train-source-0"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "train_11",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "A newly recovered group balance sheet identifies the current-asset subtotal. The earlier parser merged columns; a newly available panel-separation method can validate the missing input. Products are already established.",
+      "eligible_actions": [
+        "retry_figures",
+        "inspect_filing"
+      ],
+      "seconds_remaining": 180.0,
+      "expected_actions": [
+        "retry_figures"
+      ],
+      "rationale": "Predeclared authored policy expectation: retry_figures; source and scope validation still required."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "hypothetical-train-source-1",
+    "entities": [
+      "hypothetical-train-source-1"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "train_12",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "Company cash is unreadable in the first scan. A sharper image of the same statement is now available and has not been interpreted. Detailed remuneration notes cannot establish that cash balance.",
+      "eligible_actions": [
+        "retry_notes",
+        "retry_figures"
+      ],
+      "seconds_remaining": 180.0,
+      "expected_actions": [
+        "retry_figures"
+      ],
+      "rationale": "Predeclared authored policy expectation: retry_figures; source and scope validation still required."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "hypothetical-train-source-2",
+    "entities": [
+      "hypothetical-train-source-2"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "train_13",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "A missing current liability is preventing a peer current-ratio calculation. The newly discovered dated statement contains a printed total and independently reconcilable non-current balance.",
+      "eligible_actions": [
+        "alternative_peers",
+        "retry_figures"
+      ],
+      "seconds_remaining": 180.0,
+      "expected_actions": [
+        "retry_figures"
+      ],
+      "rationale": "Predeclared authored policy expectation: retry_figures; source and scope validation still required."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "hypothetical-train-source-3",
+    "entities": [
+      "hypothetical-train-source-3"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "train_14",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "Borrower profit fell but the income statement alone does not explain why. Newly indexed restructuring and litigation notes have not been read. No new numerical statement input is missing.",
+      "eligible_actions": [
+        "retry_figures",
+        "retry_notes"
+      ],
+      "seconds_remaining": 180.0,
+      "expected_actions": [
+        "retry_notes"
+      ],
+      "rationale": "Predeclared authored policy expectation: retry_notes; source and scope validation still required."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "hypothetical-train-source-4",
+    "entities": [
+      "hypothetical-train-source-4"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "train_15",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "Operating cash flow is validated but restricted-cash terms remain unclear. A treasury note was identified in the contents and is unread. The gap is contractual disclosure, not a missing statement total.",
+      "eligible_actions": [
+        "retry_notes",
+        "retry_figures"
+      ],
+      "seconds_remaining": 180.0,
+      "expected_actions": [
+        "retry_notes"
+      ],
+      "rationale": "Predeclared authored policy expectation: retry_notes; source and scope validation still required."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "hypothetical-train-source-5",
+    "entities": [
+      "hypothetical-train-source-5"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "train_16",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "Guarantee evidence is absent. An untried OCR refinement can read a newly located guarantees note. Competitor product passages cannot establish guarantees.",
+      "eligible_actions": [
+        "inspect_filing",
+        "retry_notes"
+      ],
+      "seconds_remaining": 180.0,
+      "expected_actions": [
+        "retry_notes"
+      ],
+      "rationale": "Predeclared authored policy expectation: retry_notes; source and scope validation still required."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "hypothetical-train-source-6",
+    "entities": [
+      "hypothetical-train-source-6"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "train_17",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "The preferred comparable meets the documented product and geographic criteria, but its PDF download failed transiently. There is enough time for one attempt. Avoid starting the entire candidate search again.",
+      "eligible_actions": [
+        "alternative_peers",
+        "retry_peer"
+      ],
+      "seconds_remaining": 180.0,
+      "expected_actions": [
+        "retry_peer"
+      ],
+      "rationale": "Predeclared authored policy expectation: retry_peer; source and scope validation still required."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "hypothetical-train-source-7",
+    "entities": [
+      "hypothetical-train-source-7"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "train_18",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "A promising peer has verified legal identity and a suitable period. The last extraction was cancelled before completion, not rejected on source quality. Focused retry is available.",
+      "eligible_actions": [
+        "retry_peer",
+        "inspect_filing"
+      ],
+      "seconds_remaining": 180.0,
+      "expected_actions": [
+        "retry_peer"
+      ],
+      "rationale": "Predeclared authored policy expectation: retry_peer; source and scope validation still required."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "hypothetical-train-source-8",
+    "entities": [
+      "hypothetical-train-source-8"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "train_19",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "Only one viable peer remains. Its missing customer-overlap page previously returned a transient service error. A focused retrieval retry can complete the evidence.",
+      "eligible_actions": [
+        "alternative_peers",
+        "retry_peer"
+      ],
+      "seconds_remaining": 180.0,
+      "expected_actions": [
+        "retry_peer"
+      ],
+      "rationale": "Predeclared authored policy expectation: retry_peer; source and scope validation still required."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "hypothetical-train-source-9",
+    "entities": [
+      "hypothetical-train-source-9"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "train_20",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "The insurer report lacks a solvency disclosure, but this available supplemental_ratios action is specifically a bank Pillar 3 reader. It cannot process the insurer document and no compatible route is offered.",
+      "eligible_actions": [
+        "supplemental_ratios"
+      ],
+      "seconds_remaining": 180.0,
+      "expected_actions": [
+        "stop"
+      ],
+      "rationale": "Predeclared authored policy expectation: stop; source and scope validation still required."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "hypothetical-train-source-10",
+    "entities": [
+      "hypothetical-train-source-10"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "train_21",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "The bank annual accounts point to a fresh regulator-capital annex on the verified issuer website. Borrower LCR is still missing and the annual notes were exhausted.",
+      "eligible_actions": [
+        "retry_notes",
+        "supplemental_ratios"
+      ],
+      "seconds_remaining": 180.0,
+      "expected_actions": [
+        "supplemental_ratios"
+      ],
+      "rationale": "Predeclared authored policy expectation: supplemental_ratios; source and scope validation still required."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "hypothetical-train-source-11",
+    "entities": [
+      "hypothetical-train-source-11"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "train_22",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "A new subsidiary Pillar 3 report has been located for the exact bank and year. The group annual report did not give subsidiary NSFR. Follow the new regulatory disclosure.",
+      "eligible_actions": [
+        "retry_figures",
+        "supplemental_ratios"
+      ],
+      "seconds_remaining": 180.0,
+      "expected_actions": [
+        "supplemental_ratios"
+      ],
+      "rationale": "Predeclared authored policy expectation: supplemental_ratios; source and scope validation still required."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "hypothetical-train-source-12",
+    "entities": [
+      "hypothetical-train-source-12"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "train_23",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "Capital ratios are missing. A verified issuer link to the bank standalone risk report has not been visited. A commercial-strategy chapter cannot supply those regulatory measures.",
+      "eligible_actions": [
+        "inspect_filing",
+        "supplemental_ratios"
+      ],
+      "seconds_remaining": 180.0,
+      "expected_actions": [
+        "supplemental_ratios"
+      ],
+      "rationale": "Predeclared authored policy expectation: supplemental_ratios; source and scope validation still required."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "hypothetical-train-source-13",
+    "entities": [
+      "hypothetical-train-source-13"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "train_24",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "The existing peer is financially comparable but its merchandise list is too generic. The index locates a previously unread product-category section. No more financial extraction is needed.",
+      "eligible_actions": [
+        "retry_notes",
+        "inspect_filing"
+      ],
+      "seconds_remaining": 180.0,
+      "expected_actions": [
+        "inspect_filing"
+      ],
+      "rationale": "Predeclared authored policy expectation: inspect_filing; source and scope validation still required."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "hypothetical-train-source-14",
+    "entities": [
+      "hypothetical-train-source-14"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "train_25",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "Candidate names may be stated in the company market-review chapter, which is indexed but unread. The immediate goal is named commercial peers, not funding disclosures.",
+      "eligible_actions": [
+        "inspect_filing",
+        "retry_notes"
+      ],
+      "seconds_remaining": 180.0,
+      "expected_actions": [
+        "inspect_filing"
+      ],
+      "rationale": "Predeclared authored policy expectation: inspect_filing; source and scope validation still required."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "hypothetical-train-source-15",
+    "entities": [
+      "hypothetical-train-source-15"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "train_26",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "A newly located geographic-segment passage could establish UK customer activity shared with a candidate. The earlier accounts excerpts lacked commercial detail.",
+      "eligible_actions": [
+        "alternative_peers",
+        "inspect_filing"
+      ],
+      "seconds_remaining": 180.0,
+      "expected_actions": [
+        "inspect_filing"
+      ],
+      "rationale": "Predeclared authored policy expectation: inspect_filing; source and scope validation still required."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "hypothetical-train-source-16",
+    "entities": [
+      "hypothetical-train-source-16"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "train_27",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "All researched peers are dormant and fail admission rules. Reading their product statements will not make them eligible. Several fresh registry leads can be screened.",
+      "eligible_actions": [
+        "inspect_filing",
+        "alternative_peers"
+      ],
+      "seconds_remaining": 180.0,
+      "expected_actions": [
+        "alternative_peers"
+      ],
+      "rationale": "Predeclared authored policy expectation: alternative_peers; source and scope validation still required."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "hypothetical-train-source-17",
+    "entities": [
+      "hypothetical-train-source-17"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "train_28",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "The only partially evidenced candidate has assets beyond the permitted size range. It is a completed rejection, not a retrieval error. Look for untried smaller companies.",
+      "eligible_actions": [
+        "retry_peer",
+        "alternative_peers"
+      ],
+      "seconds_remaining": 180.0,
+      "expected_actions": [
+        "alternative_peers"
+      ],
+      "rationale": "Predeclared authored policy expectation: alternative_peers; source and scope validation still required."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "hypothetical-train-source-18",
+    "entities": [
+      "hypothetical-train-source-18"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "train_29",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "Every current lead has a reporting date outside the allowed window. New directory candidates exist. Repeating retrieval for the excluded leads cannot repair their dates.",
+      "eligible_actions": [
+        "alternative_peers",
+        "retry_peer"
+      ],
+      "seconds_remaining": 180.0,
+      "expected_actions": [
+        "alternative_peers"
+      ],
+      "rationale": "Predeclared authored policy expectation: alternative_peers; source and scope validation still required."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "hypothetical-train-source-19",
+    "entities": [
+      "hypothetical-train-source-19"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "train_30",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "A report offers group capital adequacy only. The requirement is company capital adequacy and the report explicitly excludes company values. No other evidence route exists.",
+      "eligible_actions": [
+        "supplemental_ratios"
+      ],
+      "seconds_remaining": 180.0,
+      "expected_actions": [
+        "stop"
+      ],
+      "rationale": "Predeclared authored policy expectation: stop; source and scope validation still required."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "hypothetical-train-source-20",
+    "entities": [
+      "hypothetical-train-source-20"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "train_31",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "A successful completed table retry found no company turnover disclosure. The input hash, targeted pages and extraction method are identical. A new rationale has been written but nothing else changed.",
+      "eligible_actions": [
+        "retry_figures"
+      ],
+      "seconds_remaining": 180.0,
+      "expected_actions": [
+        "stop"
+      ],
+      "rationale": "Predeclared authored policy expectation: stop; source and scope validation still required."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "hypothetical-train-source-21",
+    "entities": [
+      "hypothetical-train-source-21"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "train_32",
+      "provenance": "regression_scenario",
+      "source_ref": "tests/test_evidence_gap_planner.py",
+      "state": "The only new note is about pension costs. The unresolved question is customer market overlap. There are no commercial sections or alternative candidates to inspect.",
+      "eligible_actions": [
+        "retry_notes"
+      ],
+      "seconds_remaining": 180.0,
+      "expected_actions": [
+        "stop"
+      ],
+      "rationale": "Predeclared authored policy expectation: stop; source and scope validation still required."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "vega-expansion-scenario-001",
+    "entities": [
+      "hypothetical-expansion-entity-001"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "vega_expansion_001",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:vega-expansion-v1:food-production",
+      "state": "Net assets are accepted, but current assets are missing for a food producer. A fresh XML attachment from the verified filing exposes tagged company current-assets data with a matching date and currency. The PDF-only attempt never saw these tags. There is no unresolved commercial screening or note-explanation task.",
+      "eligible_actions": [
+        "alternative_peers",
+        "retry_notes",
+        "retry_peer",
+        "supplemental_ratios",
+        "retry_figures",
+        "inspect_filing"
+      ],
+      "seconds_remaining": 180.0,
+      "expected_actions": [
+        "retry_figures"
+      ],
+      "rationale": "New admissible extraction input targets a missing amount; validate the source before accepting it."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "vega-expansion-scenario-002",
+    "entities": [
+      "hypothetical-expansion-entity-002"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "vega_expansion_002",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:vega-expansion-v1:construction",
+      "state": "The builder\u2019s primary statement was split between two facing pages. A newly assembled table joins its borrowings line to the year and currency headers, giving a source-validatable current-debt amount. Earlier extraction lacked the left page. The missing deliverable is that amount, not another contractor lead.",
+      "eligible_actions": [
+        "supplemental_ratios",
+        "retry_figures",
+        "inspect_filing"
+      ],
+      "seconds_remaining": 100.0,
+      "expected_actions": [
+        "retry_figures"
+      ],
+      "rationale": "New admissible extraction input targets a missing amount; validate the source before accepting it."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "vega-expansion-scenario-003",
+    "entities": [
+      "hypothetical-expansion-entity-003"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "vega_expansion_003",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:vega-expansion-v1:education",
+      "state": "A training provider\u2019s accepted income statement lacks cost of sales. A corrected digit segmentation now reveals the amount on the same audited company statement, with both comparative columns intact. The required margin calculation is blocked on this single figure; the accounting explanation is already supported.",
+      "eligible_actions": [
+        "retry_figures",
+        "supplemental_ratios",
+        "alternative_peers",
+        "retry_notes"
+      ],
+      "seconds_remaining": 180.0,
+      "expected_actions": [
+        "retry_figures"
+      ],
+      "rationale": "New admissible extraction input targets a missing amount; validate the source before accepting it."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "vega-expansion-scenario-004",
+    "entities": [
+      "hypothetical-expansion-entity-004"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "vega_expansion_004",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:vega-expansion-v1:agriculture",
+      "state": "A farming company\u2019s company balance sheet labels figures in euros, while the prior mapper assumed sterling and rejected them. A new unit-aware extraction method can preserve the original currency and the dated equity amount. No conversion or parent-company substitution is needed.",
+      "eligible_actions": [
+        "supplemental_ratios",
+        "retry_peer",
+        "retry_figures"
+      ],
+      "seconds_remaining": 100.0,
+      "expected_actions": [
+        "retry_figures"
+      ],
+      "rationale": "New admissible extraction input targets a missing amount; validate the source before accepting it."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "vega-expansion-scenario-005",
+    "entities": [
+      "hypothetical-expansion-entity-005"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "vega_expansion_005",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:vega-expansion-v1:professional-services",
+      "state": "The professional-services borrower has no accepted cash-flow subtotal because an extraction window ended before the subtotal line. A new page-level checkpoint contains the complete company cash-flow table. Scope and date match; disclosures are complete and all peer admission decisions are settled.",
+      "eligible_actions": [
+        "retry_notes",
+        "retry_figures",
+        "supplemental_ratios",
+        "retry_peer"
+      ],
+      "seconds_remaining": 100.0,
+      "expected_actions": [
+        "retry_figures"
+      ],
+      "rationale": "New admissible extraction input targets a missing amount; validate the source before accepting it."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "vega-expansion-scenario-006",
+    "entities": [
+      "hypothetical-expansion-entity-006"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "vega_expansion_006",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:vega-expansion-v1:banking",
+      "state": "A bank\u2019s customer-loan balance is unresolved because the model read a narrative rounded amount. The retrieved primary statement now has a tagged exact company amount and its units from an additional accessible-format attachment. The borrower and reporting date have been verified on both documents.",
+      "eligible_actions": [
+        "retry_peer",
+        "retry_notes",
+        "inspect_filing",
+        "supplemental_ratios",
+        "alternative_peers",
+        "retry_figures"
+      ],
+      "seconds_remaining": 270.0,
+      "expected_actions": [
+        "retry_figures"
+      ],
+      "rationale": "New admissible extraction input targets a missing amount; validate the source before accepting it."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "vega-expansion-scenario-007",
+    "entities": [
+      "hypothetical-expansion-entity-007"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "vega_expansion_007",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:vega-expansion-v1:food-production",
+      "state": "The food producer\u2019s profit drop is numerically established. The remaining gap is why a discontinued brand created an exceptional cost; an unexamined disposal note in the verified accounts identifies that event. Financial ratios and peer admission evidence are already complete.",
+      "eligible_actions": [
+        "retry_figures",
+        "alternative_peers",
+        "retry_notes"
+      ],
+      "seconds_remaining": 100.0,
+      "expected_actions": [
+        "retry_notes"
+      ],
+      "rationale": "An unread accounting disclosure addresses the narrative gap after the main figures have been accepted."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "vega-expansion-scenario-008",
+    "entities": [
+      "hypothetical-expansion-entity-008"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "vega_expansion_008",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:vega-expansion-v1:construction",
+      "state": "A contractor has accepted revenue and receivables, but no explanation of how disputed claims affect recoverability. Its filing index points to an unread judgement note covering contract variations. The task is to obtain that disclosure rather than infer a loss from the headline balances.",
+      "eligible_actions": [
+        "retry_notes",
+        "inspect_filing",
+        "supplemental_ratios",
+        "retry_figures",
+        "retry_peer",
+        "alternative_peers"
+      ],
+      "seconds_remaining": 100.0,
+      "expected_actions": [
+        "retry_notes"
+      ],
+      "rationale": "An unread accounting disclosure addresses the narrative gap after the main figures have been accepted."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "vega-expansion-scenario-009",
+    "entities": [
+      "hypothetical-expansion-entity-009"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "vega_expansion_009",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:vega-expansion-v1:education",
+      "state": "A training provider has accepted cash balances, but their availability for general borrowing is uncertain. A note on student-fee escrow is located in the verified accounts and was excluded by the previous narrow note selection. The cash amount itself is not disputed.",
+      "eligible_actions": [
+        "alternative_peers",
+        "retry_figures",
+        "retry_notes"
+      ],
+      "seconds_remaining": 100.0,
+      "expected_actions": [
+        "retry_notes"
+      ],
+      "rationale": "An unread accounting disclosure addresses the narrative gap after the main figures have been accepted."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "vega-expansion-scenario-010",
+    "entities": [
+      "hypothetical-expansion-entity-010"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "vega_expansion_010",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:vega-expansion-v1:agriculture",
+      "state": "A farming company reports a large fair-value gain in accepted figures. The analyst lacks the underlying valuation assumptions, and an unread biological-assets note describes pricing and yield estimates. The company balance sheet and market-overlap evidence are already covered.",
+      "eligible_actions": [
+        "supplemental_ratios",
+        "retry_notes",
+        "inspect_filing",
+        "alternative_peers"
+      ],
+      "seconds_remaining": 270.0,
+      "expected_actions": [
+        "retry_notes"
+      ],
+      "rationale": "An unread accounting disclosure addresses the narrative gap after the main figures have been accepted."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "vega-expansion-scenario-011",
+    "entities": [
+      "hypothetical-expansion-entity-011"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "vega_expansion_011",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:vega-expansion-v1:professional-services",
+      "state": "A consultancy has accepted revenue and debtor figures. The missing explanation concerns concentration in one client and subsequent collection; a newly indexed credit-risk note addresses both. There is no numerical extraction failure to retry or missing peer financial statement.",
+      "eligible_actions": [
+        "inspect_filing",
+        "retry_notes",
+        "retry_figures",
+        "supplemental_ratios",
+        "alternative_peers",
+        "retry_peer"
+      ],
+      "seconds_remaining": 100.0,
+      "expected_actions": [
+        "retry_notes"
+      ],
+      "rationale": "An unread accounting disclosure addresses the narrative gap after the main figures have been accepted."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "vega-expansion-scenario-012",
+    "entities": [
+      "hypothetical-expansion-entity-012"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "vega_expansion_012",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:vega-expansion-v1:banking",
+      "state": "The bank\u2019s profit and tax expense are validated, but the reason for an unusually high effective tax rate is unsupported. Its unread tax-reconciliation note is available in the verified company accounts. Capital and liquidity disclosures are complete and would not answer this question.",
+      "eligible_actions": [
+        "inspect_filing",
+        "alternative_peers",
+        "supplemental_ratios",
+        "retry_figures",
+        "retry_notes",
+        "retry_peer"
+      ],
+      "seconds_remaining": 270.0,
+      "expected_actions": [
+        "retry_notes"
+      ],
+      "rationale": "An unread accounting disclosure addresses the narrative gap after the main figures have been accepted."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "vega-expansion-scenario-013",
+    "entities": [
+      "hypothetical-expansion-entity-013"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "vega_expansion_013",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:vega-expansion-v1:food-production",
+      "state": "An already admitted food-manufacturing peer has a verified official filing. Financial collection stopped because a short-lived TLS error prevented retrieval; a subsequent connectivity check succeeds. No source or business-overlap rejection occurred and the extraction itself never ran.",
+      "eligible_actions": [
+        "retry_peer",
+        "alternative_peers",
+        "supplemental_ratios",
+        "retry_notes"
+      ],
+      "seconds_remaining": 100.0,
+      "expected_actions": [
+        "retry_peer"
+      ],
+      "rationale": "The screened peer suffered an unfinished transient collection failure that is now recoverable."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "vega-expansion-scenario-014",
+    "entities": [
+      "hypothetical-expansion-entity-014"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "vega_expansion_014",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:vega-expansion-v1:construction",
+      "state": "A screened construction peer\u2019s company figures were not collected because a temporary queue outage cancelled its scheduled document job. The job service is restored, the validated filing remains cached, and no completed no-gain extraction is recorded for this peer.",
+      "eligible_actions": [
+        "retry_notes",
+        "supplemental_ratios",
+        "inspect_filing",
+        "alternative_peers",
+        "retry_peer",
+        "retry_figures"
+      ],
+      "seconds_remaining": 100.0,
+      "expected_actions": [
+        "retry_peer"
+      ],
+      "rationale": "The screened peer suffered an unfinished transient collection failure that is now recoverable."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "vega-expansion-scenario-015",
+    "entities": [
+      "hypothetical-expansion-entity-015"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "vega_expansion_015",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:vega-expansion-v1:education",
+      "state": "A comparable training-services peer passed entity and market checks. Its document request failed while the issuer migrated a download host. The issuer now supplies a verified redirect to the same dated accounts; the failed retrieval can be resumed without choosing a different peer.",
+      "eligible_actions": [
+        "supplemental_ratios",
+        "retry_peer",
+        "alternative_peers"
+      ],
+      "seconds_remaining": 180.0,
+      "expected_actions": [
+        "retry_peer"
+      ],
+      "rationale": "The screened peer suffered an unfinished transient collection failure that is now recoverable."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "vega-expansion-scenario-016",
+    "entities": [
+      "hypothetical-expansion-entity-016"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "vega_expansion_016",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:vega-expansion-v1:agriculture",
+      "state": "An admissible agricultural supplier peer has a correct-period filing, but a temporary antivirus lock prevented local parsing. The lock has cleared and the verified bytes open successfully. The target company is complete; this peer\u2019s unfinished collection is the only comparison bottleneck.",
+      "eligible_actions": [
+        "alternative_peers",
+        "retry_peer",
+        "inspect_filing",
+        "supplemental_ratios"
+      ],
+      "seconds_remaining": 100.0,
+      "expected_actions": [
+        "retry_peer"
+      ],
+      "rationale": "The screened peer suffered an unfinished transient collection failure that is now recoverable."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "vega-expansion-scenario-017",
+    "entities": [
+      "hypothetical-expansion-entity-017"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "vega_expansion_017",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:vega-expansion-v1:professional-services",
+      "state": "The chosen consultancy peer has full commercial support. Its account download finished but an interrupted worker never started financial extraction. The worker is available again and its saved checkpoint identifies the unprocessed verified filing. There was no substantive extraction failure.",
+      "eligible_actions": [
+        "inspect_filing",
+        "retry_peer",
+        "alternative_peers"
+      ],
+      "seconds_remaining": 270.0,
+      "expected_actions": [
+        "retry_peer"
+      ],
+      "rationale": "The screened peer suffered an unfinished transient collection failure that is now recoverable."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "vega-expansion-scenario-018",
+    "entities": [
+      "hypothetical-expansion-entity-018"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "vega_expansion_018",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:vega-expansion-v1:banking",
+      "state": "A bank peer passed all admission checks. A one-off resource allocation failure cancelled its ratio job before reading the source; resources are now available and its identity-checked company accounts are cached. The same peer can be collected without repeating a rejected scope assumption.",
+      "eligible_actions": [
+        "retry_figures",
+        "retry_peer",
+        "retry_notes",
+        "inspect_filing"
+      ],
+      "seconds_remaining": 180.0,
+      "expected_actions": [
+        "retry_peer"
+      ],
+      "rationale": "The screened peer suffered an unfinished transient collection failure that is now recoverable."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "vega-expansion-scenario-019",
+    "entities": [
+      "hypothetical-expansion-entity-019"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "vega_expansion_019",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:vega-expansion-v1:food-production",
+      "state": "The proposed food peer\u2019s figures are accepted but it may sell ingredients rather than finished products. A newly located principal-activities passage in the available filing describes what it manufactures. The first excerpts contained only financial totals, and no commercial decision has yet been reached.",
+      "eligible_actions": [
+        "retry_notes",
+        "inspect_filing",
+        "supplemental_ratios",
+        "retry_figures",
+        "alternative_peers",
+        "retry_peer"
+      ],
+      "seconds_remaining": 180.0,
+      "expected_actions": [
+        "inspect_filing"
+      ],
+      "rationale": "Commercial evidence is available in an unread part of the existing filing."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "vega-expansion-scenario-020",
+    "entities": [
+      "hypothetical-expansion-entity-020"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "vega_expansion_020",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:vega-expansion-v1:construction",
+      "state": "A construction candidate has valid company ratios but customer overlap is unresolved. An unexamined strategic-review passage in the retrieved annual report distinguishes public infrastructure from residential housebuilding. The gap concerns end markets, not revenue recognition policy.",
+      "eligible_actions": [
+        "retry_peer",
+        "retry_figures",
+        "inspect_filing"
+      ],
+      "seconds_remaining": 180.0,
+      "expected_actions": [
+        "inspect_filing"
+      ],
+      "rationale": "Commercial evidence is available in an unread part of the existing filing."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "vega-expansion-scenario-021",
+    "entities": [
+      "hypothetical-expansion-entity-021"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "vega_expansion_021",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:vega-expansion-v1:education",
+      "state": "A training peer\u2019s market coverage is not established. The verified filing\u2019s unread business overview describes employer-funded courses and individual tuition customers. The accounts figures are complete, so the next useful evidence lies in this commercial overview.",
+      "eligible_actions": [
+        "retry_notes",
+        "inspect_filing",
+        "retry_peer",
+        "retry_figures"
+      ],
+      "seconds_remaining": 100.0,
+      "expected_actions": [
+        "inspect_filing"
+      ],
+      "rationale": "Commercial evidence is available in an unread part of the existing filing."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "vega-expansion-scenario-022",
+    "entities": [
+      "hypothetical-expansion-entity-022"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "vega_expansion_022",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:vega-expansion-v1:agriculture",
+      "state": "A possible agricultural peer has accepted figures but uncertain geography. An unexamined directors\u2019 operating review in the available accounts describes domestic sales and export destinations. Prior evidence showed only its incorporation country, which does not establish its markets.",
+      "eligible_actions": [
+        "alternative_peers",
+        "retry_notes",
+        "supplemental_ratios",
+        "inspect_filing"
+      ],
+      "seconds_remaining": 270.0,
+      "expected_actions": [
+        "inspect_filing"
+      ],
+      "rationale": "Commercial evidence is available in an unread part of the existing filing."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "vega-expansion-scenario-023",
+    "entities": [
+      "hypothetical-expansion-entity-023"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "vega_expansion_023",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:vega-expansion-v1:professional-services",
+      "state": "A consultancy candidate has matching financial scope but potentially different services. The retrieved accounts include an unread strategic section separating audit services from engineering consultancy. No detailed accounting note or regulatory ratio is needed to determine the remaining overlap.",
+      "eligible_actions": [
+        "retry_notes",
+        "inspect_filing",
+        "retry_figures",
+        "supplemental_ratios"
+      ],
+      "seconds_remaining": 270.0,
+      "expected_actions": [
+        "inspect_filing"
+      ],
+      "rationale": "Commercial evidence is available in an unread part of the existing filing."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "vega-expansion-scenario-024",
+    "entities": [
+      "hypothetical-expansion-entity-024"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "vega_expansion_024",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:vega-expansion-v1:banking",
+      "state": "A lender\u2019s potential peer has verified identity but its stated customer market is too broad. An unexamined business segment in its existing report explains whether lending serves consumers or small enterprises. The target\u2019s requested financial and regulatory evidence is already complete.",
+      "eligible_actions": [
+        "retry_peer",
+        "retry_figures",
+        "inspect_filing"
+      ],
+      "seconds_remaining": 100.0,
+      "expected_actions": [
+        "inspect_filing"
+      ],
+      "rationale": "Commercial evidence is available in an unread part of the existing filing."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "vega-expansion-scenario-025",
+    "entities": [
+      "hypothetical-expansion-entity-025"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "vega_expansion_025",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:vega-expansion-v1:banking",
+      "state": "A bank\u2019s accounts are complete but its capital-buffer disclosure is absent. A newly discovered official prudential appendix names the same bank and year and has not been processed. The only earlier regulatory document covered an obsolete reporting period.",
+      "eligible_actions": [
+        "inspect_filing",
+        "retry_figures",
+        "retry_peer",
+        "alternative_peers",
+        "supplemental_ratios",
+        "retry_notes"
+      ],
+      "seconds_remaining": 180.0,
+      "expected_actions": [
+        "supplemental_ratios"
+      ],
+      "rationale": "The missing regulatory evidence has an unprocessed verified supplemental issuer source."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "vega-expansion-scenario-026",
+    "entities": [
+      "hypothetical-expansion-entity-026"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "vega_expansion_026",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:vega-expansion-v1:insurance",
+      "state": "An insurer\u2019s missing solvency ratio cannot be derived from accounting equity. A verified official annual solvency return, newly available in the issuer archive, separately states eligible own funds and the capital requirement for the legal entity and year requested.",
+      "eligible_actions": [
+        "retry_peer",
+        "supplemental_ratios",
+        "retry_figures"
+      ],
+      "seconds_remaining": 100.0,
+      "expected_actions": [
+        "supplemental_ratios"
+      ],
+      "rationale": "The missing regulatory evidence has an unprocessed verified supplemental issuer source."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "vega-expansion-scenario-027",
+    "entities": [
+      "hypothetical-expansion-entity-027"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "vega_expansion_027",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:vega-expansion-v1:banking",
+      "state": "The borrower\u2019s annual report gives no bank-level net stable funding ratio. A newly surfaced official regulatory annex expressly excludes the parent group and identifies the borrower\u2019s reporting date. Financial statement extraction is complete; this additional source has not been tried.",
+      "eligible_actions": [
+        "supplemental_ratios",
+        "inspect_filing",
+        "retry_peer"
+      ],
+      "seconds_remaining": 270.0,
+      "expected_actions": [
+        "supplemental_ratios"
+      ],
+      "rationale": "The missing regulatory evidence has an unprocessed verified supplemental issuer source."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "vega-expansion-scenario-028",
+    "entities": [
+      "hypothetical-expansion-entity-028"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "vega_expansion_028",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:vega-expansion-v1:insurance",
+      "state": "The insurance borrower\u2019s accounting ratios are complete, but own-funds eligibility is unresolved. An issuer-hosted entity-specific solvency supplement has just been identity-checked and contains the required regulatory classification. The earlier extraction only covered the annual financial statements.",
+      "eligible_actions": [
+        "retry_notes",
+        "inspect_filing",
+        "supplemental_ratios",
+        "retry_peer",
+        "retry_figures",
+        "alternative_peers"
+      ],
+      "seconds_remaining": 180.0,
+      "expected_actions": [
+        "supplemental_ratios"
+      ],
+      "rationale": "The missing regulatory evidence has an unprocessed verified supplemental issuer source."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "vega-expansion-scenario-029",
+    "entities": [
+      "hypothetical-expansion-entity-029"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "vega_expansion_029",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:vega-expansion-v1:banking",
+      "state": "A lender needs its current LCR disclosure. A verified investor-relations archive has exposed a dated bank-specific regulatory spreadsheet with the liquidity table; previous discovery inspected only PDFs. This is a new admissible source, not another copy of the exhausted annual accounts.",
+      "eligible_actions": [
+        "retry_figures",
+        "retry_peer",
+        "supplemental_ratios",
+        "alternative_peers",
+        "retry_notes",
+        "inspect_filing"
+      ],
+      "seconds_remaining": 100.0,
+      "expected_actions": [
+        "supplemental_ratios"
+      ],
+      "rationale": "The missing regulatory evidence has an unprocessed verified supplemental issuer source."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "vega-expansion-scenario-030",
+    "entities": [
+      "hypothetical-expansion-entity-030"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "vega_expansion_030",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:vega-expansion-v1:insurance",
+      "state": "The borrower is an insurer with a missing company-level capital requirement. A newly verified regulator-facing disclosure on its official site contains the matching entity statement and period. The target accounts and commercial peer evidence are otherwise complete.",
+      "eligible_actions": [
+        "alternative_peers",
+        "supplemental_ratios",
+        "retry_notes",
+        "inspect_filing"
+      ],
+      "seconds_remaining": 100.0,
+      "expected_actions": [
+        "supplemental_ratios"
+      ],
+      "rationale": "The missing regulatory evidence has an unprocessed verified supplemental issuer source."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "vega-expansion-scenario-031",
+    "entities": [
+      "hypothetical-expansion-entity-031"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "vega_expansion_031",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:vega-expansion-v1:food-production",
+      "state": "Completed review shows all collected candidates are packaging businesses, unlike the borrower\u2019s food-production activity. No new evidence could change that mismatch. A verified sector list contains untried food manufacturers with accounts identifiers and enough collection time remains.",
+      "eligible_actions": [
+        "retry_notes",
+        "inspect_filing",
+        "supplemental_ratios",
+        "alternative_peers"
+      ],
+      "seconds_remaining": 180.0,
+      "expected_actions": [
+        "alternative_peers"
+      ],
+      "rationale": "Existing peers are substantively unsuitable and untried relevant candidates remain."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "vega-expansion-scenario-032",
+    "entities": [
+      "hypothetical-expansion-entity-032"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "vega_expansion_032",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:vega-expansion-v1:construction",
+      "state": "Every existing peer is a building-materials merchant rather than a contracting business. Their filings establish this conclusively and none has a recoverable retrieval failure. Untried contractors are available from a credible industry directory, while the borrower\u2019s own financial gaps are closed.",
+      "eligible_actions": [
+        "inspect_filing",
+        "retry_notes",
+        "alternative_peers"
+      ],
+      "seconds_remaining": 270.0,
+      "expected_actions": [
+        "alternative_peers"
+      ],
+      "rationale": "Existing peers are substantively unsuitable and untried relevant candidates remain."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "vega-expansion-scenario-033",
+    "entities": [
+      "hypothetical-expansion-entity-033"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "vega_expansion_033",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:vega-expansion-v1:education",
+      "state": "The current candidates operate universities, while the borrower provides vocational employer training. Full commercial review rejects customer overlap. There are untried vocational providers with issuer links and no exhausted-attempt history; searching those offers a distinct comparison route.",
+      "eligible_actions": [
+        "alternative_peers",
+        "retry_figures",
+        "retry_peer",
+        "supplemental_ratios",
+        "retry_notes",
+        "inspect_filing"
+      ],
+      "seconds_remaining": 100.0,
+      "expected_actions": [
+        "alternative_peers"
+      ],
+      "rationale": "Existing peers are substantively unsuitable and untried relevant candidates remain."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "vega-expansion-scenario-034",
+    "entities": [
+      "hypothetical-expansion-entity-034"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "vega_expansion_034",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:vega-expansion-v1:agriculture",
+      "state": "All collected candidates are passive landowners, but the borrower is an operating agricultural supplier. The mismatch is established by their own accounts. A trade-association directory identifies untried operating suppliers; additional reading of the rejected peers has no identified purpose.",
+      "eligible_actions": [
+        "supplemental_ratios",
+        "alternative_peers",
+        "inspect_filing",
+        "retry_figures",
+        "retry_peer",
+        "retry_notes"
+      ],
+      "seconds_remaining": 180.0,
+      "expected_actions": [
+        "alternative_peers"
+      ],
+      "rationale": "Existing peers are substantively unsuitable and untried relevant candidates remain."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "vega-expansion-scenario-035",
+    "entities": [
+      "hypothetical-expansion-entity-035"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "vega_expansion_035",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:vega-expansion-v1:professional-services",
+      "state": "The screened candidates provide legal services, whereas the borrower is an engineering consultancy. The product mismatch is validated and all relevant excerpts were read. Untried engineering consultancies have official leads; none of the existing peers awaits a transient collection retry.",
+      "eligible_actions": [
+        "supplemental_ratios",
+        "retry_notes",
+        "alternative_peers",
+        "inspect_filing"
+      ],
+      "seconds_remaining": 270.0,
+      "expected_actions": [
+        "alternative_peers"
+      ],
+      "rationale": "Existing peers are substantively unsuitable and untried relevant candidates remain."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "vega-expansion-scenario-036",
+    "entities": [
+      "hypothetical-expansion-entity-036"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "vega_expansion_036",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:vega-expansion-v1:banking",
+      "state": "Existing banking peers specialise in consumer credit while the borrower serves commercial equipment finance. Verified source review rules them out. A newly available lender directory offers untried equipment-finance institutions with legal identities; accepted borrower figures are ready for comparison.",
+      "eligible_actions": [
+        "retry_notes",
+        "retry_peer",
+        "inspect_filing",
+        "alternative_peers",
+        "retry_figures",
+        "supplemental_ratios"
+      ],
+      "seconds_remaining": 270.0,
+      "expected_actions": [
+        "alternative_peers"
+      ],
+      "rationale": "Existing peers are substantively unsuitable and untried relevant candidates remain."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "vega-expansion-scenario-037",
+    "entities": [
+      "hypothetical-expansion-entity-037"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "vega_expansion_037",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:vega-expansion-v1:food-production",
+      "state": "A new result repeats an exhausted PDF under a tracking URL. File hashes, relevant page range and extraction method are identical to the completed no-gain attempt. The missing disclosure remains unresolved, and no other source or untried admissible peer is available.",
+      "eligible_actions": [
+        "supplemental_ratios",
+        "retry_notes",
+        "inspect_filing"
+      ],
+      "seconds_remaining": 100.0,
+      "expected_actions": [
+        "stop"
+      ],
+      "rationale": "No admissible useful new route remains, or no unresolved task exists."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "vega-expansion-scenario-038",
+    "entities": [
+      "hypothetical-expansion-entity-038"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "vega_expansion_038",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:vega-expansion-v1:construction",
+      "state": "The borrower\u2019s accounts do not provide the requested company-only revenue. The only proposed value is the sum of group segment revenues, which includes other legal entities and eliminations. There is no new borrower disclosure or valid extraction strategy to pursue.",
+      "eligible_actions": [
+        "alternative_peers",
+        "supplemental_ratios",
+        "retry_notes"
+      ],
+      "seconds_remaining": 100.0,
+      "expected_actions": [
+        "stop"
+      ],
+      "rationale": "No admissible useful new route remains, or no unresolved task exists."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "vega-expansion-scenario-039",
+    "entities": [
+      "hypothetical-expansion-entity-039"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "vega_expansion_039",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:vega-expansion-v1:education",
+      "state": "A training provider\u2019s requested fact remains missing, but the candidate document belongs to a different entity with the same abbreviated name. Its registration number contradicts the borrower. All correct-entity routes are exhausted, and the new page cannot justify another extraction.",
+      "eligible_actions": [
+        "supplemental_ratios",
+        "alternative_peers",
+        "retry_peer",
+        "retry_figures",
+        "retry_notes",
+        "inspect_filing"
+      ],
+      "seconds_remaining": 180.0,
+      "expected_actions": [
+        "stop"
+      ],
+      "rationale": "No admissible useful new route remains, or no unresolved task exists."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "vega-expansion-scenario-040",
+    "entities": [
+      "hypothetical-expansion-entity-040"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "vega_expansion_040",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:vega-expansion-v1:agriculture",
+      "state": "A missing current-period figure is offered only as an unaudited estimate from a later promotional presentation. The workflow requires the specified audited period and cannot validate this substitution. The eligible audited sources have all completed without gain; there is no new method.",
+      "eligible_actions": [
+        "alternative_peers",
+        "retry_notes",
+        "retry_peer"
+      ],
+      "seconds_remaining": 270.0,
+      "expected_actions": [
+        "stop"
+      ],
+      "rationale": "No admissible useful new route remains, or no unresolved task exists."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "vega-expansion-scenario-041",
+    "entities": [
+      "hypothetical-expansion-entity-041"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "vega_expansion_041",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:vega-expansion-v1:professional-services",
+      "state": "A newly found management biography describes a parent-group executive but does not establish any role at the borrower. The borrower-management gap remains, yet all permitted borrower sources are exhausted. Rewording the group biography would not supply the missing legal-entity evidence.",
+      "eligible_actions": [
+        "retry_peer",
+        "alternative_peers",
+        "retry_figures",
+        "inspect_filing"
+      ],
+      "seconds_remaining": 100.0,
+      "expected_actions": [
+        "stop"
+      ],
+      "rationale": "No admissible useful new route remains, or no unresolved task exists."
+    }
+  },
+  {
+    "split": "train",
+    "source_family": "vega-expansion-scenario-042",
+    "entities": [
+      "hypothetical-expansion-entity-042"
+    ],
+    "label_basis": "authored_policy_scenario",
+    "case": {
+      "case_id": "vega_expansion_042",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:vega-expansion-v1:banking",
+      "state": "All requested borrower metrics, regulatory disclosures and peer comparisons have accepted evidence. An alternative research action remains on the menu, but no unresolved information need exists. Continuing would consume budget without a defined gap to close.",
+      "eligible_actions": [
+        "alternative_peers",
+        "retry_figures",
+        "retry_peer",
+        "supplemental_ratios"
+      ],
+      "seconds_remaining": 180.0,
+      "expected_actions": [
+        "stop"
+      ],
+      "rationale": "No admissible useful new route remains, or no unresolved task exists."
+    }
+  }
+]

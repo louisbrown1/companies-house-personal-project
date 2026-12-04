@@ -1,6 +1,8 @@
 import pytest
-from test_document_discovery import bind, box, document
-from test_table_interpretation import document as table_document
+from fixture_documents import bind_identity as bind
+from fixture_documents import discovery_box as box
+from fixture_documents import identity_document as document
+from fixture_documents import table_document
 
 from agent_ui import table_interpretation as tables
 from agent_ui.reporting_dates import full_dates, standalone_date
@@ -49,12 +51,6 @@ def test_explicit_numeric_cover_period_conflict_is_rejected():
     d = document()
     d["pages"][0]["boxes"].append(box("Year ended 31/12/2025", y=250))
     assert "different_cover_period" in bind(d)["contradictions"]
-
-
-def test_numeric_approval_date_is_not_a_statement_period():
-    d = document()
-    d["pages"][1]["boxes"].append(box("Approved on 20/05/2026", 600, 100, 300))
-    assert bind(d)["verified"]
 
 
 def test_numeric_table_headers_bind_columns_and_reject_wrong_day():

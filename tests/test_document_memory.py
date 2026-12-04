@@ -2,7 +2,7 @@ import asyncio
 import json
 
 import pytest
-from test_table_interpretation import document
+from fixture_documents import table_document as document
 
 from agent_ui import table_interpretation as tables
 from agent_ui.document_memory import DocumentMemory, active_memory

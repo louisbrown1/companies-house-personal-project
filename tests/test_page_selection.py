@@ -3,18 +3,11 @@ import json
 from pathlib import Path
 
 import pytest
+from fixture_documents import NAVIGATION_INDEX as INDEX
 
 from agent_ui import page_selection as ps
 from agent_ui.account_fields import fields_for
 from agent_ui.document_navigation import heading_candidates, note_ranges
-
-INDEX = {
-    "page_count": 100,
-    "sections": [
-        {"section_id": "s001", "title": "Capital adequacy", "start_page": 80, "end_page": 90},
-        {"section_id": "s002", "title": "Liquidity risk", "start_page": 91, "end_page": 95},
-    ],
-}
 
 
 def payload(**changes):
@@ -71,6 +64,8 @@ def test_date_and_body_text_are_not_headings():
                 box("31 March 2025. Tier 1 capital increased"),
                 box("funding sources. Through active liquidity management,"),
                 box("63. Capital management and allocation"),
+                box("1 Cash and liquid assets consist of cash and pooled cash funds."),
+                box("2 Represents the average of the last four quarter end ratios."),
             ],
         }
     )
@@ -84,6 +79,125 @@ def test_notes_use_printed_offset_and_next_chapter():
         {"title": "Sustainability", "printed_page": 290},
     ]
     assert note_ranges(entries, 361, 2) == [(149, 242), (241, 292)]
+
+
+def test_performance_and_risk_chapters_are_navigation_candidates():
+    entries = [
+        {"title": "Performance review", "printed_page": 3},
+        {"title": "Performance measures", "printed_page": 6},
+        {"title": "Customers", "printed_page": 9},
+        {"title": "Risk performance", "printed_page": 70},
+        {"title": "Governance", "printed_page": 140},
+    ]
+    assert note_ranges(entries, 250, 2) == [(4, 8), (7, 11), (71, 142)]
+    page = {
+        "page": 72,
+        "boxes": [
+            {"text": t, "score": 1, "box": [[60, y], [360, y], [360, y + 20], [60, y + 20]]}
+            for t, y in [
+                ("Capital ratios and resources", 200),
+                ("Consolidated cash flow statement", 300),
+                ("Performance review", 400),
+            ]
+        ],
+    }
+    assert {h["title"] for h in heading_candidates(page)} == {
+        "Capital ratios and resources",
+        "Consolidated cash flow statement",
+        "Performance review",
+    }
+
+
+def test_statement_cash_flow_is_indexed_outside_notes(monkeypatch, tmp_path):
+    from agent_ui import document_navigation as nav
+
+    monkeypatch.setattr(nav.accounts, "CACHE", tmp_path)
+    document = {
+        "sha256": "test",
+        "page_count": 90,
+        "pages": [],
+        "statement_pages": [30],
+        "discovery": {
+            "printed_page_offset": 0,
+            "contents": [
+                {"title": "Notes to the financial statements", "printed_page": 40},
+                {"title": "Other information", "printed_page": 50},
+            ],
+        },
+    }
+
+    def read(path, document, pages, **kwargs):
+        assert 30 in pages and len(pages) <= nav.MAX_INDEX_PAGES
+        return [
+            {
+                "page": 30,
+                "boxes": [
+                    {
+                        "text": "Consolidated cash flow statement",
+                        "score": 1,
+                        "box": [[60, 200], [360, 200], [360, 220], [60, 220]],
+                    }
+                ],
+            }
+        ]
+
+    monkeypatch.setattr(nav, "read_pages", read)
+    index = nav.build_index(None, document)
+    assert index["sections"][0]["start_page"] == index["sections"][0]["end_page"] == 30
+
+
+def test_nested_risk_contents_narrows_scan_without_truncating_notes(monkeypatch, tmp_path):
+    from agent_ui import document_navigation as nav
+    from agent_ui.document_discovery import contents_entries
+
+    monkeypatch.setattr(nav.accounts, "CACHE", tmp_path)
+    document = {
+        "sha256": "nested",
+        "page_count": 200,
+        "pages": [],
+        "statement_pages": [],
+        "discovery": {
+            "printed_page_offset": 2,
+            "contents": [
+                {"title": "Risk review contents", "printed_page": 40},
+                {"title": "Risk performance", "printed_page": 50},
+                {"title": "Financial statements contents", "printed_page": 120},
+                {"title": "Notes to the financial statements", "printed_page": 150},
+            ],
+        },
+    }
+    boxes = []
+    for i, (title, number) in enumerate(
+        [
+            ("Credit risk", 50),
+            ("Capital ratios and resources", 95),
+            ("Liquidity risk", 105),
+            ("Other risk", 112),
+        ]
+    ):
+        for text, x, width in [(title, 40, 200), (str(number), 400, 30)]:
+            y = 200 + i * 40
+            boxes.append(
+                {
+                    "text": text,
+                    "score": 1,
+                    "box": [[x, y], [x + width, y], [x + width, y + 15], [x, y + 15]],
+                }
+            )
+    nested = {"page": 42, "boxes": boxes}
+    assert not contents_entries({"page_count": 200, "pages": [nested]})
+    calls = []
+
+    def read(path, document, pages, *, headers_only=False):
+        calls.append((pages, headers_only))
+        return [] if headers_only else [nested]
+
+    monkeypatch.setattr(nav, "read_pages", read)
+    index = nav.build_index(None, document)
+    assert calls[0] == ([42, 43], False)
+    assert 80 not in index["index_pages"]  # skip credit-risk chapter body
+    assert {97, 107, 180, 200} <= set(index["index_pages"])
+    assert index["contents_pages_read"] == [42, 43]
 
 
 def test_field_definitions_and_runbooks_are_separate():
@@ -231,20 +345,24 @@ def stub_model(monkeypatch, tmp_path, respond):
 
 
 def valid_batch(fields, section="s001"):
-    return json.dumps(
-        {
-            "selections": [
-                {
-                    "field_id": f,
-                    "section_ids": [section],
-                    "reason": "Relevant indexed note",
-                    "priority": "high",
-                }
-                for f in fields
-            ],
-            "unresolved": [],
-        }
-    )
+    return json.dumps({f: [section] for f in fields})
+
+
+def test_compact_ids_restore_source_references_and_validate_cached_plan(monkeypatch, tmp_path):
+    calls = stub_model(monkeypatch, tmp_path, lambda fields, n: valid_batch(fields))
+    fields = [f for f in fields_for("bank") if f.field_id == "cet1"]
+    source_id = "p165_capital_ratios_and_resources_from_the_observed_heading"
+    index = {**INDEX, "sections": [{**INDEX["sections"][0], "section_id": source_id}]}
+    runbook = ps.load_context("bank", root=ps.RUNBOOKS)
+    plan, _ = asyncio.run(ps.propose_plan(index, fields, runbook))
+    assert plan.selections[0].section_ids == [source_id]
+    cached, audit = asyncio.run(ps.propose_plan(index, fields, runbook))
+    assert cached == plan and audit["status"] == "cached" and len(calls) == 1
+    assert source_id in next(tmp_path.glob("*selection-plan.json")).read_text()
+    index["sections"][0]["section_id"] = "a_different_source_heading"
+    changed, _ = asyncio.run(ps.propose_plan(index, fields, runbook))
+    assert changed.selections[0].section_ids == ["a_different_source_heading"]
+    assert len(calls) == 2  # request-local IDs must not cause a stale cache collision
 
 
 def test_failed_last_batch_retries_without_regenerating_successes(monkeypatch, tmp_path):
@@ -283,10 +401,64 @@ def test_exhausted_batch_preserves_other_batches_and_is_not_cached(monkeypatch, 
     assert sum(b["status"] == "cached" for b in audit["batches"]) == 3
 
 
+def test_valid_field_survives_duplicate_ids_in_sibling_field(monkeypatch, tmp_path):
+    fields = [f for f in fields_for("bank") if f.field_id in {"profit_explanation", "cash_flow"}]
+
+    def respond(ids, n):
+        return json.dumps({f: ["s001", "s001"] if f == "cash_flow" else ["s001"] for f in ids})
+
+    calls = stub_model(monkeypatch, tmp_path, respond)
+    plan, audit = asyncio.run(
+        ps.propose_plan(INDEX, fields, ps.load_context("bank", root=ps.RUNBOOKS))
+    )
+    assert calls == [("profit_explanation", "cash_flow"), ("cash_flow",), ("cash_flow",)]
+    assert [s.field_id for s in plan.selections] == ["profit_explanation"]
+    assert plan.unresolved == ["cash_flow"]
+    assert audit["status"] == "partial_failure"
+    assert audit["batches"][0]["failed_fields"] == ["cash_flow"]
+    assert not list(tmp_path.glob("*selection-plan.json"))
+
+
+def test_partial_validation_does_not_salvage_conflicting_assignment():
+    fields = fields_for("bank")
+    ids = {"s001": "s001"}
+    response = {"profit_explanation": ["s001"], "cash_flow": ["s001", "s001"]}
+    assert set(ps.decode_field_choices(response, INDEX, fields, ids)) == {"profit_explanation"}
+    with pytest.raises(ValueError, match="Duplicate selection field"):
+        ps.decode_field_choices('{"cash_flow":[],"cash_flow":["s001"]}', INDEX, fields, ids)
+
+
+@pytest.mark.parametrize("finish_reason", [None, "MAX_TOKENS"])
+def test_independent_recovery_across_attempts_requires_complete_responses(
+    monkeypatch, tmp_path, finish_reason
+):
+    fields = [f for f in fields_for("bank") if f.field_id in {"profit_explanation", "cash_flow"}]
+
+    def respond(ids, attempt):
+        response = json.loads(valid_batch(ids))
+        if len(ids) > 1:
+            response["cash_flow"] = ["s001", "s001"]
+        return json.dumps(response), finish_reason
+
+    calls = stub_model(monkeypatch, tmp_path, respond)
+    plan, audit = asyncio.run(
+        ps.propose_plan(INDEX, fields, ps.load_context("bank", root=ps.RUNBOOKS))
+    )
+    assert len(plan.selections) == (0 if finish_reason else 2)
+    assert audit["status"] == ("partial_failure" if finish_reason else "completed")
+    assert len(list(tmp_path.glob("*selection-plan.json"))) == (0 if finish_reason else 1)
+    if not finish_reason:
+        assert calls == [("profit_explanation", "cash_flow"), ("cash_flow",)]
+
+
 @pytest.mark.parametrize(
     "invalid",
     [
         '{"selections":',
+        '{"cet1":["s001","s001"]}',
+        '{"cet1":["unknown"]}',
+        '{"cet1":123}',
+        '{"cet1":[],"cet1":["s001"]}',
         payload(section_ids=["invented"]),
         payload(section_ids=["s001", "s001"]),
         payload(field_id="invented"),
@@ -329,7 +501,9 @@ def test_cancellation_propagates_without_retry(monkeypatch, tmp_path):
         asyncio.run(
             ps.propose_plan(INDEX, fields_for("bank"), ps.load_context("bank", root=ps.RUNBOOKS))
         )
-    assert len(calls) == 1 and not list(tmp_path.iterdir())
+    assert len(calls) == 1 and not list(tmp_path.glob("*selection-plan.json"))
+    audit = json.loads(next(tmp_path.glob("*selection-progress.json")).read_text())
+    assert audit["status"] == "cancelled"
 
 
 def test_transient_timeout_is_retried(monkeypatch, tmp_path):
@@ -342,6 +516,32 @@ def test_transient_timeout_is_retried(monkeypatch, tmp_path):
     )
     assert len(calls) == 2 and plan.selections
     assert audit["batches"][0]["attempts"][0]["error_type"] == "TimeoutError"
+
+
+def test_selection_checkpoint_is_visible_before_inference(monkeypatch, tmp_path):
+    def respond(fields, n):
+        audit = json.loads(next(tmp_path.glob("*selection-progress.json")).read_text())
+        assert audit["status"] == "running"
+        assert audit["attempts"][-1]["field_ids"] == list(fields)
+        return valid_batch(fields)
+
+    stub_model(monkeypatch, tmp_path, respond)
+    fields = [f for f in fields_for("bank") if f.field_id == "cet1"]
+    asyncio.run(ps.propose_plan(INDEX, fields, ps.load_context("bank", root=ps.RUNBOOKS)))
+    audit = json.loads(next(tmp_path.glob("*selection-progress.json")).read_text())
+    assert audit["status"] == "completed"
+    assert audit["attempts"][0]["elapsed_seconds"] >= 0
+
+
+def test_expired_batch_budget_does_not_start_model(monkeypatch, tmp_path):
+    calls = stub_model(monkeypatch, tmp_path, lambda fields, n: valid_batch(fields))
+    monkeypatch.setattr(ps, "BATCH_TOTAL_SECONDS", 0)
+    fields = [f for f in fields_for("bank") if f.field_id == "cet1"]
+    plan, audit = asyncio.run(
+        ps.propose_plan(INDEX, fields, ps.load_context("bank", root=ps.RUNBOOKS))
+    )
+    assert not calls and plan.unresolved == ["cet1"]
+    assert audit["batches"][0]["budget_exhausted"]
 
 
 def test_retrieval_keeps_successful_pages_when_final_batch_exhausts_retries(monkeypatch, tmp_path):
@@ -380,7 +580,12 @@ def test_setup_failure_is_isolated_to_its_batch(monkeypatch):
     async def batch(index, fields, runbook, feedback):
         if fields[0].field_id == "cet1":
             raise ValueError("Prompt exceeds budget")
-        return ps.validate_plan(valid_batch([f.field_id for f in fields]), index, fields), {
+        choices = ps.decode_field_choices(
+            valid_batch([f.field_id for f in fields]), index, fields, {"s001": "s001"}
+        )
+        return ps.SelectionPlan(
+            selections=[s for p in choices.values() for s in p.selections], unresolved=[]
+        ), {
             "field_ids": [f.field_id for f in fields],
             "status": "completed",
             "attempts": [],
@@ -431,7 +636,8 @@ def test_failed_field_can_recover_in_followup_round(monkeypatch, tmp_path):
 
     def respond(fields, n):
         if fields == ("securitisation",):
-            return "broken" if n <= ps.MAX_BATCH_ATTEMPTS else valid_batch(fields, "s002")
+            # The only remaining source section (s002) is aliased s001 in round two.
+            return "broken" if n <= ps.MAX_BATCH_ATTEMPTS else valid_batch(fields, "s001")
         return valid_batch(fields)
 
     stub_model(monkeypatch, tmp_path, respond)
@@ -467,6 +673,62 @@ def test_companion_coverage_finds_other_assets_without_company_rules():
     assert decisions[0]["selection_method"] == "companion_heading"
     assert decisions[0]["outcome"] == "selected"
     assert ps.companion_pages(index, fields_for("retail"), already=[20, 21])[0] == pages
+
+
+def test_regulatory_companions_retrieve_sources_without_asserting_ratio_scope():
+    index = companion_index(["Capital risk", "Liquidity risk", "Net Stable Funding Ratio (NSFR)"])
+    pages, decisions = ps.companion_pages(index, fields_for("bank"))
+    assert pages == [10, 11, 20, 21, 30, 31]
+    assert {d["field_id"] for d in decisions} == {"cet1", "lcr", "nsfr"}
+    assert all("validated separately" in d["reason"] for d in decisions)
+    retail_pages, retail_decisions = ps.companion_pages(index, fields_for("retail"))
+    assert retail_pages == [20, 21]
+    assert {d["field_id"] for d in retail_decisions} == {"leases"}
+    pages, decisions = ps.companion_pages(index, fields_for("bank"), budget=2)
+    assert pages == [10, 11]
+    assert sum(d["budget_skipped"] for d in decisions) == 2
+
+
+def test_repeated_review_headings_continue_section_and_contents_are_not_destinations(
+    monkeypatch, tmp_path
+):
+    from agent_ui import document_navigation as nav
+
+    monkeypatch.setattr(nav.accounts, "CACHE", tmp_path)
+    doc = {
+        "sha256": "continuation",
+        "page_count": 40,
+        "pages": [],
+        "statement_pages": [],
+        "discovery": {
+            "printed_page_offset": 0,
+            "contents": [
+                {"title": "Performance review", "printed_page": 3, "contents_page": 2},
+                {"title": "People", "printed_page": 7, "contents_page": 2},
+            ],
+        },
+    }
+
+    def read(path, doc, pages, **kwargs):
+        return [
+            {
+                "page": p,
+                "boxes": [
+                    {
+                        "text": "Performance review",
+                        "score": 1,
+                        "box": [[40, 200], [240, 200], [240, 220], [40, 220]],
+                    }
+                ],
+            }
+            for p in [2, 3, 4, 5]
+        ]
+
+    monkeypatch.setattr(nav, "read_pages", read)
+    index = nav.build_index(None, doc)
+    assert len(index["sections"]) == 1
+    assert index["sections"][0]["start_page"] == 3
+    assert index["sections"][0]["end_page"] == 7
 
 
 def test_companion_limits_and_skips_are_explicit():
@@ -510,7 +772,7 @@ def test_retrieval_adds_companion_even_when_model_selects_only_primary(monkeypat
     monkeypatch.setattr(
         ps, "read_pages", lambda path, doc, pages: [{"page": p, "boxes": []} for p in pages]
     )
-    stub_model(monkeypatch, tmp_path, lambda fields, n: valid_batch(fields, "n1"))
+    stub_model(monkeypatch, tmp_path, lambda fields, n: valid_batch(fields, "s002"))
     result, audit = asyncio.run(ps.select_note_pages(None, doc, "bank"))
     assert audit["selected_pages"] == [10, 11, 20, 21]
     assert 10 in [p["page"] for p in result["pages"]]
@@ -520,3 +782,14 @@ def test_retrieval_adds_companion_even_when_model_selects_only_primary(monkeypat
         if d.get("selection_method") == "companion_heading"
     ]
     assert len(companion) == 1 and companion[0]["section_id"] == "n0"
+
+
+def test_debtor_creditor_companions_retrieve_both_sides_of_funding():
+    index = companion_index(["7. Debtors", "8. Creditors"])
+    pages, decisions = ps.companion_pages(index, fields_for("trading"))
+    assert pages == [10, 11, 20, 21]
+    assert {d["title"] for d in decisions if d["outcome"] == "selected"} == {
+        "7. Debtors",
+        "8. Creditors",
+    }
+    assert all(d["field_id"] == "related_parties" for d in decisions)

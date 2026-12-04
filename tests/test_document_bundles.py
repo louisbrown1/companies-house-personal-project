@@ -1,17 +1,11 @@
 import asyncio
-import json
-from pathlib import Path
 
 import pytest
+from fixture_documents import investec_document as document
 
 from agent_ui import hybrid_accounts as hybrid
 from agent_ui.document_bundle import DocumentBundle
 from agent_ui.document_context import bind_document
-
-
-def document():
-    raw = json.loads((Path(__file__).parent / "fixtures/investec_statements_2026.json").read_text())
-    return bind_document(raw, "INVESTEC BANK PLC", "00489604", "2026-03-31")
 
 
 @pytest.mark.parametrize("fail", [False, True])

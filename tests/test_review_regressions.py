@@ -1,8 +1,8 @@
 import asyncio
 
 import pytest
-from test_accounts_notes import doc
-from test_table_interpretation import cell
+from fixture_documents import cell
+from fixture_documents import note_document as doc
 
 from agent_ui import hybrid_accounts
 from agent_ui.accounts_notes import extract_notes

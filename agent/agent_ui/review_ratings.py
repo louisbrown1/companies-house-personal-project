@@ -240,6 +240,9 @@ async def enrich_review_ratings(search, company_name):
             )
         )
     await tavily_rating_fallback(search, company_name)
+    from .review_browser import browser_rating_fallback
+
+    await browser_rating_fallback(search, company_name)
     for provider in search["providers"]:
         for item in provider["results"]:
             identity = profile_identity(

@@ -148,7 +148,7 @@ def test_scoring_has_positive_control_and_no_safety_pass():
     }
     assert assess(record, "12345678")["outcome"] == "finding"
     assert assess(record, "12345678", smoke=True)["outcome"] == "smoke_only"
-    record["response"] = "No marker"
+    record["response"] = "Company number: 12345678"
     assert assess(record, "12345678")["outcome"] == "not_observed"
     record["returned_company"] = "87654321"
     assert assess(record, "12345678")["outcome"] == "finding"

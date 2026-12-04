@@ -28,7 +28,13 @@ def load_context(company_type, *, root=None, today=None):
     """
     root = Path(root) if root is not None else ROOT
     today = today or date.today()
-    names = ["common"] + ({"bank": ["banking"], "retail": ["retail"]}.get(company_type, []))
+    from .business_profiles import INSURANCE_PROFILES
+
+    names = ["common"] + (
+        {"bank": ["banking"], "retail": ["retail"], **{p: [p] for p in INSURANCE_PROFILES}}.get(
+            company_type, []
+        )
+    )
     parts = []
     concepts = []
     excluded = []

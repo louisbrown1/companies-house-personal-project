@@ -50,6 +50,12 @@ class RegulatoryRatio(SourceFact):
         return self
 
 
+class DisclosureScopeEvidence(BaseModel):
+    issuer_header: str = Field(min_length=1)
+    basis: Literal["explicit_subject", "same_page_metric_definition", "explicit_issuer_group"]
+    quotation: str = Field(min_length=1)
+
+
 class Disclosure(SourceFact):
     topic: str = Field(min_length=1)
     period: date
@@ -57,6 +63,7 @@ class Disclosure(SourceFact):
     scope: str = Field(min_length=1)
     excerpt: str = Field(min_length=1)
     basis: str = Field(min_length=1)
+    scope_evidence: DisclosureScopeEvidence | None = None
 
 
 class ReviewRating(SourceFact):
@@ -136,12 +143,6 @@ METADATA_CLAIMS = frozenset(
 )
 
 
-class DisclosureScopeEvidence(BaseModel):
-    issuer_header: str = Field(min_length=1)
-    basis: Literal["explicit_subject", "same_page_metric_definition"]
-    quotation: str = Field(min_length=1)
-
-
 class FilingDisclosure(SourceFact):
     scope: Literal["company", "group"] | None = None
     scope_evidence: DisclosureScopeEvidence | None = None
@@ -204,7 +205,10 @@ def validate_fact(claim, payload):
             "confirmed_via_tavily_extract",
         ):
             return UnavailableReviewRating.model_validate(payload)
+    from .insurance_solvency import SolvencyRatio
+
     model = {
+        "insurance_solvency_ratio": SolvencyRatio,
         "banking_regulatory_metric": RegulatoryRatio,
         "banking_note_disclosure": Disclosure,
         "platform_customer_rating": ReviewRating,

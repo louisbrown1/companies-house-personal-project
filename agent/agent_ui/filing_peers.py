@@ -65,6 +65,46 @@ def merchandise_categories(sentence):
     return categories
 
 
+def operating_geographies(sentence):
+    """Geographic sales/operations evidence, not registration, sourcing or standards."""
+    if re.search(
+        r"\b(?:formerly|previously|no longer|does not|do not|never)\b|registered office|incorporated",
+        sentence,
+        re.I,
+    ):
+        return set()
+    actor = r"\b(?:we|the company|the group|our (?:stores|shops|sales|business|operations))\b"
+    operation = r"\b(?:operat\w*|retail\w*|sell|sells|selling|sold|stores?|shops?|manufactur\w*|provid\w*)\b"
+    uk = r"(?:\bUK\b|United Kingdom|Britain|British)"
+    # Country must belong to an actual operating/sales clause, not incidental prose.
+    clauses = re.split(r"[;]|,(?=\s*(?:a significant|whereas|while))", sentence)
+    for clause in clauses:
+        if re.search(
+            r"certification|\bstandards?\b|\bsuppliers?\b|\bsourcing\b|\bpurchases?\b|\bprocurement\b",
+            clause,
+            re.I,
+        ):
+            continue
+        if re.search(actor, clause, re.I):
+            codes = {
+                code
+                for code, pattern in {
+                    "uk": uk,
+                    "international": r"\b(?:internationally|international|globally|global|worldwide|overseas)\b",
+                }.items()
+                if re.search(operation + r".{0,130}" + pattern, clause, re.I)
+            }
+            if codes:
+                return codes
+        if re.search(r"\bcompany['’]s sales\b.{0,65}\bcustomers? in (?:the )?" + uk, clause, re.I):
+            return {"uk"}
+        if re.search(actor, clause, re.I) and re.search(
+            uk + r"['’]s leading.{0,90}\bretailers?\b", clause, re.I
+        ):
+            return {"uk"}
+    return set()
+
+
 def disclosure_passages(path, document):
     """Scan native text and existing OCR. Keep page numbers and literal wording."""
     import pypdfium2 as pdfium
@@ -72,6 +112,7 @@ def disclosure_passages(path, document):
     if not document.get("identity", {}).get("verified"):
         return []
     from .document_navigation import cached_pages
+    from .insurer_overlap import INSURER_CUES, insurer_cues, retain_insurer_passages
 
     ocr = (
         cached_pages(document)
@@ -81,8 +122,11 @@ def disclosure_passages(path, document):
     keywords = {"peers": RELATION, "activity": ACTIVITY}
     found = {k: [] for k in keywords}
     merchandise = {}
-    with accounts.OCR_LOCK, pdfium.PdfDocument(path) as pdf:
+    geography = {}
+    insurance = []
+    with accounts.cancellable_ocr_lock(accounts.OCR_LOCK), pdfium.PdfDocument(path) as pdf:
         for index in range(min(len(pdf), accounts.MAX_PAGES)):
+            accounts.check_filing()
             page = pdf[index]
             try:
                 layer = page.get_textpage()
@@ -102,6 +146,42 @@ def disclosure_passages(path, document):
                 )
             text = " ".join(text.split())
             for sentence in re.split(r"(?<=[.!?])\s+", text):
+                if 12 <= len(sentence) <= 700:
+                    cues = insurer_cues(
+                        sentence,
+                        {
+                            code
+                            for code, pattern in INSURER_CUES.items()
+                            if re.search(pattern, sentence, re.I)
+                        },
+                    )
+                    if cues and not any(item["text"] == sentence for item in insurance):
+                        insurance.append(
+                            {"page": index + 1, "kind": "insurance_activity", "text": sentence}
+                        )
+                        insurance = retain_insurer_passages(insurance)
+                if 12 <= len(sentence) <= 700:
+                    for code in operating_geographies(sentence):
+                        record = {
+                            "page": index + 1,
+                            "kind": "operating_geography",
+                            "text": sentence,
+                        }
+
+                        def quality(item):
+                            return (
+                                bool(
+                                    re.search(
+                                        r"company['’]s sales.{0,65}customers? in",
+                                        item["text"],
+                                        re.I,
+                                    )
+                                ),
+                                -len(item["text"]),
+                            )
+
+                        if code not in geography or quality(record) > quality(geography[code]):
+                            geography[code] = record
                 if 12 <= len(sentence) <= 700 and retail_ranges(sentence):
                     for category in sorted(merchandise_categories(sentence)):
                         merchandise.setdefault(
@@ -117,7 +197,13 @@ def disclosure_passages(path, document):
                     if len(excerpt) >= 24:
                         found[kind].append({"page": index + 1, "kind": kind, "text": excerpt})
                         break
-    return found["peers"] + found["activity"] + list(merchandise.values())
+    return (
+        found["peers"]
+        + found["activity"]
+        + list(merchandise.values())
+        + list(geography.values())
+        + insurance
+    )
 
 
 def screen_activity_document(path, identity, period):
@@ -127,13 +213,12 @@ def screen_activity_document(path, identity, period):
 
     import pypdfium2 as pdfium
 
-    from .document_bundle import DocumentBundle
     from .document_context import bind_document
     from .document_discovery import contents_entries, infer_offset
     from .document_navigation import read_pages
 
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
-    with accounts.OCR_LOCK, pdfium.PdfDocument(path) as pdf:
+    with accounts.cancellable_ocr_lock(accounts.OCR_LOCK), pdfium.PdfDocument(path) as pdf:
         count = len(pdf)
     if not 0 < count <= accounts.MAX_PAGES:
         raise ValueError("Unsupported document length")
@@ -154,8 +239,9 @@ def screen_activity_document(path, identity, period):
 
     def read_target_pages(numbers):
         missing = []
-        with accounts.OCR_LOCK, pdfium.PdfDocument(path) as pdf:
+        with accounts.cancellable_ocr_lock(accounts.OCR_LOCK), pdfium.PdfDocument(path) as pdf:
             for n in numbers:
+                accounts.check_filing()
                 if n in pages:
                     continue
                 page = pdf[n - 1]
@@ -206,26 +292,51 @@ def screen_activity_document(path, identity, period):
     ]
     read_target_pages(list(dict.fromkeys(targets))[:2])
     passages = disclosure_passages(path, document)
-    with DocumentBundle({**document, "statement_pages": [1]}) as bundle:
-        return document["identity"], bundle.activity_passages(passages)
+    activities = [item for item in passages if item["kind"] == "activity"]
+    number = document["identity"]["company_number"]
+    records = [
+        {**item, "source_id": f"filing_{number}_activity_{i}"}
+        for i, item in enumerate(activities[:10])
+    ]
+    records.extend(
+        item
+        for item in passages
+        if item["kind"] in {"merchandise", "insurance_activity", "operating_geography"}
+    )
+    from .browser_research import document_issuer_links
+
+    records.extend(
+        {**item, "kind": "issuer_website", "text": item["excerpt"]}
+        for item in document_issuer_links(document, identity.company_name)
+    )
+    return document["identity"], records
 
 
 async def screen_filing(identity, item):
     import asyncio
-    import json
+    import os
+
+    from .filing_budget import filing_budget
 
     period = item["description_values"]["made_up_date"]
     transaction = item["transaction_id"]
     if not re.fullmatch(r"[A-Za-z0-9_-]+", transaction):
         raise ValueError("Invalid filing identifier")
-    path = await accounts.download_document(item["links"]["document_metadata"])
-    verified, context = await asyncio.to_thread(screen_activity_document, path, identity, period)
+    async with filing_budget(
+        f"{identity.company_name} {period} peer screening",
+        max(0.01, float(os.getenv("ACCOUNTS_FILING_BUDGET_SEC", "480"))),
+    ):
+        path = await accounts.download_document(item["links"]["document_metadata"])
+        verified, passages = await asyncio.to_thread(
+            screen_activity_document, path, identity, period
+        )
     return {
         "filings": [
             {
                 "document_identity": verified,
                 "period": period,
-                "business_passages": json.loads(context.split("\n---\n", 1)[1]),
+                "business_passages": passages,
+                "issuer_website_candidates": [p for p in passages if p["kind"] == "issuer_website"],
                 "url": f"https://find-and-update.company-information.service.gov.uk/company/{identity.company_number}/filing-history/{transaction}/document?format=pdf&download=0",
             }
         ],

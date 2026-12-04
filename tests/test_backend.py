@@ -59,7 +59,7 @@ def test_approval_requires_resolution_and_ignores_client_name(setup):
 
 
 def test_memo_review_is_bound_to_report_and_revisions(setup, monkeypatch):
-    from test_credit_memo import COMPANY, FACILITY, bm_evidence, bm_reviews
+    from fixture_credit import COMPANY, FACILITY, bm_evidence, bm_reviews
 
     from agent_ui.credit_memo import report_facts
 
@@ -93,11 +93,33 @@ def test_memo_review_is_bound_to_report_and_revisions(setup, monkeypatch):
         saved = client.post("/api/credit-memo", json=payload)
         assert saved.status_code == 200, saved.text
         assert "1.53×" in saved.json()["draft"]["text"]
+        assessment = saved.json()["draft"]["assessment"]
+        assert assessment["recommendation"] == "Defer pending information"
+        assert assessment["runbook"] == "working_capital"
+        assert assessment["campari"]["character"]["status"] == "insufficient_evidence"
+        assert len(assessment["campari"]["runbook_digest"]) == 64
         assert client.post("/api/credit-memo", json=payload).status_code == 409
         current = client.get("/api/report-status", params={"session_id": SID}).json()["report"][
             "memo_workspace"
         ]
         assert current == saved.json()
+        invalid_refs = {
+            **payload,
+            "revision": 1,
+            "generate": False,
+            "facility": {
+                **payload["facility"],
+                "campari_reviews": {
+                    "means": {
+                        "status": "supported",
+                        "rationale": "Wrong report reference",
+                        "evidence_ids": ["another-report"],
+                        "reviewed": True,
+                    }
+                },
+            },
+        }
+        assert client.post("/api/credit-memo", json=invalid_refs).status_code == 422
         payload.update(revision=1, generate=False, reviews={})
         assert client.post("/api/credit-memo", json=payload).json()["draft"] is None
         client.post("/api/reset-session", json={"session_id": SID})
@@ -275,6 +297,49 @@ def test_network_failures_retry():
 
 
 @pytest.mark.asyncio
+async def test_report_pack_skips_unused_requests_and_preserves_evidence(monkeypatch):
+    from agent_ui.registry_context import compact_registry_context
+
+    async def profile(*args):
+        return {
+            "company_number": "12345678",
+            "company_name": "Example Limited",
+            "registered_office_address": {"locality": "London"},
+            "has_insolvency_history": True,
+        }
+
+    async def collection(*args, **kwargs):
+        return {"total_count": 7, "items": [{"name": "Example"}]}
+
+    async def unused(*args):
+        raise AssertionError("Report fetched a discarded registry detail")
+
+    monkeypatch.setattr(registry, "_company_profile_impl", profile)
+    for name in ("_list_officers_impl", "_psc_impl", "_charges_impl", "_filing_history_impl"):
+        monkeypatch.setattr(registry, name, collection)
+    monkeypatch.setattr(registry, "_registered_office_address_impl", unused)
+    monkeypatch.setattr(registry, "_insolvency_impl", unused)
+    # Exercise the published MCP schema too: direct .fn calls bypass argument validation.
+    from fastmcp import Client
+
+    async with Client(registry.mcp) as client:
+        tool = next(t for t in await client.list_tools() if t.name == "underwriting_pack")
+        assert tool.inputSchema["properties"]["include_details"]["type"] == "boolean"
+        result = await client.call_tool(
+            "underwriting_pack", {"company_number": "12345678", "include_details": False}
+        )
+        pack = result.data
+    context = compact_registry_context(pack)
+    assert context["profile"]["registered_office_address"] == {"locality": "London"}
+    assert context["profile"]["has_insolvency_history"] is True
+    for key in ("officers", "psc", "charges", "filing_history_recent"):
+        assert context[key] == {"total_count": 7}
+    assert set(context["sources"]) == {"profile", "officers", "psc", "charges", "filings"}
+    assert "registered_office_address" not in pack
+    assert "insolvency" not in pack
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("status", [401, 404, 429, 503])
 async def test_insolvency_only_404_means_absent(monkeypatch, status):
     async def data(*args, **kwargs):
@@ -387,3 +452,43 @@ def test_session_expiry(tmp_path, monkeypatch):
     monkeypatch.setattr(state_module.time, "time", lambda: now + 2)
     assert store.read(SID, "owner") is None
     store.engine.dispose()
+
+
+@pytest.mark.asyncio
+async def test_registry_refresh_requires_current_report_and_leaves_new_evidence_unreviewed(
+    setup, monkeypatch
+):
+    from types import SimpleNamespace
+
+    from fixture_credit import FACILITY
+    from test_registry_relationships import pack
+
+    company = {"company_number": "01234567", "company_name": "Example"}
+    request = SimpleNamespace(state=SimpleNamespace(owner="owner"), headers={})
+    record = {
+        "generated_at": "2026-11-26",
+        "approved_company": company,
+        "memo_workspace": {"rows": [], "reviews": {}, "revision": 0},
+    }
+    await ui.save_state(SID, request, None, approved=company, report=record)
+
+    async def registry_call(name, args):
+        if name == "underwriting_pack":
+            return pack()
+        return {"items": [], "total_results": 0}
+
+    monkeypatch.setattr(ui, "call_registry_tool", registry_call)
+    payload = ui.MemoRequest(
+        session_id=SID,
+        generated_at="2026-11-26",
+        revision=0,
+        facility=FACILITY,
+        reviews={},
+        refresh_registry=True,
+    )
+    updated = await ui.credit_memo(payload, request)
+    assert updated["revision"] == 1 and updated["reviews"] == {} and updated["draft"] is None
+    assert any(r.get("metric") == "registry_control" for r in updated["rows"])
+    with pytest.raises(ui.HTTPException) as exc:
+        await ui.credit_memo(payload, request)
+    assert exc.value.status_code == 409

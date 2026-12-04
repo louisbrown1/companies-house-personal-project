@@ -48,11 +48,11 @@ def column_headers(boxes, heading_y, header_padding=20):
     units = []
     for b in headers:
         text = b["text"].lower().replace(" ", "").replace("o", "0")
-        if re.fullmatch(r"(?:£|gbp)?['’]?(?:000|0000|m)", text):
+        if re.fullmatch(r"(?:£|gbp)?['’]?(?:000|0000|m)", text) or text in {"£", "gbp"}:
             units.append(
                 (
                     b,
-                    1000000 if text.endswith("m") else 1000,
+                    1 if text in {"£", "gbp"} else 1000000 if text.endswith("m") else 1000,
                     "GBP" if "£" in text or "gbp" in text else None,
                 )
             )

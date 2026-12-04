@@ -11,7 +11,8 @@
 .report-nav nav{display:flex;flex-wrap:wrap;gap:6px 16px;padding:10px 0}.report-nav a{color:var(--teal)}.report-nav{margin-bottom:18px}
 .report-table{overflow-x:auto;margin:12px 0 20px}.report-table table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.report-table td,.report-table th{text-align:left;border-bottom:1px solid var(--line);padding:8px}.report-table th{background:#edf5f0}
 #creditWorkspace{margin-top:24px}#memoForm fieldset{border:1px solid var(--line);padding:16px;margin:14px 0;border-radius:9px}#memoForm label{display:block;margin:8px 0}#memoRows{max-height:360px;overflow:auto}#memoRows details{margin:8px}
-  </style>
+#memoAssessment table{border-collapse:collapse;text-align:left;font-size:13px}#memoAssessment th,#memoAssessment td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}#memoAssessment caption{text-align:left;font-size:18px;font-weight:700;margin:16px 0}#memoAssessment details{margin-top:8px}#memoAssessment th[scope=row]{min-width:85px}#memoAssessment td:nth-child(2){min-width:100px}
+</style>
 </head>
 <body>
 <header class="topbar"><div class="brand"><span class="brandmark">u.</span><span>Underwriting workspace</span></div><span class="badge">Company research</span></header>
@@ -30,6 +31,7 @@
 </section></div>
 <section class="panel" id="creditWorkspace" hidden>
 <h2>Credit memo</h2><p id="memoBorrower"></p>
+<details id="memoInputDetails" open><summary>Facility and evidence review</summary>
 <form id="memoForm">
 <fieldset><legend>Facility request</legend>
 <label>Facility type <select name="facility_type"><option>Working-capital revolver</option><option>Term loan</option><option>Overdraft</option></select></label>
@@ -39,13 +41,29 @@
 <label>Proposed repayment source <input name="repayment" type="text" maxlength="500"></label>
 <label>Proposed security <input name="security" type="text" maxlength="500"></label>
 <label><input type="checkbox" name="hypothetical"> Hypothetical facility</label></fieldset>
-<fieldset><legend>Evidence review</legend><p>Check the filing page before including evidence. Confirm each calculation and its inputs. For an accounts note or management explanation, record what it means for repayment.</p><div id="memoRows"></div></fieldset>
+<fieldset><legend>Evidence review</legend><p>Check the filing page before including evidence. Confirm each calculation and its inputs. For an accounts note or management explanation, record what it means for repayment.</p><label><input id="memoApproveAll" type="checkbox"> Approve all evidence</label><p class="small">Marks unreviewed items as confirmed. Corrections and exclusions are preserved. Uncheck to clear confirmations. Save the review to apply your changes.</p><div id="memoRows"></div></fieldset>
 <label class="field">Analyst recommendation <textarea name="analyst_view" maxlength="4000"></textarea></label>
-<div class="toolbar"><button type="submit" value="save">Save review</button><button type="submit" value="draft" class="primary">Generate draft credit memo</button></div>
-</form><p role="status" id="memoStatus"></p><pre id="memoDraft" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+<details><summary>CAMPARI analyst review (optional)</summary><p>Record a separate conclusion for each area with supporting sources. These are analyst judgements, not independent verification. Confirming filing evidence does not complete these checks. A repayment conclusion cannot override failed financial checks.</p><div id="campariReviewFields"></div></details>
+<details><summary>Repayment forecast and lender policy (optional; required for an approval recommendation)</summary>
+<p>Use borrower-only GBP amounts covering the same forecast horizon. Cash available must be after tax, working capital and capital expenditure. Total debt service must include existing and proposed principal, interest and lease payments without double counting. These are analyst-supplied inputs, not extracted facts.</p>
+<label>Forecast source and date <input name="case_forecast_source" type="text" maxlength="1000"></label>
+<label>Lender policy reference <input name="case_policy_source" type="text" maxlength="1000"></label>
+<label>Forecast horizon (months) <input name="case_horizon_months" type="number" min="1" max="600"></label>
+<label>Base cash available for debt service (GBP) <input name="case_cash_available_gbp" type="number" step="0.01"></label>
+<label>Downside cash available for debt service (GBP) <input name="case_downside_cash_available_gbp" type="number" step="0.01"></label>
+<label>Total scheduled debt service (GBP) <input name="case_total_debt_service_gbp" type="number" min="0.01" step="0.01"></label>
+<label>Policy minimum DSCR (times) <input name="case_minimum_dscr" type="number" min="1" max="100" step="0.01"></label>
+<label>Facility runbook checks and supporting evidence <textarea name="case_runbook_checks" maxlength="4000" placeholder="Explain peak borrowing and clean-down or amortisation, cash restrictions, security, covenant compliance and resolution of the historical risks."></textarea></label>
+<label>Conditions before drawdown <textarea name="case_conditions" maxlength="2000"></textarea></label>
+<label><input name="case_reviewed" type="checkbox"> I have reviewed these sources for this borrower and facility, reconciled the forecast and completed the facility checks.</label>
+</details>
+<div class="toolbar"><button type="submit" value="save">Save review</button><button type="submit" value="registry">Refresh registry evidence</button><button type="submit" value="draft" class="primary">Generate draft credit memo</button></div>
+</form></details><p role="status" id="memoStatus"></p><section id="memoAssessment" class="card" aria-label="Credit assessment" hidden></section><details><summary>Full memo and evidence appendix</summary><pre id="memoDraft" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details>
 </section>
 <details><summary>Session activity</summary><div id="log"></div><button id="clear">Clear activity</button><div class="meta">Session: <span id="sid"></span></div></details>
 </main>
+<link rel="stylesheet" href="/report-boards.css">
+<script src="/report-boards.js"></script>
 <script>
   function showStatus(message, kind = "") {
     const el = document.getElementById("status");
@@ -246,6 +264,382 @@
 
   let memoReport = null;
   const memoForm = document.getElementById("memoForm");
+  globalThis.ReportBoards?.prepareForm(memoForm);
+  const CAMPARI_AREAS = ["character", "ability", "means", "purpose", "amount", "repayment", "insurance"];
+  function campariStatus(status) {
+    return {supported:"Supported", concern:"Concern", insufficient_evidence:"Insufficient evidence"}[status] || status;
+  }
+  function renderCampariReviews(reviews) {
+    const container = document.getElementById("campariReviewFields");
+    container.replaceChildren();
+    for (const area of CAMPARI_AREAS) {
+      const card = document.createElement("fieldset");
+      card.innerHTML = `<legend>${area[0].toUpperCase() + area.slice(1)}</legend><label>Conclusion <select name="cr_${area}_status"><option value="">Not assessed</option><option value="supported">Supported</option><option value="concern">Concern</option><option value="insufficient_evidence">Insufficient evidence</option></select></label><label>Rationale and risk resolution <textarea name="cr_${area}_rationale" maxlength="2000"></textarea></label><label>Source document, date and page <input type="text" name="cr_${area}_source_reference" maxlength="1000"></label><label>Reviewed source evidence IDs (comma-separated; not calculated rows) <input type="text" name="cr_${area}_evidence_ids"></label><label><input class="campari-reviewed" type="checkbox" name="cr_${area}_reviewed"> I have reviewed this conclusion and its sources for this facility.</label>`;
+      const review = reviews?.[area];
+      if (review) {
+        for (const field of ["status", "rationale", "source_reference"]) card.querySelector(`[name="cr_${area}_${field}"]`).value = review[field] || "";
+        card.querySelector(`[name="cr_${area}_evidence_ids"]`).value = (review.evidence_ids || []).join(", ");
+        card.querySelector(".campari-reviewed").checked = review.reviewed;
+      }
+      container.append(card);
+    }
+  }
+  function renderCampariAssessment(campari, panel) {
+    if (campari.management) {
+      const management = campari.management;
+      const heading = document.createElement("h3");
+      heading.textContent = "Management assessment";
+      panel.append(heading);
+      if (management.automatic_draft) {
+        const draft = management.automatic_draft;
+        const notice = document.createElement("p");
+        notice.textContent = draft.message;
+        panel.append(notice);
+        if (draft.content) {
+          for (const [label, points] of [["Draft strengths", draft.content.strengths], ["Draft gaps", draft.content.gaps], ["Draft execution risks", draft.content.execution_risks]]) {
+            for (const point of points) {
+              const text = document.createElement("p");
+              text.textContent = `${label}: ${point.text} [${point.evidence_id}]`;
+              const source = campari.ability.evidence.find(item => item.evidence_id === point.evidence_id);
+              const details = document.createElement("details");
+              const title = document.createElement("summary");
+              title.textContent = "Supporting biography quotation";
+              const quote = document.createElement("blockquote");
+              quote.textContent = point.quotation;
+              const link = document.createElement("a");
+              link.textContent = "Published biography";
+              const url = safeUrl(source?.source_url);
+              if (url) { link.href = url; link.target = "_blank"; link.rel = "noopener"; }
+              details.append(title, quote, link);
+              panel.append(text, details);
+            }
+          }
+          for (const item of draft.content.reanchored_selections || []) {
+            const details = document.createElement("details");
+            const title = document.createElement("summary");
+            title.textContent = `Source selection adjusted: ${item.category.replaceAll("_", " ")} · ${item.topic.replaceAll("_", " ")}`;
+            const text = document.createElement("p");
+            text.textContent = `Same biography [${item.source_evidence_id}]. Original: ${item.quotation} Replacement: ${item.replacement_quotation}`;
+            details.append(title, text);
+            panel.append(details);
+          }
+          for (const item of draft.content.rejected_selections || []) {
+            const text = document.createElement("p");
+            text.textContent = `Withheld ${item.category.replaceAll("_", " ")} · ${item.topic.replaceAll("_", " ")}: ${item.reason.replaceAll("_", " ")} [${item.source_evidence_id || item.evidence_id}/${item.quote_id}]`;
+            panel.append(text);
+          }
+        }
+      }
+      const statements = ["Borrower responsibilities: " + management.borrower];
+      for (const point of management.strengths) statements.push("Experience and strengths (reviewer interpretation): " + point.text + " [" + point.evidence_ids.join(", ") + "]");
+      statements.push("Gaps: " + management.gaps.join(" "));
+      for (const point of management.execution_risks) statements.push("Execution risk: " + point.text + " [" + point.evidence_ids.join(", ") + "]");
+      for (const statement of statements) {
+        const paragraph = document.createElement("p");
+        paragraph.textContent = statement;
+        panel.append(paragraph);
+      }
+    }
+    const table = document.createElement("table");
+    table.style.width = "100%";
+    table.innerHTML = '<caption>CAMPARI assessment</caption><thead><tr><th scope="col">Area</th><th scope="col">Status</th><th scope="col">Assessment and evidence</th></tr></thead>';
+    const body = document.createElement("tbody");
+    for (const area of CAMPARI_AREAS) {
+      const section = campari[area];
+      const row = document.createElement("tr");
+      const label = document.createElement("th");
+      label.scope = "row";
+      label.textContent = area[0].toUpperCase() + area.slice(1);
+      const status = document.createElement("td");
+      status.textContent = campariStatus(section.status);
+      const content = document.createElement("td");
+      if (section.writeup) {
+        for (const paragraph of section.writeup.paragraphs) {
+          const heading = document.createElement("h4");
+          heading.textContent = paragraph.label;
+          const text = document.createElement("p");
+          text.textContent = paragraph.text;
+          content.append(heading, text);
+        }
+        const references = document.createElement("details");
+        references.className = "citation-row";
+        const referenceTitle = document.createElement("summary");
+        const referenceIds = [...new Set(section.writeup.evidence_ids)];
+        referenceTitle.textContent = `Evidence references (${referenceIds.length})`;
+        const referenceList = document.createElement("p");
+        referenceList.textContent = referenceIds.join(", ") || "No reviewed source cited; see stated limitations.";
+        references.append(referenceTitle, referenceList);
+        content.append(references);
+        const details = document.createElement("details");
+        const title = document.createElement("summary");
+        title.textContent = "Full questions and risk register";
+        details.append(title);
+        for (const [label, values] of [["Question", section.questions], ["Risk", section.risks]]) {
+          for (const value of values) {
+            const text = document.createElement("p");
+            text.textContent = label + ": " + value;
+            details.append(text);
+          }
+        }
+        content.append(details);
+        row.append(label, status, content);
+        body.append(row);
+        continue;
+      }
+      const conclusion = document.createElement("p");
+      conclusion.textContent = (section.financial_coverage ? "Partial conclusion: " : "") + section.conclusion;
+      content.append(conclusion);
+      if (section.character_coverage) {
+        const coverage = section.character_coverage;
+        for (const [title, statements] of [
+          ["Evidenced", coverage.evidenced.length ? coverage.evidenced.map(item => `${item.summary} [${item.evidence_id}]`) : ["No reviewed Character sources available."]],
+          ["Unchecked — not adverse findings", coverage.unchecked],
+          [`Analyst judgement — ${coverage.judgement_status}`, [coverage.analyst_judgement]]
+        ]) {
+          const heading = document.createElement("h4");
+          heading.textContent = title;
+          content.append(heading);
+          for (const statement of statements) {
+            const text = document.createElement("p");
+            text.textContent = statement;
+            content.append(text);
+          }
+        }
+      }
+      if (section.financial_coverage) {
+        const coverage = section.financial_coverage;
+        if (coverage.supplied_inputs?.length) {
+          const heading = document.createElement("h4");
+          heading.textContent = "Supplied inputs — not independently verified";
+          content.append(heading);
+          for (const item of coverage.supplied_inputs) {
+            const text = document.createElement("p");
+            text.textContent = `${item.provenance.replaceAll("_", " ")}: ${item.summary} ${item.source_reference}`;
+            content.append(text);
+          }
+        }
+        for (const [title, statements] of [
+          ["Evidenced findings", coverage.evidenced_findings.length ? coverage.evidenced_findings.map(item => `${item.category} · ${item.scope}: ${item.summary} [${item.evidence_ids.join(", ")}]`) : ["No reviewed source findings available."]],
+          ["Unchecked — not adverse findings", coverage.unchecked],
+          [`Analyst judgement — ${coverage.judgement_status}`, [coverage.analyst_judgement]]
+        ]) {
+          const heading = document.createElement("h4");
+          heading.textContent = title;
+          content.append(heading);
+          for (const statement of statements) {
+            const text = document.createElement("p");
+            text.textContent = statement;
+            content.append(text);
+          }
+        }
+      }
+      if (section.status === "concern" && section.risks.length) {
+        const concern = document.createElement("p");
+        concern.textContent = "Key concern: " + section.risks.at(-1);
+        content.append(concern);
+      }
+      const details = document.createElement("details");
+      const title = document.createElement("summary");
+      title.textContent = `${section.evidence.length} sources · questions, risks and gaps`;
+      details.append(title);
+      for (const evidence of section.evidence) {
+        const text = document.createElement("p");
+        text.textContent = `${evidence.scope} · ${evidence.period} · ${evidence.summary} `;
+        const link = document.createElement("a");
+        link.textContent = `[${evidence.evidence_id}]`;
+        const url = safeUrl(evidence.source_url);
+        if (url) { link.href = url; link.target = "_blank"; link.rel = "noopener"; }
+        text.append(link);
+        details.append(text);
+      }
+      for (const [label, values] of [["Question", section.questions], ["Risk", section.risks], ["Required", section.missing_information]]) {
+        for (const value of values) {
+          const text = document.createElement("p");
+          text.textContent = label + ": " + value;
+          details.append(text);
+        }
+      }
+      if (section.analyst_review) {
+        const text = document.createElement("p");
+        const review = section.analyst_review;
+        text.textContent = `Analyst review (${review.reviewed ? "confirmed" : "unconfirmed"}): ${review.source_reference} [${review.evidence_ids.join(", ")}] — ${review.rationale}`;
+        details.append(text);
+      }
+      content.append(details);
+      row.append(label, status, content);
+      body.append(row);
+    }
+    table.append(body);
+    panel.append(table);
+  }
+  function renderCreditReport(assessment, panel) {
+    const report = assessment.credit_report;
+    if (globalThis.ReportBoards && report.dashboard) {
+      globalThis.ReportBoards.credit(assessment, panel, detail => renderCreditReport(
+        {...assessment, credit_report: {...report, dashboard: null}}, detail
+      ), renderCampariAssessment);
+      return;
+    }
+    const addParagraph = (title, text, ids = []) => {
+      const heading = document.createElement("h3"); heading.textContent = title;
+      const paragraph = document.createElement("p"); paragraph.textContent = text;
+      panel.append(heading, paragraph);
+      if (ids.length) {
+        const refs = document.createElement("p"); refs.className = "citation-row";
+        refs.textContent = "Evidence IDs (reading order): " + ids.join(", "); panel.append(refs);
+      }
+    };
+    addParagraph("Credit view", report.credit_view);
+    for (const [title, points] of [["Credit strengths", report.strengths], ["Credit concerns", report.concerns]]) {
+      for (const point of points) addParagraph(title, point.text, point.evidence_ids);
+    }
+    addParagraph("Multi-year financial indicators", report.comparison_basis);
+    const histories = assessment.financial_history?.series || [];
+    const groups = new Map();
+    for (const series of histories) {
+      const key = `${series.scope} · ${series.currency} · ${series.accounting_basis}`;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(series);
+    }
+    const format = (value, unit, currency) => {
+      if (value === null || value === undefined) return "—";
+      const n = Number(value);
+      return unit === "GBP" ? `${currency} ${(n / 1000000).toFixed(1)}m` : `${n.toFixed(2)}${unit === "%" ? "%" : "×"}`;
+    };
+    for (const [label, seriesList] of groups) {
+      const periods = [...new Set(seriesList.flatMap(s => s.points.map(p => p.period)))].sort();
+      const wrap = document.createElement("div"); wrap.style.overflowX = "auto";
+      const table = document.createElement("table");
+      const caption = document.createElement("caption"); caption.textContent = label;
+      const head = document.createElement("thead"); const header = document.createElement("tr");
+      for (const text of ["Metric", ...periods, "Latest movement", "Evidence IDs"] ) {
+        const cell = document.createElement("th"); cell.scope = "col"; cell.textContent = text; header.append(cell);
+      }
+      head.append(header); const body = document.createElement("tbody");
+      for (const series of seriesList) {
+        const row = document.createElement("tr"); const name = document.createElement("th");
+        name.scope = "row"; name.textContent = series.metric.replaceAll("_", " "); row.append(name);
+        for (const period of periods) {
+          const point = series.points.find(p => p.period === period);
+          const cell = document.createElement("td");
+          cell.textContent = format(point?.value, series.unit, series.currency) + (point?.status === "revised_comparative" ? " †" : "");
+          row.append(cell);
+        }
+        const movement = series.movements.at(-1); const change = document.createElement("td");
+        if (!movement) change.textContent = "Insufficient comparable history";
+        else if (movement.status === "withheld") change.textContent = "Withheld: " + movement.qualification;
+        else {
+          change.textContent = (movement.unit === "percentage points" ? Number(movement.absolute_change).toFixed(2) + " pp" : format(movement.absolute_change, series.unit, series.currency)) +
+            (movement.percentage_change !== null ? ` (${Number(movement.percentage_change).toFixed(2)}%)` : "") +
+            (movement.status === "qualified" ? " · qualified" : "");
+        }
+        row.append(change);
+        const ids = document.createElement("td"); ids.textContent = [...new Set(series.points.flatMap(p => p.evidence_ids))].join(", "); row.append(ids);
+        body.append(row);
+        const audit = document.createElement("details"); const title = document.createElement("summary");
+        title.textContent = series.metric.replaceAll("_", " ") + " · source versions and comparison basis"; audit.append(title);
+        for (const point of series.points) {
+          const text = document.createElement("p");
+          text.textContent = `${point.period}: ${point.qualification} ` + point.versions.map(v => `[${v.evidence_id}] filed-period ${v.filing_period || "unverified"}, source amount ${v.value}`).join("; "); audit.append(text);
+        }
+        if (movement) { const text = document.createElement("p"); text.textContent = movement.qualification; audit.append(text); }
+        wrap.append(audit);
+      }
+      table.append(caption, head, body);
+      const scroll = document.createElement("div"); scroll.style.overflowX = "auto"; scroll.append(table);
+      panel.append(scroll, wrap);
+    }
+    const gaps = assessment.financial_history?.gaps || [];
+    if (gaps.length) {
+      const details = document.createElement("details"); const title = document.createElement("summary");
+      title.textContent = "Historical coverage gaps"; details.append(title);
+      for (const gap of gaps) { const text = document.createElement("p"); text.textContent = gap; details.append(text); }
+      panel.append(details);
+    }
+    for (const point of [...report.movements, ...(report.group_movements || []), report.liquidity]) addParagraph(point.title, point.text, point.evidence_ids);
+  }
+  function renderCreditAssessment(assessment) {
+    const panel = document.getElementById("memoAssessment");
+    panel.replaceChildren();
+    panel.hidden = !assessment;
+    if (!assessment) return;
+    const heading = document.createElement("h2");
+    heading.textContent = assessment.recommendation;
+    const summary = document.createElement("p");
+    summary.textContent = assessment.summary;
+    panel.append(heading, summary);
+    if (assessment.knowledge) {
+      const knowledge = assessment.knowledge;
+      const details = document.createElement("details");
+      const title = document.createElement("summary");
+      title.textContent = "Sector profile and metric coverage";
+      const profile = document.createElement("p");
+      profile.textContent = `${knowledge.selection.profile.replaceAll("_", " ")} · ${knowledge.selection.status}. ${knowledge.selection.reason}`;
+      details.append(title, profile);
+      for (const metric of knowledge.metrics) {
+        const item = document.createElement("p");
+        const formattedValue = metric.value === null ? "" : Number(metric.value).toLocaleString("en-GB", { maximumFractionDigits: 2 });
+        item.textContent = `${metric.scope} · ${metric.metric.replaceAll("_", " ")} · ${metric.status.replaceAll("_", " ")}${metric.value !== null ? `: ${formattedValue} ${metric.unit}` : ""} · ${metric.period || "period unavailable"}. ${metric.limitation}`;
+        details.append(item);
+      }
+      panel.append(details);
+    }
+    if (assessment.credit_report) {
+      renderCreditReport(assessment, panel);
+      if (globalThis.ReportBoards && assessment.credit_report.dashboard) {
+        const note = document.createElement("p"); note.className = "small";
+        note.textContent = assessment.decision_authority; panel.append(note);
+        return;
+      }
+      if (assessment.campari) {
+        const details = document.createElement("details"); const title = document.createElement("summary");
+        title.textContent = "Detailed CAMPARI assessment"; details.append(title);
+        renderCampariAssessment(assessment.campari, details); panel.append(details);
+      }
+    } else if (assessment.campari) renderCampariAssessment(assessment.campari, panel);
+    const list = document.createElement("ul");
+    for (const finding of assessment.campari ? [] : assessment.findings.filter(item => item.reason.length < 400)) {
+      const item = document.createElement("li");
+      item.textContent = finding.category + ": " + finding.reason + (finding.evidence_ids.length ? " [" + finding.evidence_ids.join(", ") + "]" : "");
+      list.append(item);
+    }
+    panel.append(list);
+    const requirements = document.createElement("details");
+    const title = document.createElement("summary");
+    title.textContent = "Information required before a decision";
+    requirements.append(title);
+    for (const requirement of assessment.required_information) {
+      const item = document.createElement("p");
+      item.textContent = requirement;
+      requirements.append(item);
+    }
+    if (assessment.required_information.length) panel.append(requirements);
+    const note = document.createElement("p");
+    note.className = "small";
+    note.textContent = assessment.decision_authority + " Detailed calculations and cited disclosures follow below.";
+    panel.append(note);
+  }
+  const memoApproveAll = document.getElementById("memoApproveAll");
+  function syncEvidenceApproval() {
+    const choices = [...document.querySelectorAll("#memoRows select")]
+      .filter(choice => choice.value === "" || choice.value === "confirmed");
+    const confirmed = choices.filter(choice => choice.value === "confirmed").length;
+    memoApproveAll.disabled = choices.length === 0;
+    memoApproveAll.checked = choices.length > 0 && confirmed === choices.length;
+    memoApproveAll.indeterminate = confirmed > 0 && confirmed < choices.length;
+  }
+  memoApproveAll.addEventListener("change", () => {
+    for (const choice of document.querySelectorAll("#memoRows select")) {
+      if (choice.value === "" || choice.value === "confirmed") {
+        choice.value = memoApproveAll.checked ? "confirmed" : "";
+      }
+    }
+    syncEvidenceApproval();
+    document.getElementById("memoDraft").textContent = "";
+    document.getElementById("memoAssessment").hidden = true;
+    document.getElementById("memoStatus").textContent = "Unsaved changes.";
+  });
+  document.getElementById("memoRows").addEventListener("change", syncEvidenceApproval);
   function openMemo(report) {
     memoReport = report;
     const workspace = report?.memo_workspace;
@@ -257,12 +651,19 @@
       return;
     }
     memoForm.reset();
+    document.getElementById("memoInputDetails").open = !workspace.draft;
+    renderCampariReviews(workspace.facility?.campari_reviews);
     const fields = memoForm.elements;
     const borrower = report.approved_company;
     document.getElementById("memoBorrower").textContent = borrower.company_name + " (" + borrower.company_number + ")";
     for (const [name, value] of Object.entries(workspace.facility || {})) {
+      if (name === "repayment_case" || name === "campari_reviews") continue;
       if (name === "hypothetical") fields[name].checked = value;
       else fields[name].value = value ?? "";
+    }
+    for (const [name, value] of Object.entries(workspace.facility?.repayment_case || {})) {
+      if (name === "reviewed") fields.case_reviewed.checked = value;
+      else fields["case_" + name].value = value ?? "";
     }
     fields.analyst_view.value = workspace.analyst_view || "";
     const rows = document.getElementById("memoRows");
@@ -271,10 +672,10 @@
     for (const row of workspace.rows) {
       const card = document.createElement("details");
       card.dataset.id = row.id;
-      card.innerHTML = '<summary></summary><blockquote></blockquote><a target="_blank" rel="noopener">Open filing page</a> <label>Review <select><option value="">Unreviewed</option><option value="confirmed">Confirmed</option><option value="corrected">Corrected</option><option value="excluded">Excluded</option></select></label><label>Corrected value (printed units) <input class="replacement" type="number" step="0.01"></label><label>Reason <input class="reason" type="text" maxlength="500"></label>';
-      const category = {calculation:"Calculation", management:"Management explanation", note:"Accounts note"}[row.kind] || "Filed figure";
-      const displayValue = row.kind === "calculation" ? row.value + " using filed figures" : row.kind ? "" : row.value + " × £" + row.scale;
-      card.querySelector("summary").textContent = [category, row.metric.replaceAll("_"," "), row.scope, row.period, displayValue, "p. " + row.page, row.id].filter(Boolean).join(" · ");
+      card.innerHTML = '<summary></summary><blockquote></blockquote><a target="_blank" rel="noopener">Open source</a> <label>Review <select><option value="">Unreviewed</option><option value="confirmed">Confirmed</option><option value="corrected">Corrected</option><option value="excluded">Excluded</option></select></label><label>Corrected value (printed units) <input class="replacement" type="number" step="0.01"></label><label>Reason <input class="reason" type="text" maxlength="500"></label>';
+      const category = row.metric === "registered_director" ? "Borrower registered director" : ["management_background", "management_biography"].includes(row.metric) ? "Corporate/group website roles — borrower appointment unverified" : row.metric === "issuer_website_candidate" ? "Filing website reference" : {regulatory:"Published regulatory disclosure", calculation:"Calculation", management:"Management explanation", note:"Accounts note", registry:"Registry record", research:"Management research"}[row.kind] || "Filed figure";
+      const displayValue = row.kind === "regulatory" ? `${row.value}% · ${row.reporting_basis} ${row.averaging_window || ""} · entity ${row.company_number}` : row.kind === "calculation" ? row.value + " using filed figures" : row.kind ? "" : row.value + " × £" + row.scale;
+      card.querySelector("summary").textContent = [category, row.metric.replaceAll("_"," "), row.scope, row.period, displayValue, row.page ? "p. " + row.page : "", row.id].filter(Boolean).join(" · ");
       if (row.kind) {
         card.querySelector("option[value=corrected]").remove();
         card.querySelector(".replacement").closest("label").style.display = "none";
@@ -284,7 +685,7 @@
       card.querySelector("a").href = safeUrl(row.url);
       if (row.scope_evidence) {
         const basis = document.createElement("p");
-        basis.textContent = "Scope evidence on p. " + row.page + " (" + row.scope_evidence.issuer_header + "): " + row.scope_evidence.quotation;
+        basis.textContent = "Scope evidence on p. " + row.page + " (" + (row.scope_evidence.issuer_header || row.scope_evidence.basis || "source review") + "): " + row.scope_evidence.quotation;
         card.querySelector("blockquote").after(basis);
       }
       if (row.attribution) card.querySelector("blockquote").append(document.createTextNode(" — " + row.attribution));
@@ -296,11 +697,20 @@
       }
       rows.append(card);
     }
+    syncEvidenceApproval();
     document.getElementById("memoDraft").textContent = workspace.draft?.text || "";
+    renderCreditAssessment(workspace.draft?.assessment);
     document.getElementById("memoStatus").textContent = "";
   }
-  memoForm.addEventListener("input", () => {
+  memoForm.addEventListener("input", event => {
+    const area = event.target.name?.match(/^cr_(\w+)_/u)?.[1];
+    if (!area && event.target.name !== "case_reviewed") memoForm.elements.case_reviewed.checked = false;
+    for (const reviewArea of CAMPARI_AREAS) {
+      const review = memoForm.elements[`cr_${reviewArea}_reviewed`];
+      if (review && ((!area && event.target.name !== "case_reviewed") || (area === reviewArea && event.target.name !== `cr_${area}_reviewed`))) review.checked = false;
+    }
     document.getElementById("memoDraft").textContent = "";
+    document.getElementById("memoAssessment").hidden = true;
     document.getElementById("memoStatus").textContent = "Unsaved changes.";
   });
   memoForm.addEventListener("submit", async event => {
@@ -308,6 +718,7 @@
     const report = memoReport;
     const form = memoForm.elements;
     const generate = event.submitter?.value === "draft";
+    const refreshRegistry = event.submitter?.value === "registry";
     const reviews = {};
     const status = document.getElementById("memoStatus");
     for (const card of document.querySelectorAll("#memoRows details")) {
@@ -325,21 +736,42 @@
     const facility = {facility_type:form.facility_type.value, amount_gbp:form.amount_gbp.value || null,
       purpose:form.purpose.value, tenor_months:Number(form.tenor_months.value) || null, repayment:form.repayment.value || null,
       security:form.security.value || null, hypothetical:form.hypothetical.checked};
-    status.textContent = generate ? "Preparing the draft…" : "Saving…";
+    facility.campari_reviews = {};
+    for (const area of CAMPARI_AREAS) {
+      const value = name => form[`cr_${area}_${name}`];
+      if (!value("status").value) continue;
+      facility.campari_reviews[area] = {
+        status:value("status").value, rationale:value("rationale").value.trim(),
+        source_reference:value("source_reference").value.trim(),
+        evidence_ids:value("evidence_ids").value.split(",").map(id => id.trim()).filter(Boolean),
+        reviewed:value("reviewed").checked
+      };
+    }
+    const caseNames = ["forecast_source", "policy_source", "horizon_months", "cash_available_gbp", "downside_cash_available_gbp", "total_debt_service_gbp", "minimum_dscr", "runbook_checks", "conditions"];
+    if (caseNames.some(name => form["case_" + name].value.trim()) || form.case_reviewed.checked) {
+      const repaymentCase = Object.fromEntries(caseNames.map(name => [name, form["case_" + name].value.trim()]));
+      repaymentCase.horizon_months = Number(repaymentCase.horizon_months);
+      repaymentCase.reviewed = form.case_reviewed.checked;
+      facility.repayment_case = repaymentCase;
+    }
+    status.textContent = refreshRegistry ? "Refreshing Companies House evidence…" : generate ? "Preparing the draft…" : "Saving…";
     const controls = [...memoForm.elements];
     controls.forEach(control => control.disabled = true);
     try {
       const response = await apiFetch("/api/credit-memo", {method:"POST", headers:{"Content-Type":"application/json"},
         body:JSON.stringify({session_id:sid, generated_at:report.generated_at, revision:report.memo_workspace.revision,
-          reviews, facility, analyst_view:form.analyst_view.value, generate})});
+          reviews, facility, analyst_view:form.analyst_view.value, generate, refresh_registry:refreshRegistry})});
       const data = await readResponseBody(response);
       if (!response.ok) throw new Error(dataToText(data));
       if (report !== memoReport) return;
       openMemo({...report, memo_workspace:data});
-      status.textContent = generate ? "Draft saved." : "Review saved.";
+      status.textContent = refreshRegistry ? "Registry evidence refreshed. Review new or changed items before generating the memo." : generate ? "Draft saved." : "Review saved.";
     } catch (error) {
       if (report === memoReport) status.textContent = String(error);
-    } finally { controls.forEach(control => control.disabled = false); }
+    } finally {
+      controls.forEach(control => control.disabled = false);
+      syncEvidenceApproval();
+    }
   });
 
   function clearRenderedReport() {
@@ -354,6 +786,7 @@
   function renderReport(text, displayText) {
     latestReportText = String(text ?? "");
     reportContent.innerHTML = renderEvidence(displayText ?? latestReportText);
+    globalThis.ReportBoards?.research(reportContent);
     reportMeta.textContent = latestReportText
       ? "Evidence report ready · Review source coverage and limitations below."
       : "No report generated yet.";

@@ -11,8 +11,6 @@ from typing import Literal
 from urllib.parse import urlsplit
 
 import httpx
-from google.adk.models.llm_request import LlmRequest
-from google.genai import types
 from pydantic import ConfigDict, Field, create_model
 
 from .document_context import canonical_name
@@ -31,6 +29,7 @@ from .peer_discovery_models import (
     ResearchStep,
 )
 from .research_requests import active_budget, post_json, report_progress
+from .structured_model import model_text, structured_request
 from .validation import parse_model_json
 
 PRODUCTS = {
@@ -245,22 +244,9 @@ def matching_facets(subject, candidate):
 
 
 async def ask_model(schema, prompt, *, max_output_tokens=500):
-    request = LlmRequest(
-        contents=[types.Content(role="user", parts=[types.Part(text=prompt)])],
-        config=types.GenerateContentConfig(
-            temperature=0,
-            max_output_tokens=max_output_tokens,
-            response_mime_type="application/json",
-            response_schema=schema,
-        ),
-    )
-    text = ""
+    request = structured_request(prompt, schema, max_output_tokens=max_output_tokens)
     async with asyncio.timeout(65):
-        async for response in agent_model().generate_content_async(request, stream=False):
-            if response.error_code:
-                raise ValueError("Peer discovery model failed")
-            if response.content:
-                text += "".join(p.text for p in response.content.parts or [] if p.text)
+        text = await model_text(agent_model(), request, error_message="Peer discovery model failed")
     return schema.model_validate(parse_model_json(text))
 
 
@@ -749,6 +735,9 @@ async def prioritize_directory_lead(proposals, audit, guidance):
     return [first, *(p for p in proposals if p.source_id != first.source_id)]
 
 
+PEER_VERIFICATION_SECONDS = 45
+
+
 async def verify_proposals(
     proposals,
     sources,
@@ -764,6 +753,8 @@ async def verify_proposals(
     sector,
 ):
     for selected in proposals[:8]:
+        if sum(c.status == "shortlisted" for c in audit.candidates) >= 3:
+            break
         try:
             proposal = grounded_candidate(selected.name, selected.source_id, sources)
         except ValueError:
@@ -783,113 +774,118 @@ async def verify_proposals(
         )
         audit.candidates.append(decision)
         try:
-            validate_quote(proposal, sources)
-            if canonical_name(proposal.name) in aliases or (
-                brand and canonical_name(proposal.name).startswith(brand)
-            ):
-                raise ValueError("Subject brand or trading-name alias; not an independent peer")
-            if canonical_name(proposal.name) not in canonical_name(proposal.quote):
-                raise ValueError("Candidate name is not present in its quoted discovery source")
-            resolution = await registry_tool(
-                "resolve_company", {"identifier_or_name": proposal.name}
-            )
-            candidates = resolution.get("candidates", [])[:20]
-            exact = exact_registry_candidate(proposal.name, candidates)
-            legal_name = next(
-                (c["title"] for c in candidates if c["company_number"] == exact), None
-            )
-            if directory_seeds:
-                from .peer_directory import issuer_sources
-
-                pages = await issuer_sources(
-                    web, proposal.name, directory_seeds[proposal.name], legal_name, exact
+            async with asyncio.timeout(PEER_VERIFICATION_SECONDS):
+                validate_quote(proposal, sources)
+                if canonical_name(proposal.name) in aliases or (
+                    brand and canonical_name(proposal.name).startswith(brand)
+                ):
+                    raise ValueError("Subject brand or trading-name alias; not an independent peer")
+                if canonical_name(proposal.name) not in canonical_name(proposal.quote):
+                    raise ValueError("Candidate name is not present in its quoted discovery source")
+                resolution = await registry_tool(
+                    "resolve_company", {"identifier_or_name": proposal.name}
                 )
-            else:
-                pages = await web.issuer_pages(proposal.name)
+                candidates = resolution.get("candidates", [])[:20]
+                exact = exact_registry_candidate(proposal.name, candidates)
+                legal_name = next(
+                    (c["title"] for c in candidates if c["company_number"] == exact), None
+                )
+                if directory_seeds:
+                    from .peer_directory import issuer_sources
 
-            def verified_numbers(pages):
-                from .pillar3 import publisher_identity
+                    pages = await issuer_sources(
+                        web, proposal.name, directory_seeds[proposal.name], legal_name, exact
+                    )
+                else:
+                    pages = await web.issuer_pages(proposal.name)
 
-                if directory_seeds and exact:
-                    return (
-                        {exact}
+                def verified_numbers(pages):
+                    from .pillar3 import publisher_identity
+
+                    if directory_seeds and exact:
+                        return (
+                            {exact}
+                            if any(
+                                p.kind == "page_content"
+                                and publisher_identity(p.text, legal_name, exact)
+                                for p in pages
+                            )
+                            else set()
+                        )
+                    return {
+                        c["company_number"]
+                        for c in candidates
                         if any(
-                            p.kind == "page_content"
-                            and publisher_identity(p.text, legal_name, exact)
+                            p.kind == "page_content" and identity_quote(p.text, c["company_number"])
                             for p in pages
                         )
-                        else set()
-                    )
-                return {
-                    c["company_number"]
-                    for c in candidates
-                    if any(
-                        p.kind == "page_content" and identity_quote(p.text, c["company_number"])
-                        for p in pages
-                    )
-                }
+                    }
 
-            matches = verified_numbers(pages)
-            if len(matches) != 1 and exact:
-                pages += await web.issuer_pages(legal_name, exact)
                 matches = verified_numbers(pages)
-            if len(matches) != 1:
-                if directory_seeds and exact:
-                    raise ValueError(
-                        f"No issuer page verified {legal_name} with registration number {exact} "
-                        f"across {len(pages)} retrieved pages."
-                    )
-                raise ValueError("Brand-to-legal-entity match is missing or ambiguous")
-            peer_number = next(iter(matches))
-            if peer_number in seen:
-                raise ValueError("Subject alias or duplicate legal entity")
-            profile = await registry_tool("company_profile", {"company_number": peer_number})
-            if (
-                profile.get("company_number") != peer_number
-                or profile.get("company_status") != "active"
-            ):
-                raise ValueError("Registry identity or active status mismatch")
-            decision.company_number = peer_number
-            decision.profile = await complete_profile(
-                web,
-                profile["company_name"],
-                peer_number,
-                pages,
-                guidance,
-                sector,
-                audit.subject,
-            )
-            shared, missing = matching_facets(audit.subject, decision.profile)
-            if directory_seeds:
-                # Both verified issuer hosts are listed for the same switching
-                # service. Customer and geography overlap still need issuer quotes.
-                shared = sorted(set(shared) | {"current_accounts"})
-                missing = [gap for gap in missing if gap != "products"]
-            lending = BANK_PRODUCTS - {"savings", "current_accounts"}
-            if (
-                sector == "bank"
-                and {f.code for f in audit.subject.facets} & lending
-                and not set(shared) & lending
-                and not ("current_accounts" in shared and directory_seeds)
-            ):
-                missing.append("lending product focus (deposit overlap alone is insufficient)")
-            decision.shared_facets = shared
-            if missing:
-                raise ValueError("No supported overlap in " + ", ".join(missing))
-            seen.add(peer_number)
-            decision.status = "shortlisted"
-            await report_progress(
-                f"{decision.name}: registry identity and business overlap verified."
-            )
-            decision.reasons = [
-                "Issuer registration number matches the resolved legal entity.",
-                "Source-backed overlap: " + ", ".join(shared),
-                "Accounts, size and period checks still required; ownership independence is unverified.",
-            ]
-            if directory_seeds:
-                decision.reasons.append(
-                    "The Current Account Switch Service lists both issuers for the same account service."
+                if len(matches) != 1 and exact:
+                    pages += await web.issuer_pages(legal_name, exact)
+                    matches = verified_numbers(pages)
+                if len(matches) != 1:
+                    if directory_seeds and exact:
+                        raise ValueError(
+                            f"No issuer page verified {legal_name} with registration number {exact} "
+                            f"across {len(pages)} retrieved pages."
+                        )
+                    raise ValueError("Brand-to-legal-entity match is missing or ambiguous")
+                peer_number = next(iter(matches))
+                if peer_number in seen:
+                    raise ValueError("Subject alias or duplicate legal entity")
+                profile = await registry_tool("company_profile", {"company_number": peer_number})
+                if (
+                    profile.get("company_number") != peer_number
+                    or profile.get("company_status") != "active"
+                ):
+                    raise ValueError("Registry identity or active status mismatch")
+                decision.company_number = peer_number
+                decision.profile = await complete_profile(
+                    web,
+                    profile["company_name"],
+                    peer_number,
+                    pages,
+                    guidance,
+                    sector,
+                    audit.subject,
                 )
+                shared, missing = matching_facets(audit.subject, decision.profile)
+                if directory_seeds:
+                    # Both verified issuer hosts are listed for the same switching
+                    # service. Customer and geography overlap still need issuer quotes.
+                    shared = sorted(set(shared) | {"current_accounts"})
+                    missing = [gap for gap in missing if gap != "products"]
+                lending = BANK_PRODUCTS - {"savings", "current_accounts"}
+                if (
+                    sector == "bank"
+                    and {f.code for f in audit.subject.facets} & lending
+                    and not set(shared) & lending
+                    and not ("current_accounts" in shared and directory_seeds)
+                ):
+                    missing.append("lending product focus (deposit overlap alone is insufficient)")
+                decision.shared_facets = shared
+                if missing:
+                    raise ValueError("No supported overlap in " + ", ".join(missing))
+                seen.add(peer_number)
+                decision.status = "shortlisted"
+                await report_progress(
+                    f"{decision.name}: registry identity and business overlap verified."
+                )
+                decision.reasons = [
+                    "Issuer registration number matches the resolved legal entity.",
+                    "Source-backed overlap: " + ", ".join(shared),
+                    "Accounts, size and period checks still required; ownership independence is unverified.",
+                ]
+                if directory_seeds:
+                    decision.reasons.append(
+                        "The Current Account Switch Service lists both issuers for the same account service."
+                    )
+        except TimeoutError:
+            decision.reasons = [
+                "Issuer verification time budget exhausted; continuing with other leads."
+            ]
         except (ValueError, KeyError, TypeError, httpx.HTTPError) as exc:
             decision.reasons = [
                 str(exc)
@@ -899,9 +895,14 @@ async def verify_proposals(
 
 
 async def discover_web_peers(
-    pack, registry_tool, guidance, *, deadline=None, accounts=None, sector_query=None
+    pack, registry_tool, guidance, *, deadline=None, accounts=None, sector_query=None, previous=None
 ):
     guidance = guidance.split("## Web peer selection", 1)[-1]
+    if previous:
+        guidance += (
+            "\nPrevious candidate outcomes; find alternatives, do not relax eligibility: "
+            + json.dumps([{"name": c.name, "reasons": c.reasons[-2:]} for c in previous.candidates])
+        )
     audit = DiscoveryAudit()
     from .browser_research import enabled
 
@@ -950,6 +951,8 @@ async def discover_web_peers(
             )
             audit.research = state
             seen = {number}
+            if previous:
+                seen.update(c.company_number for c in previous.candidates if c.company_number)
             while state.available_actions:
                 budget = active_budget.get()
                 if not os.getenv("TAVILY_API_KEY", "").strip() or (
@@ -971,7 +974,14 @@ async def discover_web_peers(
                     if step.action == "switch_directory":
                         from .peer_directory import directory_leads
 
-                        sources, directory_seeds = await directory_leads(web, audit.subject)
+                        if previous:
+                            sources, directory_seeds = await directory_leads(
+                                web,
+                                audit.subject,
+                                exclude_names=[c.name for c in previous.candidates],
+                            )
+                        else:
+                            sources, directory_seeds = await directory_leads(web, audit.subject)
                     else:
                         query = (
                             f'"{brand or name}" competitors alternatives UK {terms}'
@@ -988,6 +998,9 @@ async def discover_web_peers(
                         if directory_seeds
                         else await propose_candidates(name, aliases, codes, sources, audit)
                     )
+                    if previous:
+                        rejected = {canonical_name(c.name) for c in previous.candidates}
+                        proposals = [p for p in proposals if canonical_name(p.name) not in rejected]
                     if directory_seeds:
                         proposals = await prioritize_directory_lead(proposals, audit, guidance)
                     await report_progress(
@@ -1006,18 +1019,18 @@ async def discover_web_peers(
                         guidance=guidance,
                         sector=sector,
                     )
-                    step.outcome = f"{len(proposals)} leads, {len(seen) - 1} verified peers."
+                    step.outcome = f"{len(proposals)} leads, {sum(c.status == 'shortlisted' for c in audit.candidates)} verified peers."
                 except (ValueError, KeyError, httpx.HTTPError, OSError) as exc:
                     step.outcome = f"Source unavailable ({type(exc).__name__})."
                 state.candidate_outcomes = [
                     f"{c.name}: {c.status}. " + " ".join(c.reasons[:1])
                     for c in audit.candidates[-8:]
                 ]
-                if len(seen) > 1:
+                if any(c.status == "shortlisted" for c in audit.candidates):
                     state.missing_evidence = "Compatible financial measurements from filed accounts"
                     break
                 state.missing_evidence = "An alternative source for a candidate whose legal identity and business overlap can be verified"
-            if len(seen) == 1:
+            if not any(c.status == "shortlisted" for c in audit.candidates):
                 audit.gaps.append(
                     "No verified peer. "
                     + (

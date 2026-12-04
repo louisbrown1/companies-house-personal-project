@@ -176,7 +176,12 @@ def test_filing_website_candidates_require_valid_identity_and_keep_provenance():
     assert browser.document_issuer_links(doc, "Examplebank Limited") == []
     doc["identity"]["verified"] = True
     assert browser.document_issuer_links(doc, "Examplebank Limited") == [
-        {"url": "https://www.examplebank.co.uk", "page": 7, "document_sha256": "abc"}
+        {
+            "url": "https://www.examplebank.co.uk",
+            "page": 7,
+            "document_sha256": "abc",
+            "excerpt": "www.examplebank.co.uk",
+        }
     ]
 
 

@@ -21,6 +21,7 @@ from reportlab.lib.units import mm
 from reportlab.platypus import LongTable, Paragraph, Preformatted, SimpleDocTemplate, Spacer
 from sqlalchemy.engine import make_url
 
+from .campari import validate_campari_references
 from .credit_memo import EvidenceReview, FacilityRequest, draft_memo, report_facts, reviewed_facts
 from .model_config import model_provider
 from .registry import call_registry_tool
@@ -406,6 +407,22 @@ async def health():
     return {"ok": True}
 
 
+@app.get("/report-boards.js")
+async def report_boards_script():
+    return Response(
+        Path(__file__).with_name("report-boards.js").read_text(encoding="utf-8"),
+        media_type="text/javascript",
+    )
+
+
+@app.get("/report-boards.css")
+async def report_boards_styles():
+    return Response(
+        Path(__file__).with_name("report-boards.css").read_text(encoding="utf-8"),
+        media_type="text/css",
+    )
+
+
 @app.get("/favicon.ico")
 async def favicon():
     return Response(status_code=204)
@@ -527,20 +544,29 @@ async def _background_report(sid, request, running, approved, prompt):
 
 
 async def _complete_report(sid, request, running, approved, prompt):
+    progress_lock = asyncio.Lock()
+
     async def progress(message):
         nonlocal running
-        running = await save_state(sid, request, running, progress=message)
+        async with progress_lock:
+            running = await save_state(sid, request, running, progress=message)
 
     facts = []
     capture = report_facts.set(facts)
     token = progress_sink.set(progress)
     try:
         response = await run_agent_turn_with_retries(approved, prompt)
+        from .verified_notes import apply_saved_verified_notes, verification_addendum
+
+        workspace = await asyncio.to_thread(
+            apply_saved_verified_notes, {"rows": facts, "revision": 0}
+        )
+        response = verification_addendum(response, workspace)
         record = {
             "session_id": sid,
             "approved_company": approved,
             "response": response,
-            "memo_workspace": {"rows": facts, "revision": 0},
+            "memo_workspace": workspace,
             "generated_at": datetime.now(timezone.utc).isoformat(),
         }
         await save_state(sid, request, running, running=None, report=record, report_error=None)
@@ -582,7 +608,9 @@ async def report_status(
             "error": "Report generation expired or the server stopped. No report was published.",
         }
     if state.get("report"):
-        record = state["report"]
+        from .dashboard import hydrate_report_dashboard
+
+        record = hydrate_report_dashboard(state["report"])
         return {
             **common,
             "status": "completed",
@@ -600,6 +628,7 @@ class MemoRequest(SessionRequest):
     reviews: dict[str, EvidenceReview] = Field(max_length=500)
     analyst_view: str = Field(default="", max_length=4000)
     generate: bool = False
+    refresh_registry: bool = False
 
 
 @app.post("/api/credit-memo")
@@ -618,14 +647,39 @@ async def credit_memo(req: MemoRequest, request: Request):
     rows = workspace["rows"]
     try:
         reviewed_facts(rows, req.reviews)
+        validate_campari_references(req.facility, rows, req.reviews)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
+    if req.refresh_registry:
+        if req.generate:
+            raise HTTPException(422, "Review refreshed registry evidence before generating a memo")
+        from .registry_relationships import enrich_appointments, merge_workspace, registry_rows
+
+        pack = await call_registry_tool(
+            "underwriting_pack",
+            {"company_number": state["approved"]["company_number"], "include_details": False},
+        )
+        if pack.get("company_number") != state["approved"]["company_number"]:
+            raise HTTPException(422, "Registry identity mismatch")
+        recovered = await enrich_appointments(registry_rows(pack), call_registry_tool)
+        updated = merge_workspace(
+            {
+                **workspace,
+                **req.model_dump(mode="json", include={"facility", "reviews", "analyst_view"}),
+            },
+            recovered,
+        )
+        await save_state(
+            req.session_id, request, state, report={**record, "memo_workspace": updated}
+        )
+        return updated
     draft = (
         await draft_memo(state["approved"], req.facility, rows, req.reviews, req.analyst_view)
         if req.generate
         else None
     )
     updated = {
+        **workspace,
         **req.model_dump(mode="json", include={"facility", "reviews", "analyst_view"}),
         "rows": rows,
         "revision": req.revision + 1,

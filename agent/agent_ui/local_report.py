@@ -6,11 +6,10 @@ import os
 from typing import Literal
 from urllib.parse import urlencode
 
-from google.adk.models.llm_request import LlmRequest
-from google.genai import types
 from pydantic import ConfigDict, Field, create_model
 
 from .accounts import collect_accounts
+from .evidence_builder import append_evidence
 from .executive_summary import render_executive_summary
 from .financial_health import add_financial_evidence
 from .model_config import agent_model, model_provider
@@ -22,9 +21,9 @@ from .review_sentiment import (
     analyse_review_snippets,
     company_review_search_tool,
 )
+from .structured_model import model_text, structured_request
 from .validation import (
     EvidenceBundle,
-    EvidenceItem,
     ReportValidationError,
     parse_model_json,
     validate_report,
@@ -36,20 +35,15 @@ def add_web_evidence(bundle, groups, web):
     groups["web"] = []
     groups["web_status"] = web["status"]
     for result in web["results"]:
-        eid = f"ev_{len(bundle.evidence) + 1:03d}"
-        bundle.evidence.append(
-            EvidenceItem.model_validate(
-                {
-                    "evidence_id": eid,
-                    "claim": "unverified_web_search_result",
-                    "source": {"url": result["url"], "kind": "search_result"},
-                    "verbatim_excerpt": result["excerpt"],
-                    "structured_fact": {"unverified_web_search_result": result},
-                    "confidence": 0.0,
-                }
-            )
+        append_evidence(
+            bundle.evidence,
+            claim="unverified_web_search_result",
+            source={"url": result["url"], "kind": "search_result"},
+            verbatim_excerpt=result["excerpt"],
+            structured_fact={"unverified_web_search_result": result},
+            confidence=0.0,
+            group=groups["web"],
         )
-        groups["web"].append(eid)
     bundle.uncertainty.append(
         f"Tavily web search status: {web['status']}. {len(web['results'])} candidate sources retained. "
         "Search snippets are not full-page verification; company identity matches, review authenticity, "
@@ -76,18 +70,15 @@ def build_evidence(pack, competition, search_args):
     ]
 
     def add(group, label, value, url):
-        eid = f"ev_{len(evidence) + 1:03d}"
-        evidence.append(
-            dict(
-                evidence_id=eid,
-                claim=label,
-                source=dict(url=url, kind="companies_house_api"),
-                verbatim_excerpt="",
-                structured_fact={label: value},
-                confidence=1.0,
-            )
+        append_evidence(
+            evidence,
+            group=groups[group],
+            claim=label,
+            source=dict(url=url, kind="companies_house_api"),
+            verbatim_excerpt="",
+            structured_fact={label: value},
+            confidence=1.0,
         )
-        groups[group].append(eid)
 
     profile = pack["profile"]
     for field in (
@@ -184,21 +175,13 @@ async def select_highlights(bundle, user_text):
         __config__=ConfigDict(extra="forbid"),
         selected_ids=(list[Literal[tuple(ids)]], Field(max_length=5)),
     )
-    request = LlmRequest(
-        contents=[types.Content(role="user", parts=[types.Part(text=prompt)])],
-        config=types.GenerateContentConfig(
-            temperature=0,
-            max_output_tokens=128,
-            response_mime_type="application/json",
-            response_schema=schema,
-        ),
+    request = structured_request(prompt, schema, max_output_tokens=128)
+    text = await model_text(
+        agent_model(),
+        request,
+        error_message="Local model could not select evidence",
+        error_type=ReportValidationError,
     )
-    text = ""
-    async for response in agent_model().generate_content_async(request, stream=False):
-        if response.error_code:
-            raise ReportValidationError("Local model could not select evidence")
-        if response.content:
-            text += "".join(part.text for part in response.content.parts or [] if part.text)
     return validate_selection(text, ids)
 
 
@@ -235,9 +218,15 @@ def render_report(bundle, groups, selected):
 
     lines = [f"# Company evidence report — {model_name}", ""]
     lines += render_executive_summary(bundle, groups)
+    from .parent_group_benchmark import render_parent_benchmark
     from .peer_comparison import render_peer_snapshot, render_peers
 
     lines += render_peer_snapshot(groups)
+    lines += render_parent_benchmark(groups)
+    if groups.get("gap_planner"):
+        from .evidence_gap_planner import render_planner
+
+        lines += render_planner(groups["gap_planner"])
     lines += [
         "",
         "## Business Model Summary",
@@ -297,7 +286,9 @@ def render_report(bundle, groups, selected):
                         else "Brand profile"
                     )
                     method = (
-                        "Tavily extract, may be cached"
+                        "Browser-rendered profile" + (", cached" if rating.get("cache_hit") else "")
+                        if rating.get("retrieval_method") == "Browser"
+                        else "Tavily extract, may be cached"
                         if rating["status"] == "confirmed_via_tavily_extract"
                         else "Confirmed on profile"
                     )
@@ -318,6 +309,13 @@ def render_report(bundle, groups, selected):
                 else "; extraction usage unavailable"
             )
             + "."
+        )
+    browser_fallback = groups.get("browser_rating_fallback")
+    if browser_fallback:
+        lines.append(
+            f"Browser profile fallback: {browser_fallback['status']}; "
+            f"{browser_fallback['confirmed_profiles']} confirmed from "
+            f"{browser_fallback['attempted_profiles']} attempted profiles."
         )
     for provider in groups.get("reviews", []):
         lines += [
@@ -346,6 +344,10 @@ def render_report(bundle, groups, selected):
                     lines.append(
                         f"- Source access: Tavily page extraction; may be cached and was not confirmed by a direct fetch. [{eid}]"
                     )
+                elif rating.get("retrieval_method") == "Browser":
+                    lines.append(
+                        f"- Source access: bounded browser rendering. {rating.get('freshness', '')} [{eid}]"
+                    )
             else:
                 lines.append(
                     f"- Overall customer rating: unavailable. {rating.get('reason', 'The profile rating could not be verified.')} [{eid}]"
@@ -369,7 +371,7 @@ def render_report(bundle, groups, selected):
         (
             "Scope: company and consolidated group figures are labelled separately; no cross-scope calculations are made. "
             if groups.get("has_group_accounts")
-            else "Scope: standalone company accounts for the latest two available reporting periods. "
+            else "Scope: standalone company accounts; reporting dates are shown for each figure. "
         )
         + "Figures are extracted by OCR and require source review; brackets retain the filing's sign convention.",
         f"Calculations are performed in code. {model_name} selects the financial observations below from those calculations; this is not a credit rating.",
@@ -524,12 +526,22 @@ async def generate_local_report(pack, user_text, registry_tool, *, deadline=None
 
     company_type = company_context_type(profile.get("sic_codes", []))
     accounts = await collect_accounts(
-        pack["company_number"], profile["company_name"], registry_tool, company_type
+        pack["company_number"],
+        profile["company_name"],
+        registry_tool,
+        company_type,
+        period_limit=3,
+        deadline=deadline,
     )
+    company_type = accounts.get("company_type", company_type)
     if company_type == "bank" and accounts.get("filings"):
         from .pillar3 import collect_pillar3
 
         period = accounts["filings"][0]["period"]
+        regulatory_sources = [r["url"] for r in web.get("results", [])] + [
+            s["url"] for f in accounts["filings"] for s in f.get("issuer_website_candidates", [])
+        ]
+        accounts["pillar3_attempt"] = {"sources": regulatory_sources}
         supplements, gap = await collect_pillar3(
             profile["company_name"],
             pack["company_number"],
@@ -556,6 +568,50 @@ async def generate_local_report(pack, user_text, registry_tool, *, deadline=None
             for filing in accounts["filings"]:
                 if filing["period"] == period and filing.get("banking_notes"):
                     resolve_metric_gaps(filing["banking_notes"], recovered)
+    from .insurance_solvency import supplement_accounts
+
+    await supplement_accounts(
+        accounts,
+        profile["company_name"],
+        pack["company_number"],
+        [r["url"] for r in web.get("results", [])],
+        deadline=deadline,
+    )
+    from .evidence_gap_planner import run_gap_planner
+    from .peer_comparison import add_peer_evidence, collect_peer_comparison
+    from .peer_models import PeerReport
+
+    # Reserve a bounded follow-up allowance instead of giving the initial peer
+    # pass all remaining time. The report's absolute deadline is never extended.
+    remaining = max(0, deadline - asyncio.get_running_loop().time() - 30)
+    followup_reserve = (
+        min(600, remaining / 3) if os.getenv("EVIDENCE_GAP_PLANNER_ENABLED", "1") == "1" else 0
+    )
+    try:
+        peers, guidance = await collect_peer_comparison(
+            pack, accounts, registry_tool, company_type, deadline=deadline - 30 - followup_reserve
+        )
+    except Exception:
+        peers = PeerReport(
+            sector=company_type,
+            runbook_sha256="unavailable",
+            gaps=["Initial peer comparison unavailable."],
+        )
+        guidance = "Select only validated financial comparison IDs."
+    accounts, peers, planner = await run_gap_planner(
+        pack, accounts, peers, registry_tool, company_type, deadline=deadline - 30
+    )
+    from .parent_group_benchmark import collect_parent_benchmark
+
+    groups["parent_group_benchmark"] = await collect_parent_benchmark(
+        pack["company_number"],
+        profile["company_name"],
+        accounts,
+        peers,
+        deadline=deadline - 30,
+        registry_tool=registry_tool,
+    )
+    groups["gap_planner"] = planner.model_dump(mode="json")
     add_financial_evidence(bundle, groups, accounts)
     context = load_context("bank" if groups.get("banking") else company_type)
     if context["manifest"]["excluded"]:
@@ -583,12 +639,7 @@ async def generate_local_report(pack, user_text, registry_tool, *, deadline=None
             bundle.uncertainty.append(
                 "Model financial observation selection failed. Extracted financial figures remain available, without a model assessment."
             )
-    from .peer_comparison import add_peer_evidence, collect_peer_comparison
-
     try:
-        peers, guidance = await collect_peer_comparison(
-            pack, accounts, registry_tool, company_type, deadline=deadline - 30
-        )
         add_peer_evidence(bundle, groups, peers)
         peer_ids = set(groups["peer_comparisons"][:4])
         if peer_ids:
@@ -615,5 +666,17 @@ async def generate_local_report(pack, user_text, registry_tool, *, deadline=None
 
     captured = report_facts.get()
     if captured is not None:
-        captured[:] = collect_review_facts(bundle, pack["company_number"])
+        from .management_evidence import filing_website_rows
+
+        document_hashes = {
+            f["url"]: f["sha256"]
+            for f in accounts.get("filings", [])
+            if f.get("url") and f.get("sha256")
+        }
+        captured[:] = collect_review_facts(bundle, pack["company_number"], document_hashes)
+        captured.extend(filing_website_rows(accounts))
+        for row in captured:
+            digest = document_hashes.get(row.get("url", "").partition("#")[0])
+            if digest:
+                row["source_pdf_sha256"] = digest
     return report

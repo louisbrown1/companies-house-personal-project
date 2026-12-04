@@ -135,23 +135,6 @@ class DocumentBundle:
         }
         return "---\n" + json.dumps(meta, indent=2) + "\n---\n" + body
 
-    def activity_passages(self, passages):
-        records = [item for item in passages if item["kind"] == "activity"]
-        number = self.document["identity"]["company_number"]
-        records = [
-            {**item, "source_id": f"filing_{number}_activity_{i}"}
-            for i, item in enumerate(records[:10])
-        ]
-        records.extend(item for item in passages if item["kind"] == "merchandise")
-        body = json.dumps(records, ensure_ascii=False)
-        return self.add(
-            "activities.md",
-            "Filed business activities",
-            body,
-            sorted({r["page"] for r in records}),
-            "Activity and merchandise excerpts",
-        )
-
     def candidate_text(self, rows):
         lines = [
             "| Source row | Statement | Label | Permitted metrics for this row | Values with period and scope |",

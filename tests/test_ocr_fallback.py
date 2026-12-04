@@ -154,3 +154,54 @@ def test_failed_crop_preserves_original_and_engine_state(monkeypatch):
     assert box["text"] == "Uncertain source line"
     assert not box.get("fallback")
     assert engine.use_det
+
+
+@pytest.mark.parametrize(
+    "source,reading",
+    [
+        ("Curren liabilities", "Current liabilities"),
+        ("Curent assets", "Current assets"),
+        ("24;080", "24,080"),
+    ],
+)
+def test_damaged_table_tokens_need_two_image_readings(source, reading):
+    assert ocr.uncertain(source, 0.99)
+    assert ocr.agreed_text(source, [(reading, 0.99)]) is None
+    assert ocr.agreed_text(source, [(reading, 0.99)] * 2) == reading
+
+
+@pytest.mark.parametrize(
+    "source,reading",
+    [
+        ("Curren liabilities", "Non-current liabilities"),
+        ("24;080", "24,090"),
+        ("24;080", "24.080"),
+        ("24;080", "(24,080)"),
+        ("24,080", "24,090"),
+    ],
+)
+def test_table_repairs_cannot_change_scope_digits_scale_or_sign(source, reading):
+    assert ocr.agreed_text(source, [(reading, 0.99)] * 2) is None
+
+
+def test_recovered_numeric_confidence_comes_from_two_accepted_readings(monkeypatch):
+    monkeypatch.setattr(ocr, "windows_read", lambda images: [])
+
+    def engine(*args, **kwargs):
+        return SimpleNamespace(txts=["24,080"], scores=[0.99])
+
+    page = {
+        "boxes": [{"text": "24;080", "score": 0.93, "box": [[0, 0], [100, 0], [100, 20], [0, 20]]}]
+    }
+    value = ocr.refine_crops(page, Image.new("RGB", (250, 60)), engine)["boxes"][0]
+    assert value["text"] == "24,080"
+    assert value["score"] == 0.99
+    assert value["fallback"]["original_score"] == 0.93
+
+
+def test_plain_number_confidence_cannot_be_promoted_by_different_decimal_readings(monkeypatch):
+    monkeypatch.setattr(ocr, "windows_read", lambda images: [["1.5", "1.5"]])
+    page = {"boxes": [{"text": "15", "score": 0.93, "box": [[0, 0], [100, 0], [100, 20], [0, 20]]}]}
+    value = ocr.refine_crops(page, Image.new("RGB", (250, 60)), object())["boxes"][0]
+    assert value["text"] == "15"
+    assert value["score"] == 0.93

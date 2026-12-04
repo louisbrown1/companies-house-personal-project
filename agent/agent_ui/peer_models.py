@@ -7,6 +7,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl, model_validator
 
+from .business_profiles import Sector
 from .peer_discovery_models import DiscoveryAudit
 
 Metric = Literal["loans_to_deposits", "equity_to_assets", "current_ratio", "cet1", "lcr", "nsfr"]
@@ -22,7 +23,7 @@ class PeerModel(BaseModel):
 
 
 class PeerPolicy(PeerModel):
-    sector: Literal["bank", "retail", "trading"]
+    sector: Sector
     metrics: list[Metric] = Field(min_length=1)
     max_period_gap_days: int = Field(default=93, ge=0, le=93)
     max_candidates: int = Field(default=20, ge=1, le=20)
@@ -54,11 +55,16 @@ def ratio_denominator(field, value, source_text, source_label, excerpt):
     if value > 0:
         return value
     if field == "current_liabilities" and value < 0:
-        label = " ".join((source_label or "").lower().split())
+        label = " ".join((source_label or "").lower().replace(":", " ").split())
         token = (source_text or "").strip()
         amount = r"(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?"
         if (
-            label in {"total current liabilities", "current liabilities"}
+            label
+            in {
+                "total current liabilities",
+                "current liabilities",
+                "creditors amounts falling due within one year",
+            }
             and token in [cell.strip() for cell in excerpt.split("|")]
             and re.fullmatch(rf"(?:\({amount}\)|[-−]{amount})", token)
         ):
@@ -165,6 +171,26 @@ class StandaloneMeasurement(PeerMeasurement):
     omission_page: int | None = Field(default=None, ge=1)
 
 
+class PeerFinancialSnapshot(PeerModel):
+    """Dated source figures for display; never proof of peer admission."""
+
+    company_number: str = Field(pattern=r"^(?:[0-9]{8}|[A-Z]{2}[0-9]{6})$")
+    company_name: str
+    period: date
+    sources: list[MetricSource]
+    filing_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
+    extraction_conflicts: list[list[str]] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def consistent_sources(self):
+        keys = [(s.scope, s.field) for s in self.sources]
+        if len(set(keys)) != len(keys) or any(
+            s.period != self.period or s.unit != "GBP" for s in self.sources
+        ):
+            raise ValueError("Snapshot figures require unique scoped fields at one period in GBP")
+        return self
+
+
 class PeerReport(PeerModel):
     status: Literal["completed", "partial", "unavailable"] = "unavailable"
     sector: str
@@ -173,6 +199,7 @@ class PeerReport(PeerModel):
     discovery: DiscoveryAudit | None = None
     candidates_considered: int = 0
     standalone_measurements: list[StandaloneMeasurement] = Field(default_factory=list)
+    financial_snapshots: list[PeerFinancialSnapshot] = Field(default_factory=list)
     peers: list[PeerIdentity] = Field(default_factory=list)
     comparisons: list[PeerComparison] = Field(default_factory=list)
     gaps: list[str] = Field(default_factory=list)

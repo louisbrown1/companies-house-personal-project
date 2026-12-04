@@ -1,0 +1,21 @@
+.board-tabs{display:flex;gap:6px;flex-wrap:wrap;padding:16px 0;margin-bottom:20px;border-bottom:1px solid var(--line)}
+.board-tabs button{font-size:13px;border-radius:6px;background:transparent}
+.board-tabs button[aria-selected=true]{background:var(--ink);color:white;border-color:var(--ink)}
+.report-board[hidden]{display:none}
+.report-board{min-width:0;animation:none}
+.board-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:20px 0}
+.board-card,.chart-card{border:1px solid var(--line);padding:20px;border-radius:12px;background:#fff;margin-bottom:16px;overflow-wrap:anywhere;min-width:0}
+.board-card h3,.chart-card h3{margin:0 0 12px!important;padding:0!important;border:0!important;font-size:17px;text-transform:none}
+.chart-period{display:flex;justify-content:space-between;gap:12px;font-size:13px;margin:18px 0 6px;font-variant-numeric:tabular-nums}
+.chart-track{position:relative;height:16px;background:#edf1ed;border-radius:3px;overflow:hidden}
+.chart-bar{position:absolute;height:100%;background:#087b70;min-width:0}
+.chart-bar.negative{background:#a75d32}
+.chart-zero{position:absolute;top:0;height:100%;border-left:1px solid #344d49;z-index:1}
+.chart-qualification{font-size:12px;padding-top:14px;border-top:1px solid var(--line);margin-top:20px}
+.chart-card details{margin:8px 0}.chart-card a{display:block;font-size:12px;color:var(--teal)}
+.board-empty{padding:30px;border:1px dashed var(--line);border-radius:10px}
+.report-board select{font:inherit;padding:10px 14px;border:1px solid var(--line);border-radius:8px;background:white;color:var(--ink);max-width:100%}
+.shell{max-width:1540px}.workspace{grid-template-columns:300px minmax(0,1fr)}
+@media(max-width:1100px){.board-grid{grid-template-columns:1fr}}
+@media(max-width:900px){.workspace{grid-template-columns:1fr}.board-tabs button{padding:9px 11px}}
+@media print{.board-tabs,.report-board select{display:none}.report-board[hidden]{display:block}.board-card,.chart-card{break-inside:avoid}.chart-track{-webkit-print-color-adjust:exact;print-color-adjust:exact}}

@@ -1,0 +1,69 @@
+{
+  "sources": [
+    {
+      "id": "management_bio_b7632b63661e7c09",
+      "excerpt": "Tjeerd Jegen — Chief Executive Officer. Company-published biography: Tjeerd joins the Group as Chief Executive Officer. Prior to joining B&M, he was CEO of Dutch retailer HEMA and held senior leadership roles at Ahold Delhaize, Tesco, Metro Group, Woolworths and Takko Fashion across Europe, Asia and Australia. A Dutch national, he brings 30 years of experience in value-driven, customer-centric retail and has led businesses across a range of formats, including supermarkets, department stores and discount retail. Tjeerd holds a Master’s degree in Business Administration and has lived and worked in nine countries."
+    },
+    {
+      "id": "management_bio_380e39e4be3482b6",
+      "excerpt": "Peter Waterhouse — Interim Chief Financial Officer. Company-published biography: Peter was appointed Interim Chief Financial Officer on the 10th April 2026. Peter has been a key member of the B&M Finance team since joining in 2013 and previously held the roles of Group Financial Controller and Finance Director. He trained and qualified with PwC whilst winning three internal prizes and has also worked for Johnson Service Group and Logica. Peter is a Fellow of the ICAEW and holds three degrees in Mathematics including a PhD (and published paper) achieved in 2008 whilst attending the University of Manchester."
+    },
+    {
+      "id": "management_bio_6365e1576b09160e",
+      "excerpt": "Tiffany Hall — Chair. Company-published biography: Tiffany joined the Board of B&M in 2018 and has held various roles, including Chair of the Remuneration Committee and Designated Non-Executive for Workforce Engagement. Tiffany succeeded Ron McMillan as Senior Independent Director in July 2023 and became Independent Non-Executive Chair of the Board on conclusion of the Annual General Meeting on 23 July 2024. She previously served as Chief Executive Officer of BUPA Home Healthcare, Marketing Director at BUPA, Head of Marketing at British Airways and also Chair of Airmiles and BA Holidays. Prior to that, she held various other senior positions at British Airways including Head of UK Sales and Marketing.\n\nTiffany is a Non-Executive Director of Symington Family Estates SA and chair of John E Fells & Sons Ltd.\n\nTiffany is our Non-Executive Chair of the Board and also chairs the Nomination Committee."
+    }
+  ],
+  "selection": {
+    "strengths": [
+      {
+        "topic": "retail_execution",
+        "evidence_id": "b1",
+        "quote_id": "q1"
+      },
+      {
+        "topic": "financial_oversight",
+        "evidence_id": "b2",
+        "quote_id": "q1"
+      },
+      {
+        "topic": "governance",
+        "evidence_id": "b3",
+        "quote_id": "q5"
+      }
+    ],
+    "gaps": [
+      {
+        "topic": "retail_execution",
+        "evidence_id": "b1",
+        "quote_id": "q2"
+      },
+      {
+        "topic": "financial_oversight",
+        "evidence_id": "b2",
+        "quote_id": "q2"
+      },
+      {
+        "topic": "governance",
+        "evidence_id": "b3",
+        "quote_id": "q1"
+      }
+    ],
+    "execution_risks": [
+      {
+        "topic": "retail_execution",
+        "evidence_id": "b1",
+        "quote_id": "q3"
+      },
+      {
+        "topic": "financial_oversight",
+        "evidence_id": "b2",
+        "quote_id": "q3"
+      },
+      {
+        "topic": "leadership_transition",
+        "evidence_id": "b2",
+        "quote_id": "q0"
+      }
+    ]
+  }
+}

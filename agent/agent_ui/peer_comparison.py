@@ -9,12 +9,14 @@ from pathlib import Path
 import yaml
 
 from .accounts import collect_accounts, latest_periods
+from .evidence_builder import append_evidence
 from .evidence_models import FinancialFact, RegulatoryRatio
 from .peer_discovery import discover_web_peers
 from .peer_models import (
     RATIOS,
     MetricSource,
     PeerComparison,
+    PeerFinancialSnapshot,
     PeerIdentity,
     PeerMeasurement,
     PeerPolicy,
@@ -29,7 +31,9 @@ ROOT = Path(__file__).parent / "knowledge" / "peers"
 
 
 def load_peer_runbook(sector):
-    if sector not in {"bank", "retail", "trading"}:
+    from .business_profiles import INSURANCE_PROFILES
+
+    if sector not in {"bank", "retail", "trading", *INSURANCE_PROFILES}:
         raise ValueError("Unknown peer sector")
     raw = (ROOT / f"{sector}.md").read_bytes()
     if len(raw) > 8192:
@@ -176,6 +180,24 @@ def sector_accounts_verified(accounts, sector, reference=None, scope="company"):
     for filing in accounts.get("filings", []):
         if filing.get("period") != latest or filing.get("parent_group_disclosure"):
             continue
+        from .business_profiles import INSURANCE_PROFILES, BusinessProfile
+
+        if sector in INSURANCE_PROFILES:
+            try:
+                profile = BusinessProfile.model_validate(filing.get("business_profile") or {})
+                identity = filing.get("document_identity") or {}
+                if (
+                    scope != "company"
+                    or profile.status != "supported"
+                    or profile.profile != sector
+                    or profile.period != latest
+                    or profile.pdf_sha256 != filing.get("sha256")
+                    or not identity.get("verified")
+                    or profile.company_number != identity.get("company_number")
+                ):
+                    continue
+            except ValueError:
+                continue
         try:
             figures = filing["group_figures" if scope == "group" else "figures"]
             facts = [FinancialFact.model_validate(figures[k]) for k in fields]
@@ -188,6 +210,30 @@ def sector_accounts_verified(accounts, sector, reference=None, scope="company"):
 
 def eligible_measurements(number, accounts, policy, reference=None):
     values, gaps = measurements(number, accounts, policy, reference)
+    if policy.sector in {"retail", "trading"}:
+        # Each ratio already validates its own dated, scoped source inputs.
+        # Revenue is context, not an input to liquidity or equity/assets ratios.
+        period = selected_period(accounts, reference)
+        for scope in sorted({v.scope for v in values}):
+            revenue_valid = False
+            for filing in accounts.get("filings", []):
+                if filing.get("period") != period or filing.get("parent_group_disclosure"):
+                    continue
+                try:
+                    revenue = FinancialFact.model_validate(
+                        filing.get("group_figures" if scope == "group" else "figures", {})[
+                            "revenue"
+                        ]
+                    )
+                    revenue_valid |= revenue.scope == scope and str(revenue.period) == period
+                except (KeyError, ValueError, TypeError):
+                    pass
+            if not revenue_valid:
+                gaps.append(
+                    f"{number}: {scope} revenue not validated; turnover-based size matching unavailable. "
+                    "Each ratio is assessed on its own inputs; asset-size, business-overlap, scope and date checks still apply."
+                )
+        return values, gaps
     eligible = {
         scope
         for scope in {v.scope for v in values}
@@ -250,6 +296,62 @@ def standalone_ratio(measurement, identity, accounts):
         company_name=identity.company_name,
         withholding_reason=reason,
         omission_page=omission_page,
+    )
+
+
+SNAPSHOT_FIELDS = ("revenue", "total_assets", "current_assets", "current_liabilities", "cash")
+
+
+def financial_snapshot(identity, accounts, reference=None):
+    """Retain scoped facts independently of the financial comparison gates."""
+    period = selected_period(accounts, reference)
+    if period is None:
+        return None
+    candidates = {}
+    for filing in accounts.get("filings", []):
+        if filing.get("period") != period or filing.get("parent_group_disclosure"):
+            continue
+        conflicts = {tuple(k) for k in filing.get("extraction_conflicts", [])}
+        for scope, key in (("company", "figures"), ("group", "group_figures")):
+            for field in SNAPSHOT_FIELDS:
+                if (scope, period, field) in conflicts:
+                    candidates.setdefault((scope, field), []).append(None)
+                    continue
+                try:
+                    fact = FinancialFact.model_validate(filing.get(key, {})[field])
+                    if fact.scope != scope or str(fact.period) != period or fact.currency != "GBP":
+                        continue
+                    candidates.setdefault((scope, field), []).append(
+                        source(filing, field, fact, "GBP")
+                    )
+                except (KeyError, ValueError, TypeError):
+                    continue
+    sources = [
+        items[0]
+        for items in candidates.values()
+        if None not in items and len({s.value * s.scale for s in items}) == 1
+    ]
+    if not sources:
+        return None
+    return PeerFinancialSnapshot(
+        company_number=identity.company_number,
+        company_name=identity.company_name,
+        period=period,
+        sources=sources,
+        filing_sha256=next(
+            (
+                f.get("sha256")
+                for f in accounts.get("filings", [])
+                if f.get("period") == period and not f.get("parent_group_disclosure")
+            ),
+            None,
+        ),
+        extraction_conflicts=[
+            k
+            for f in accounts.get("filings", [])
+            if f.get("period") == period
+            for k in f.get("extraction_conflicts", [])
+        ],
     )
 
 
@@ -329,7 +431,84 @@ def benchmark_registry(registry_tool, number, subject_periods, max_gap, selectio
     return call
 
 
-async def collect_peer_comparison(pack, accounts, registry_tool, sector, *, deadline=None):
+async def collect_candidate(identity, registry, sector, subject_accounts, subject_number, lead):
+    """Screen and extract one candidate inside its allocated timeout."""
+    if lead:
+        from .filing_peers import screen_filing
+        from .nonbank_peers import validate_business_overlap
+
+        await report_progress(f"Screening filed business activities for {identity.company_name}.")
+        try:
+            history = await registry(
+                "filing_history",
+                {
+                    "company_number": identity.company_number,
+                    "category": "accounts",
+                    "items_per_page": 100,
+                },
+            )
+            if history["items"]:
+                preview = await screen_filing(identity, history["items"][0])
+                shared, reason = await validate_business_overlap(
+                    subject_accounts,
+                    subject_number,
+                    preview,
+                    identity.company_number,
+                    criteria=lead.criteria,
+                    sector=sector,
+                )
+                if not shared and sector == "insurance_carrier":
+                    from .insurer_web_overlap import collect_website_overlap
+
+                    await report_progress(
+                        f"Checking issuer website overlap for {identity.company_name}."
+                    )
+                    web = await collect_website_overlap(
+                        identity.company_name, identity.company_number, preview
+                    )
+                    lead.reasons.extend(web.gaps)
+                    if web.sources:
+                        retry_criteria = []
+                        shared, reason = await validate_business_overlap(
+                            subject_accounts,
+                            subject_number,
+                            preview,
+                            identity.company_number,
+                            criteria=retry_criteria,
+                            sector=sector,
+                            candidate_sources=web.sources,
+                            prior_criteria=lead.criteria,
+                        )
+                        lead.criteria = retry_criteria
+            else:
+                shared, reason = [], "No filed accounts within the subject comparison window."
+        except Exception as exc:
+            shared, reason = (
+                [],
+                f"Filed activity screening unavailable ({type(exc).__name__}): {exc}"
+                if isinstance(exc, ValueError)
+                else f"Filed activity screening unavailable ({type(exc).__name__}).",
+            )
+        lead.reasons.append(reason)
+        if not shared:
+            lead.status = "excluded"
+            return None
+        lead.shared_facets = shared
+        lead.status = "shortlisted"
+    await report_progress(f"Checking filed accounts for {identity.company_name}.")
+    return await collect_accounts(
+        identity.company_number,
+        identity.company_name,
+        registry,
+        sector,
+        include_notes=False,
+        reuse_comparatives=False,
+    )
+
+
+async def collect_peer_comparison(
+    pack, accounts, registry_tool, sector, *, deadline=None, discovery_override=None
+):
     policy, guidance, digest = load_peer_runbook(sector)
     report = PeerReport(sector=sector, runbook_sha256=digest)
     report.gaps.append(
@@ -372,7 +551,21 @@ async def collect_peer_comparison(pack, accounts, registry_tool, sector, *, dead
                     )
                 )
             )
-            if selection.company_numbers:
+            if discovery_override is not None:
+                from .peer_discovery_models import DiscoveryAudit
+
+                report.discovery = DiscoveryAudit.model_validate(discovery_override).model_copy(
+                    deep=True
+                )
+                discovery = {
+                    "items": [
+                        {"company_number": c.company_number, "company_name": c.name}
+                        for c in report.discovery.candidates
+                        if c.status in {"lead", "shortlisted"} and c.company_number
+                    ]
+                }
+                report.gaps.extend(report.discovery.gaps)
+            elif selection.company_numbers:
                 report.selection_mode = "explicit"
                 discovery = {"items": [{"company_number": n} for n in selection.company_numbers]}
             else:
@@ -388,7 +581,9 @@ async def collect_peer_comparison(pack, accounts, registry_tool, sector, *, dead
                         pack,
                         registry_tool,
                         guidance,
-                        deadline=deadline,
+                        # Leave time to receive and retain a partial discovery audit
+                        # before this enclosing timeout can cancel the whole stage.
+                        deadline=deadline - min(10, max(0, deadline - now) / 4),
                         accounts=accounts,
                         sector_query=policy.discovery_query,
                     )
@@ -431,14 +626,8 @@ async def collect_peer_comparison(pack, accounts, registry_tool, sector, *, dead
                     "Subject lacks validated latest-period sector accounts or a comparable financial measurement. Candidate leads remain unverified."
                 )
                 return report, guidance
-            # Names prioritize expensive verification only; they never establish eligibility.
-            ordered = sorted(
-                candidates.values(),
-                key=lambda c: (
-                    sector == "bank" and "BANK" not in c.get("company_name", "").upper(),
-                    c.get("company_number", "") if sector == "bank" else "",
-                ),
-            )
+            # Keep discovery (or explicit user) order for equal reporting dates.
+            ordered = list(candidates.values())
             profiles = []
             target = max(m.period for m in subject)
             subject_periods = {date.fromisoformat(f["period"]) for f in accounts.get("filings", [])}
@@ -461,12 +650,9 @@ async def collect_peer_comparison(pack, accounts, registry_tool, sector, *, dead
                     if p["accounts"]["last_accounts"].get("type") == "dormant":
                         raise ValueError("Dormant accounts are not an operating peer")
                     end = date.fromisoformat(p["accounts"]["last_accounts"]["made_up_to"])
-                    # Prior-year proximity ranks downloads only. Actual filing dates
-                    # must still pass comparison validation after extraction.
-                    proximity = min(
-                        min(abs((end - period).days), abs((end - period).days - 365))
-                        for period in subject_periods
-                    )
+                    # Prefer evidence near the latest subject period. Inferring a
+                    # prior filing by subtracting 365 days can misrank old accounts.
+                    proximity = abs((end - target).days)
                     profiles.append((proximity, number, identity))
                 except Exception:
                     report.gaps.append(
@@ -479,27 +665,18 @@ async def collect_peer_comparison(pack, accounts, registry_tool, sector, *, dead
                         "Registry identity, active status, SIC or accounts metadata failed validation.",
                     )
             attempts = 0
-            for separation, number, identity in sorted(
-                profiles,
-                key=lambda row: (
-                    row[0],  # Try the closest reporting dates first within the verified shortlist.
-                    -sum(
-                        len(c.shared_facets)
-                        for c in (report.discovery.candidates if report.discovery else [])
-                        if c.company_number == row[1]
-                    ),
-                    row[1],
-                ),
-            ):
-                # Only begin new candidates inside the runbook budget. Once a
-                # verified candidate starts OCR, let it finish within the report
-                # deadline, including the caller's reserve for final rendering.
-                if asyncio.get_running_loop().time() >= deadline:
+            profiles.sort(key=lambda row: row[0])
+            # Discovery remains bounded by the runbook. Financial work shares the
+            # caller's remaining allowance, respecting its reserved rendering time.
+            collection_deadline = report_deadline if report_deadline is not None else deadline
+            timer.reschedule(collection_deadline)
+            for index, (separation, number, identity) in enumerate(profiles):
+                now = asyncio.get_running_loop().time()
+                if now >= collection_deadline:
                     report.gaps.append(
                         "Peer collection time budget exhausted; completed evidence preserved."
                     )
                     break
-                timer.reschedule(deadline)
                 if separation > policy.max_period_gap_days + 366:
                     report.gaps.append(
                         f"{number}: latest filed period outside comparison date window."
@@ -513,6 +690,18 @@ async def collect_peer_comparison(pack, accounts, registry_tool, sector, *, dead
                     continue
                 if attempts >= policy.max_attempts or len(report.peers) >= policy.max_peers:
                     break
+                remaining_attempts = min(policy.max_attempts - attempts, len(profiles) - index)
+                candidate_seconds = (collection_deadline - now) / remaining_attempts
+                candidate_deadline = now + candidate_seconds
+                if report.discovery:
+                    for candidate in report.discovery.candidates:
+                        if candidate.company_number == number:
+                            candidate.reasons.append(
+                                f"Financial collection position {index + 1}: latest filed date is "
+                                f"{separation} days from the latest subject period; discovery order "
+                                f"breaks date ties. Allocated {candidate_seconds:.0f} seconds "
+                                "from remaining report time."
+                            )
                 selection_audit = {}
                 registry = benchmark_registry(
                     registry_tool,
@@ -533,56 +722,26 @@ async def collect_peer_comparison(pack, accounts, registry_tool, sector, *, dead
                     if report.discovery
                     else None
                 )
-                if lead:
-                    from .filing_peers import screen_filing
-                    from .nonbank_peers import validate_business_overlap
-
-                    await report_progress(
-                        f"Screening filed business activities for {identity.company_name}."
-                    )
-                    try:
-                        history = await registry(
-                            "filing_history",
-                            {
-                                "company_number": number,
-                                "category": "accounts",
-                                "items_per_page": 100,
-                            },
+                try:
+                    async with asyncio.timeout_at(candidate_deadline):
+                        peer_accounts = await collect_candidate(
+                            identity, registry, sector, accounts, pack["company_number"], lead
                         )
-                        if history["items"]:
-                            preview = await screen_filing(identity, history["items"][0])
-                            shared, reason = await validate_business_overlap(
-                                accounts,
-                                pack["company_number"],
-                                preview,
-                                number,
-                                criteria=lead.criteria,
-                            )
-                        else:
-                            shared, reason = (
-                                [],
-                                f"No filed accounts within {policy.max_period_gap_days} days of subject periods.",
-                            )
-                    except Exception as exc:
-                        shared, reason = (
-                            [],
-                            f"Filed activity screening unavailable ({type(exc).__name__}): {exc}"
-                            if isinstance(exc, ValueError)
-                            else f"Filed activity screening unavailable ({type(exc).__name__}).",
-                        )
-                    lead.reasons.append(reason)
-                    if not shared:
-                        lead.status = "excluded"
-                        continue
-                    lead.shared_facets = shared
-                    lead.status = "shortlisted"
+                except TimeoutError:
+                    attempts += 1
+                    reason = "Candidate time budget exhausted; time reserved for later candidates."
+                    report.gaps.append(f"{number}: {reason}")
+                    record_decision(report, number, "excluded", reason)
+                    continue
+                except Exception as exc:
+                    attempts += 1
+                    reason = f"Candidate extraction unavailable ({type(exc).__name__}); later candidates retained."
+                    report.gaps.append(f"{number}: {reason}")
+                    record_decision(report, number, "excluded", reason)
+                    continue
+                if peer_accounts is None:
+                    continue
                 attempts += 1
-                await report_progress(f"Checking filed accounts for {identity.company_name}.")
-                if report_deadline is not None:
-                    timer.reschedule(report_deadline)
-                peer_accounts = await collect_accounts(
-                    number, identity.company_name, registry, sector, include_notes=False
-                )
                 if selection_audit and not selection_audit["selected_periods"]:
                     reason = (
                         f"No filed accounts within {policy.max_period_gap_days} days of subject periods "
@@ -596,13 +755,20 @@ async def collect_peer_comparison(pack, accounts, registry_tool, sector, *, dead
                     attempts -= 1
                     continue
                 report.gaps.extend(f"{number}: {gap}" for gap in peer_accounts.get("gaps", []))
+                snapshot = financial_snapshot(identity, peer_accounts, target)
+                if snapshot:
+                    report.financial_snapshots.append(snapshot)
                 values, peer_gaps = eligible_measurements(number, peer_accounts, policy, target)
                 measured, _ = measurements(number, peer_accounts, policy, target)
-                report.standalone_measurements.extend(
-                    standalone_ratio(v, identity, peer_accounts)
-                    for v in measured
-                    if v.metric == "current_ratio" and v not in values
-                )
+                for value in measured:
+                    missing_subject = not any(
+                        a.metric == value.metric and a.scope == value.scope for a in subject
+                    )
+                    if value.metric == "current_ratio" and (value not in values or missing_subject):
+                        standalone = standalone_ratio(value, identity, peer_accounts)
+                        if value in values and missing_subject:
+                            standalone.withholding_reason = "The subject has no validated current ratio at the matching reporting scope."
+                        report.standalone_measurements.append(standalone)
                 comparisons, comparison_gaps = compare_measurements(subject, values, policy)
                 if not comparisons:
                     # Fall back as a whole dated benchmark, never one metric at a time.
@@ -732,23 +898,19 @@ def size_compatibility(subject_accounts, peer_accounts, comparison, maximum, *, 
 
 
 def add_peer_evidence(bundle, groups, report):
-    from .validation import EvidenceItem
 
     groups["peer_report"] = report.model_dump(mode="json")
     groups["peer_comparisons"] = []
     for comparison in report.comparisons:
-        eid = f"ev_{len(bundle.evidence) + 1:03d}"
-        bundle.evidence.append(
-            EvidenceItem(
-                evidence_id=eid,
-                claim="peer_comparison",
-                source={"url": comparison.peer.sources[0].url, "kind": "companies_house_api"},
-                verbatim_excerpt=comparison.peer.sources[0].excerpt,
-                structured_fact={"peer_comparison": comparison.model_dump(mode="json")},
-                confidence=0.8,
-            )
+        append_evidence(
+            bundle.evidence,
+            claim="peer_comparison",
+            source={"url": comparison.peer.sources[0].url, "kind": "companies_house_api"},
+            verbatim_excerpt=comparison.peer.sources[0].excerpt,
+            structured_fact={"peer_comparison": comparison.model_dump(mode="json")},
+            confidence=0.8,
+            group=groups["peer_comparisons"],
         )
-        groups["peer_comparisons"].append(eid)
     bundle.uncertainty.extend(report.gaps)
 
 
@@ -759,8 +921,41 @@ def render_peer_snapshot(groups):
     lines = ["", "## Financial peer comparison", ""]
     if not report:
         return lines + ["Peer benchmarks were unavailable for this report."]
+    for raw in report.get("financial_snapshots", []):
+        snapshot = PeerFinancialSnapshot.model_validate(raw)
+        facts = {(s.scope, s.field): s for s in snapshot.sources}
+        lines += [
+            f"**{display_name(snapshot.company_name)} — filed figures at {snapshot.period}**",
+            "",
+            "Amounts in £m. Group means the consolidation in this filing; figures shown do not establish eligibility for comparison.",
+            "",
+            "| Figure | Company only | Consolidated group |",
+            "| --- | ---: | ---: |",
+        ]
+        for field in SNAPSHOT_FIELDS:
+            cells = []
+            for scope in ("company", "group"):
+                fact = facts.get((scope, field))
+                cells.append(
+                    f"{fact.value * fact.scale / 1000000:,.1f} [p. {fact.page}]({fact.url}#page={fact.page})"
+                    if fact
+                    else "Not validated"
+                )
+            lines.append(f"| {field.replace('_', ' ').capitalize()} | {' | '.join(cells)} |")
+        lines.append("")
     for item in report.get("standalone_measurements", []):
         m = StandaloneMeasurement.model_validate(item)
+        if any(
+            (
+                c["peer"]["company_number"],
+                c["peer"]["scope"],
+                c["peer"]["period"],
+                c["peer"]["metric"],
+            )
+            == (m.company_number, m.scope, str(m.period), m.metric)
+            for c in report.get("comparisons", [])
+        ):
+            continue
         source = m.sources[0]
         name = display_name(m.company_name) if m.company_name else f"Company {m.company_number}"
         reason = (
@@ -794,7 +989,7 @@ def render_peer_snapshot(groups):
             return lines
         return lines + [message] + [display_name(reason) for reason in reasons[-1:]]
     names = {p["company_number"]: display_name(p["company_name"]) for p in report["peers"]}
-    lines += ["| Metric and scope | Subject | Peer | Difference |", "| --- | --- | --- | --- |"]
+    lines += ["", "| Metric and scope | Subject | Peer | Difference |", "| --- | --- | --- | --- |"]
     for eid, raw in zip(groups["peer_comparisons"], report["comparisons"], strict=True):
         c = PeerComparison.model_validate(raw)
         a, b = c.subject, c.peer
@@ -804,6 +999,9 @@ def render_peer_snapshot(groups):
             f"| {names.get(b.company_number, b.company_number)} · {b.value:.2f}{b.unit} · {b.period} "
             f"| {c.difference:+.2f} {c.difference_unit.replace('_', ' ')} [{eid}] |"
         )
+    for gap in report.get("gaps", []):
+        if "turnover-based size matching unavailable" in gap:
+            lines += ["", display_name(gap)]
     return lines
 
 

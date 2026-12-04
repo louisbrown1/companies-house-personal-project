@@ -60,6 +60,12 @@ progress_sink = ContextVar("report_progress_sink", default=None)
 
 
 async def report_progress(message):
+    from .filing_budget import active_filing
+
+    work = active_filing.get()
+    if work is not None:
+        work.check()
+        message = f"{work.label}: {message}"
     sink = progress_sink.get()
     if sink is not None:
         await sink(message)

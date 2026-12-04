@@ -1,0 +1,27 @@
+{
+  "character": [
+    "Borrower accountability: verify group-to-borrower role links, operational responsibilities and delegated authority; similar names alone are insufficient.",
+    "Governance effectiveness: obtain evidence of oversight, effective challenge and controls in practice, beyond published committee memberships.",
+    "Conduct checks: establish the scope, date and findings of relevant disqualification, regulatory and adverse-conduct checks; biographies do not establish a clean record.",
+    "Credit conduct: obtain relevant payment history, covenant compliance or lender references where available; no retrieved finding is not proof of satisfactory conduct.",
+    "Track record: corroborate material career and delivery claims where relevant to the facility. Do not infer integrity from presentation, customer ratings or professional titles."
+  ],
+  "ability": [
+    "Current trading: obtain recent management accounts and explain material movements since the filed accounts.",
+    "Plan delivery: test management explanations and recovery actions against evidence of execution and trading pressures.",
+    "Forecast reliability: assess base and downside assumptions, historic forecasting accuracy and the proposed repayment route.",
+    "Borrower responsibility: verify who owns operational delivery and cash forecasting; group biographies do not establish borrower duties."
+  ],
+  "means": [
+    "Current liquidity: verify bank balances, restrictions, trapped cash and resources actually available to the borrower.",
+    "Seasonal requirement: obtain monthly working-capital forecasts and peak facility utilisation, not just year-end ratios.",
+    "Existing obligations: reconcile debt, leases, security, covenant headroom and other committed cash outflows without double counting.",
+    "Group balances: establish recoverability and timing of receivables and legal availability of group support; keep company and group resources separate.",
+    "Comparability: reconcile classification changes, deposits and non-recurring cash movements before concluding that liquidity improved."
+  ],
+  "insurance": [
+    "Verify security ownership, valuations, prior-ranking obligations, enforceability and availability to this borrower and facility.",
+    "Verify any guarantees, their scope, guarantor capacity and legal availability; group membership is not a guarantee.",
+    "Check relevant insurance, covenants and contingency arrangements. For unsecured lending, document risk acceptance and alternative protections; proposed terms are not verified protection."
+  ]
+}

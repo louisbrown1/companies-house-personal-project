@@ -10,6 +10,7 @@ import json
 import logging
 import os
 import re
+import tempfile
 import threading
 from datetime import date
 from decimal import Decimal, InvalidOperation
@@ -17,6 +18,8 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 import httpx
+
+from .filing_budget import cancellable_ocr_lock, check_filing, filing_budget, page_progress
 
 CACHE = Path(__file__).resolve().parents[2] / ".data" / "accounts"
 MAX_BYTES = 20 * 1024 * 1024
@@ -60,7 +63,7 @@ LABELS.update(
 )
 
 
-def latest_periods(items):
+def latest_periods(items, limit=2):
     """Latest filing for each distinct made-up date, ordered by reporting date."""
     periods = {}
     for item in items:
@@ -73,7 +76,9 @@ def latest_periods(items):
             continue
         if period not in periods or item.get("date", "") > periods[period].get("date", ""):
             periods[period] = item
-    return [periods[p] for p in sorted(periods, reverse=True)[:2]]
+    if limit not in {2, 3, 4, 5}:
+        raise ValueError("Accounts history must cover two to five periods")
+    return [periods[p] for p in sorted(periods, reverse=True)[:limit]]
 
 
 def safe_document_url(url, redirect=False):
@@ -189,6 +194,39 @@ def native_page_boxes(page):
         textpage.close()
 
 
+def load_page_checkpoint(path, digest, page_count, page, mode):
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if (data["sha256"], data["page_count"], data["page"], data["mode"]) != (
+            digest,
+            page_count,
+            page,
+            mode,
+        ):
+            return None
+        boxes = data["boxes"]
+        if not isinstance(boxes, list) or any(
+            not isinstance(b, dict) or not {"text", "score", "box"} <= b.keys() for b in boxes
+        ):
+            return None
+        return boxes
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def save_page_checkpoint(path, digest, page_count, page, mode, boxes):
+    """A completed page is resumable; it is not a validated filing result."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(
+        mode="w", encoding="utf-8", dir=path.parent, delete=False
+    ) as temp:
+        json.dump(
+            dict(sha256=digest, page_count=page_count, page=page, mode=mode, boxes=boxes), temp
+        )
+        temporary = Path(temp.name)
+    temporary.replace(path)
+
+
 def read_statement_pages(
     path, include_notes=False, high_resolution=False, banking_notes=False, peer_scan=False
 ):
@@ -197,7 +235,11 @@ def read_statement_pages(
     from rapidocr import RapidOCR
 
     global _engine
+    check_filing()
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    from .ocr_orientation import PageOrientation, legacy_sideways_boxes
+
+    orientation = PageOrientation(CACHE, digest)
     cache = CACHE / (
         digest
         + (
@@ -211,12 +253,22 @@ def read_statement_pages(
         )
     )
     if cache.exists():
-        return json.loads(cache.read_text(encoding="utf-8"))
+        cached = json.loads(cache.read_text(encoding="utf-8"))
+        from .document_discovery import contents_entries
+
+        if orientation.compatible(cached):
+            cached.setdefault("discovery", {})["contents"] = contents_entries(cached)
+            return cached
     if peer_scan:
         cache = CACHE / (digest + "-peer-statements-v1.json")
         if cache.exists():
-            return json.loads(cache.read_text(encoding="utf-8"))
-    with OCR_LOCK:
+            cached = json.loads(cache.read_text(encoding="utf-8"))
+            from .document_discovery import contents_entries
+
+            if orientation.compatible(cached):
+                cached.setdefault("discovery", {})["contents"] = contents_entries(cached)
+                return cached
+    with cancellable_ocr_lock(OCR_LOCK):
         if _engine is None:
             _engine = RapidOCR(
                 params={
@@ -227,6 +279,33 @@ def read_statement_pages(
         with pdfium.PdfDocument(path) as doc:
             if len(doc) > MAX_PAGES:
                 raise ValueError("Accounts PDF exceeds page limit")
+            prior_layout_path = CACHE / (digest + "-ocr-v5.json")
+            prior_layout = (
+                json.loads(prior_layout_path.read_text(encoding="utf-8"))
+                if high_resolution and prior_layout_path.exists()
+                else {}
+            )
+            reusable_layout = bool(
+                prior_layout.get("statement_pages")
+                and prior_layout.get("discovery")
+                and orientation.compatible(prior_layout)
+            )
+            if not orientation.rotations and not reusable_layout:
+                opening_cache = CACHE / f"{digest}-page-checkpoint-v1-normal-full-1.json"
+                opening = load_page_checkpoint(opening_cache, digest, len(doc), 1, "normal-full")
+                if not opening or legacy_sideways_boxes(opening):
+                    opening_page = doc[0]
+                    try:
+                        native = native_page_boxes(opening_page)
+                    finally:
+                        opening_page.close()
+                    if native:
+                        save_page_checkpoint(
+                            opening_cache, digest, len(doc), 1, "normal-full", native
+                        )
+                        check_filing()
+                    else:
+                        orientation.bootstrap(doc, _engine)
             seed = CACHE / (digest + "-ocr-v1.json")
             if (CACHE / (digest + "-ocr-v2.json")).exists():
                 seed = CACHE / (digest + "-ocr-v2.json")
@@ -237,7 +316,7 @@ def read_statement_pages(
                     p["page"] - 1: p["boxes"]
                     for p in json.loads(seed.read_text(encoding="utf-8"))["pages"]
                 }
-                if seed.exists()
+                if seed.exists() and not orientation.corrected
                 else {}
             )
             # Reuse prior work across discovery versions, including notes pages.
@@ -250,7 +329,7 @@ def read_statement_pages(
                 "-bank-notes-v2.json",
             ):
                 previous = CACHE / (digest + suffix)
-                if previous.exists():
+                if previous.exists() and not orientation.corrected:
                     for p in json.loads(previous.read_text(encoding="utf-8"))["pages"]:
                         pages.setdefault(p["page"] - 1, p["boxes"])
 
@@ -260,6 +339,7 @@ def read_statement_pages(
                 candidate = json.loads(baseline.read_text(encoding="utf-8"))
                 if (
                     candidate.get("sha256") == digest
+                    and orientation.compatible(candidate)
                     and candidate.get("page_count") == len(doc)
                     and candidate.get("statement_pages")
                     and candidate.get("discovery")
@@ -272,39 +352,80 @@ def read_statement_pages(
                     pages.update({p["page"] - 1: p["boxes"] for p in candidate["pages"]})
 
             def read(index, headers_only=False, title_band=False):
+                check_filing()
+                if index in pages:
+                    return pages[index]
+                mode = ("hi" if high_resolution else "normal") + (
+                    "-title" if title_band else "-header" if headers_only else "-full"
+                )
+                if headers_only:
+                    mode += "-content-v1"
+                if orientation.corrected:
+                    mode += "-oriented-v3"
+                checkpoint = CACHE / f"{digest}-page-checkpoint-v1-{mode}-{index + 1}.json"
+                if headers_only:
+                    full_mode = ("hi" if high_resolution else "normal") + "-full"
+                    if orientation.corrected:
+                        full_mode += "-oriented-v3"
+                    full_checkpoint = (
+                        CACHE / f"{digest}-page-checkpoint-v1-{full_mode}-{index + 1}.json"
+                    )
+                    full = load_page_checkpoint(
+                        full_checkpoint, digest, len(doc), index + 1, full_mode
+                    )
+                    if full is not None and not legacy_sideways_boxes(full):
+                        pages[index] = full
+                        return full
                 if index not in pages:
+                    saved = load_page_checkpoint(checkpoint, digest, len(doc), index + 1, mode)
+                    if saved is not None and not legacy_sideways_boxes(saved):
+                        if not headers_only:
+                            pages[index] = saved
+                        return saved
+                if index not in pages:
+                    page_progress(index + 1, len(doc), "reading statement/discovery page")
                     page = doc[index]
                     try:
-                        native = [] if high_resolution else native_page_boxes(page)
+                        native = (
+                            []
+                            if high_resolution or orientation.corrected
+                            else native_page_boxes(page)
+                        )
                         if native:
+                            save_page_checkpoint(
+                                checkpoint, digest, len(doc), index + 1, mode, native
+                            )
+                            check_filing()
                             if not headers_only:
                                 pages[index] = native
                             return native
                         render_scale = 3 if high_resolution and index >= 6 else 2
-                        if title_band:
-                            crop = (0, max(0, page.get_height() - 155), 0, 0)
-                            bitmap = page.render(scale=render_scale, crop=crop)
-                        else:
-                            bitmap = page.render(scale=render_scale)
-                        try:
-                            picture = bitmap.to_pil()
-                            if headers_only and not title_band:
-                                picture = picture.crop(
-                                    (0, 0, picture.width, int(picture.height * 0.72))
-                                )
-                            result = _engine(picture)
-                        finally:
-                            bitmap.close()
+                        result, angle = orientation.read(
+                            page,
+                            index + 1,
+                            _engine,
+                            render_scale,
+                            fraction=0.72 if headers_only and not title_band else None,
+                            title_height=155 if title_band else None,
+                            trusted=located is not None,
+                        )
                     finally:
                         page.close()
                     extracted = (
                         [
-                            {"box": (b * (2 / render_scale)).tolist(), "text": t, "score": float(s)}
+                            {
+                                "box": (b * (2 / render_scale)).tolist(),
+                                "text": t,
+                                "score": float(s),
+                                "ocr_rotation": angle,
+                            }
                             for b, t, s in zip(result.boxes, result.txts, result.scores)
                         ]
                         if result.txts
                         else []
                     )
+                    save_page_checkpoint(checkpoint, digest, len(doc), index + 1, mode, extracted)
+                    check_filing()
                     if headers_only:
                         return extracted
                     pages[index] = extracted
@@ -410,6 +531,7 @@ def read_statement_pages(
     CACHE.mkdir(parents=True, exist_ok=True)
     import tempfile
 
+    result["ocr_orientation_version"] = 3
     with tempfile.NamedTemporaryFile(
         mode="w", encoding="utf-8", dir=CACHE, delete=False
     ) as temporary:
@@ -430,8 +552,12 @@ def refine_note_pages(path, document, page_numbers):
 
     global _engine
     pages = {p["page"]: p for p in document["pages"]}
+    check_filing()
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
-    with OCR_LOCK:
+    from .ocr_orientation import PageOrientation
+
+    orientation = PageOrientation(CACHE, digest)
+    with cancellable_ocr_lock(OCR_LOCK):
         if _engine is None:
             _engine = RapidOCR(
                 params={
@@ -441,25 +567,30 @@ def refine_note_pages(path, document, page_numbers):
             )
         with pdfium.PdfDocument(path) as doc:
             for n in sorted(set(page_numbers))[:6]:
+                check_filing()
+                page_progress(n, len(doc), "refining uncertain OCR")
                 if not 1 <= n <= len(doc):
                     continue
-                target = CACHE / f"{digest}-note-page-{n}-hi-v4.json"
+                target = (
+                    CACHE / f"{digest}-note-page-{n}-hi-v{10 if orientation.corrected else 9}.json"
+                )
                 if target.exists():
                     pages[n] = json.loads(target.read_text(encoding="utf-8"))
                     continue
                 page = doc[n - 1]
                 try:
-                    bitmap = page.render(scale=3)
-                    try:
-                        result = _engine(bitmap.to_pil(), use_det=True, use_cls=True, use_rec=True)
-                    finally:
-                        bitmap.close()
+                    result, angle = orientation.read(page, n, _engine, 3)
                 finally:
                     page.close()
                 pages[n] = {
                     "page": n,
                     "boxes": [
-                        {"box": (b * 2 / 3).tolist(), "text": t, "score": float(s)}
+                        {
+                            "box": (b * 2 / 3).tolist(),
+                            "text": t,
+                            "score": float(s),
+                            "ocr_rotation": angle,
+                        }
                         for b, t, s in zip(result.boxes, result.txts, result.scores)
                     ]
                     if result.txts
@@ -469,11 +600,7 @@ def refine_note_pages(path, document, page_numbers):
 
                 page = doc[n - 1]
                 try:
-                    bitmap = page.render(scale=4)
-                    try:
-                        pages[n] = refine_crops(pages[n], bitmap.to_pil(), _engine)
-                    finally:
-                        bitmap.close()
+                    pages[n] = refine_crops(pages[n], orientation.image(page, n, 4), _engine)
                 finally:
                     page.close()
                 import tempfile
@@ -484,7 +611,15 @@ def refine_note_pages(path, document, page_numbers):
                     json.dump(pages[n], temporary)
                     temp_path = Path(temporary.name)
                 temp_path.replace(target)
-    return {**document, "pages": [pages[n] for n in sorted(pages)]}
+        from .currency_glyphs import recover_units
+
+        # Existing cached OCR is retained; glyph corroboration carries its own
+        # source provenance and is recomputed from the current verified PDF.
+        with pdfium.PdfDocument(path) as doc:
+            recovered = recover_units(
+                doc, {**document, "pages": [pages[n] for n in sorted(pages)]}, page_numbers
+            )
+    return recovered
 
 
 def number(text):
@@ -494,6 +629,23 @@ def number(text):
     if not re.fullmatch(r"(?:-?\d+(?:\.\d+)?|\(\d+(?:\.\d+)?\))", value):
         raise ValueError("Unrecognised financial value")
     return Decimal("-" + value[1:-1] if value.startswith("(") else value)
+
+
+def unresolved_extraction_gaps(gaps, figures):
+    """Remove provisional whole-page failures only after validated recovery there."""
+    recovered = {f.get("page") for f in figures.values()}
+    result = []
+    for gap in gaps:
+        match = re.match(
+            r"Page (\d+): (?:entity scope unsupported or ambiguous|accounting date could not be confirmed|monetary scale unclear); figures withheld\.",
+            gap,
+        )
+        if match and int(match[1]) in recovered:
+            continue
+        if figures and gap.startswith("No supported financial table could be extracted."):
+            continue
+        result.append(gap)
+    return result
 
 
 def extract_figures(document, period, company_name, column=0, conflict_keys=None):
@@ -642,7 +794,16 @@ def extract_figures(document, period, company_name, column=0, conflict_keys=None
 
 
 async def collect_accounts(
-    company_number, company_name, registry_tool, company_type=None, *, include_notes=True
+    company_number,
+    company_name,
+    registry_tool,
+    company_type=None,
+    *,
+    include_notes=True,
+    period_limit=2,
+    reuse_comparatives=True,
+    deadline=None,
+    coverage_targets=None,
 ):
     result = {"filings": [], "gaps": []}
     try:
@@ -650,14 +811,14 @@ async def collect_accounts(
             "filing_history",
             {"company_number": company_number, "category": "accounts", "items_per_page": 100},
         )
-        selected = latest_periods(history.get("items", []))
+        selected = latest_periods(history.get("items", []), period_limit)
         if history.get("total_count", 0) > 100:
             result["gaps"].append("Selection is limited to the latest 100 accounts filing records.")
         if len(selected) < 2:
             result["gaps"].append(
                 "Fewer than two distinct accounts reporting periods are available."
             )
-        for item in selected:
+        for filing_index, item in enumerate(selected):
             period = item["description_values"]["made_up_date"]
             transaction = item.get("transaction_id", "")
             if not re.fullmatch(r"[A-Za-z0-9_-]+", transaction):
@@ -670,304 +831,428 @@ async def collect_accounts(
                 "figures": {},
             }
             result["filings"].append(filing)
-            document_memory = None
+            if (
+                reuse_comparatives
+                and filing_index > 0
+                and filing_index == len(selected) - 1
+                and comparative_history_complete(result["filings"][-2], period, company_type)
+            ):
+                filing["covered_by_comparative"] = result["filings"][-2]["url"]
+                result["gaps"].append(
+                    f"{period}: history uses the preceding filing's validated comparative columns; a separate older extraction was not needed."
+                )
+                continue
+            from .research_requests import report_progress
+
+            seconds = max(0.01, float(os.getenv("ACCOUNTS_FILING_BUDGET_SEC", "480")))
+            if deadline is not None:
+                seconds = min(seconds, deadline - asyncio.get_running_loop().time() - 120)
+            if seconds <= 0:
+                filing["coverage_status"] = "not_started_budget"
+                result["gaps"].append(
+                    f"{period}: filing not started; report completion reserve reached. Earlier validated evidence retained."
+                )
+                await report_progress(
+                    f"{company_name} {period}: skipped older history to finish the report."
+                )
+                continue
+            await report_progress(
+                f"{company_name} {period}: starting filing {filing_index + 1}/{len(selected)} (budget {seconds:.0f}s)."
+            )
             try:
-                path = await download_document(item["links"]["document_metadata"])
-                peer_scan = not include_notes and company_type in {"retail", "trading"}
-                document = (
-                    await asyncio.to_thread(read_statement_pages, path, peer_scan=True)
-                    if peer_scan
-                    else await asyncio.to_thread(read_statement_pages, path)
-                )
-                filing["sha256"] = document["sha256"]
-                filing["banking"] = company_type == "bank"
-                from .document_context import bind_document
-                from .hybrid_accounts import enrich_filing
-
-                document = {
-                    **document,
-                    "registry_binding": {
-                        "source": "companies_house_filing_history",
-                        "company_number": company_number,
-                        "period": period,
-                    },
-                }
-                document = bind_document(document, company_name, company_number, period)
-                if not document["identity"]["verified"]:
-                    # Re-read the actual contradictory statement headers as well as
-                    # the cover. Never repair a date by assuming the expected year.
-                    retry_pages = sorted(
-                        {1, 2, 3}
-                        | {
-                            e["page"]
-                            for e in document["identity"]["evidence"]["statement_dates"]
-                            if e["latest_header_date"] != period
-                        }
-                    )[:6]
-                    document = await asyncio.to_thread(
-                        refine_note_pages, path, document, retry_pages
-                    )
-                    document = bind_document(document, company_name, company_number, period)
-                filing["document_identity"] = document["identity"]
-                filing["document_discovery"] = {
-                    "statement_pages": document.get("statement_pages", []),
-                    "verified_sections": document.get("sections", []),
-                    "fallback_truncated": document.get("discovery", {}).get(
-                        "fallback_truncated", False
-                    ),
-                }
-                if not document["identity"]["verified"]:
-                    result["gaps"].append(
-                        f"{period}: document cover identity/period could not be verified; extraction withheld."
-                    )
-                    continue
-                from .browser_research import document_issuer_links
-                from .table_interpretation import prepare_context
-
-                filing["issuer_website_candidates"] = document_issuer_links(document, company_name)
-
-                if include_notes and company_type in {"retail", "trading"}:
-                    from .filing_peers import disclosure_passages
-
+                async with filing_budget(f"{company_name} {period}", seconds):
+                    document_memory = None
                     try:
-                        filing["business_passages"] = await asyncio.to_thread(
-                            disclosure_passages, path, document
+                        path = await download_document(item["links"]["document_metadata"])
+                        peer_scan = not include_notes and company_type in {"retail", "trading"}
+                        document = (
+                            await asyncio.to_thread(read_statement_pages, path, peer_scan=True)
+                            if peer_scan
+                            else await asyncio.to_thread(read_statement_pages, path)
                         )
-                    except Exception as exc:
-                        result["gaps"].append(
-                            f"{period}: business disclosures unavailable ({type(exc).__name__})."
-                        )
+                        filing["sha256"] = document["sha256"]
+                        filing["banking"] = company_type == "bank"
+                        from .document_context import bind_document
+                        from .hybrid_accounts import enrich_filing
 
-                if os.getenv("DOCUMENT_MEMORY_ENABLED", "0") == "1":
-                    from .document_memory import DocumentMemory
-
-                    document_memory = DocumentMemory(
-                        pdf_sha256=document["sha256"], company_name=company_name, period=period
-                    )
-                try:
-                    document = await asyncio.to_thread(prepare_context, path, document)
-                except Exception as exc:
-                    logger.warning("Table scope context unavailable (%s)", type(exc).__name__)
-                prior_period = (
-                    selected[1]["description_values"]["made_up_date"]
-                    if item is selected[0] and len(selected) == 2
-                    else None
-                )
-                from .scoped_accounts import extract_scoped_figures, is_banking_document
-
-                conflict_keys = filing["extraction_conflicts"] = []
-                if (
-                    company_type == "bank"
-                    or is_banking_document(document)
-                    or "group" in filing["description"]
-                ):
-                    filing["banking"] = company_type == "bank" or is_banking_document(document)
-                    filing["figures"], gaps = extract_scoped_figures(
-                        document, period, company_name, "company", conflict_keys
-                    )
-                    filing["group_figures"], group_gaps = extract_scoped_figures(
-                        document, period, company_name, "group", conflict_keys
-                    )
-                    result["gaps"].extend(f"{period}: {gap}" for gap in gaps + group_gaps)
-                    if item is selected[0] and len(selected) == 2:
-                        prior = selected[1]["description_values"]["made_up_date"]
-                        filing["comparatives"], _ = extract_scoped_figures(
-                            document, prior, company_name, "company", conflict_keys
-                        )
-                        filing["group_comparatives"], _ = extract_scoped_figures(
-                            document, prior, company_name, "group", conflict_keys
-                        )
-                    await enrich_filing(
-                        filing,
-                        document,
-                        "bank" if filing["banking"] else company_type or "trading",
-                        prior_period,
-                        document_memory,
-                    )
-                    from .metric_coverage import retry_coverage
-
-                    if not await retry_coverage(
-                        path,
-                        filing,
-                        document,
-                        company_number,
-                        company_name,
-                        "bank" if filing["banking"] else company_type or "trading",
-                        prior_period,
-                        document_memory,
-                        peer_scan=peer_scan,
-                    ):
-                        result["gaps"].append(
-                            f"{period}: higher-resolution source identity/period conflicts; financial extraction withheld."
-                        )
-                        continue
-                    if not filing["figures"] and not filing["group_figures"]:
-                        result["gaps"].append(
-                            f"{period}: No validated statement facts after section discovery and model-assisted mapping."
-                        )
-                    # Banking disclosures have their own scope/unit rules.
-                    if filing["banking"] and not include_notes:
-                        from .banking_notes import extract_banking_notes
-
-                        filing["banking_notes"] = extract_banking_notes(
-                            document, period, company_name
-                        )
-                        result["gaps"].append(
-                            "Detailed notes not retrieved; regulatory coverage is limited to statement context."
-                        )
-                    elif filing["banking"] and item is selected[0]:
-                        try:
-                            from .banking_notes import extract_banking_notes
-                            from .page_selection import select_note_pages
-
-                            def missing_regulatory(candidate):
-                                found = {
-                                    m["metric"]
-                                    for m in extract_banking_notes(candidate, period, company_name)[
-                                        "metrics"
-                                    ]
-                                    if m["period"] == period and m["scope"] == "company"
+                        document = {
+                            **document,
+                            "registry_binding": {
+                                "source": "companies_house_filing_history",
+                                "company_number": company_number,
+                                "period": period,
+                            },
+                        }
+                        document = bind_document(document, company_name, company_number, period)
+                        if not document["identity"]["verified"]:
+                            # Re-read the actual contradictory statement headers as well as
+                            # the cover. Never repair a date by assuming the expected year.
+                            retry_pages = sorted(
+                                {1, 2, 3}
+                                | {
+                                    e["page"]
+                                    for e in document["identity"]["evidence"]["statement_dates"]
+                                    if e["latest_header_date"] != period
                                 }
-                                return sorted({"cet1", "lcr", "nsfr"} - found)
-
-                            notes_doc, filing["page_selection"] = await select_note_pages(
-                                path, document, "bank", evidence_check=missing_regulatory
+                            )[:6]
+                            document = await asyncio.to_thread(
+                                refine_note_pages, path, document, retry_pages
                             )
-                            notes = extract_banking_notes(notes_doc, period, company_name)
-                            if notes["retry_pages"]:
-                                notes_doc = await asyncio.to_thread(
-                                    refine_note_pages, path, notes_doc, notes["retry_pages"]
-                                )
-                                notes = extract_banking_notes(notes_doc, period, company_name)
-                            filing["banking_notes"] = notes
+                            document = bind_document(document, company_name, company_number, period)
+                        filing["document_identity"] = document["identity"]
+                        filing["document_discovery"] = {
+                            "statement_pages": document.get("statement_pages", []),
+                            "verified_sections": document.get("sections", []),
+                            "fallback_truncated": document.get("discovery", {}).get(
+                                "fallback_truncated", False
+                            ),
+                        }
+                        if not document["identity"]["verified"]:
                             result["gaps"].append(
-                                f"{period}: Targeted note retrieval selected {len(filing['page_selection']['selected_pages'])} PDF pages; selection is not evidence that every requested field was validated. Unselected disclosures remain unreviewed."
+                                f"{period}: document cover identity/period could not be verified; extraction withheld."
                             )
+                            continue
+                        from .browser_research import document_issuer_links
+                        from .business_profiles import INSURANCE_PROFILES, classify_with_ocr
+                        from .document_navigation import cached_pages
+                        from .table_interpretation import prepare_context
+
+                        document, business_profile, profile_retry = await classify_with_ocr(
+                            path, document, company_type
+                        )
+                        filing["business_profile_retry"] = profile_retry
+                        filing["document_identity"] = document["identity"]
+                        if not document["identity"]["verified"]:
+                            result["gaps"].append(
+                                f"{period}: activity-page OCR contradicted filing identity/period; extraction withheld."
+                            )
+                            continue
+                        filing["business_profile"] = business_profile.model_dump(mode="json")
+                        if business_profile.status == "supported":
+                            company_type = business_profile.profile
+                            filing["banking"] = False
+                        elif company_type in INSURANCE_PROFILES:
+                            company_type = "trading"
+                        if filing_index == 0:
+                            result["company_type"] = company_type or "trading"
+
+                        filing["issuer_website_candidates"] = document_issuer_links(
+                            {**document, "pages": list(cached_pages(document).values())},
+                            company_name,
+                        )
+
+                        if include_notes and company_type != "bank":
+                            from .filing_peers import disclosure_passages
+
+                            try:
+                                filing["business_passages"] = await asyncio.to_thread(
+                                    disclosure_passages, path, document
+                                )
+                            except Exception as exc:
+                                result["gaps"].append(
+                                    f"{period}: business disclosures unavailable ({type(exc).__name__})."
+                                )
+
+                        if os.getenv("DOCUMENT_MEMORY_ENABLED", "0") == "1":
+                            from .document_memory import DocumentMemory
+
+                            document_memory = DocumentMemory(
+                                pdf_sha256=document["sha256"],
+                                company_name=company_name,
+                                period=period,
+                            )
+                        try:
+                            document = await asyncio.to_thread(prepare_context, path, document)
                         except Exception as exc:
                             logger.warning(
-                                "Banking notes extraction failed (%s)", type(exc).__name__
+                                "Table scope context unavailable (%s)", type(exc).__name__
                             )
-                            result["gaps"].append(
-                                "Banking notes extraction failed; capital and regulatory liquidity coverage remain incomplete."
-                            )
-                    elif not filing["banking"]:
-                        result["gaps"].append(f"{period}: Group notes require further review.")
-                    continue
-                filing["figures"], gaps = extract_figures(
-                    document, period, company_name, 0, conflict_keys
-                )
-                if item is selected[0] and len(selected) == 2:
-                    prior = selected[1]["description_values"]["made_up_date"]
-                    filing["comparatives"], _ = extract_figures(
-                        document, prior, company_name, 1, conflict_keys
-                    )
-                await enrich_filing(
-                    filing, document, company_type or "trading", prior_period, document_memory
-                )
-                from .metric_coverage import retry_coverage
-
-                if not await retry_coverage(
-                    path,
-                    filing,
-                    document,
-                    company_number,
-                    company_name,
-                    company_type or "trading",
-                    prior_period,
-                    document_memory,
-                    peer_scan=peer_scan,
-                ):
-                    result["gaps"].append(
-                        f"{period}: higher-resolution source identity/period conflicts; financial extraction withheld."
-                    )
-                    continue
-                result["gaps"].extend(f"{period}: {gap}" for gap in gaps)
-                if include_notes and item is selected[0]:
-                    try:
-                        from .accounts_notes import extract_notes
-                        from .page_selection import select_note_pages
-
-                        prior = (
-                            selected[1]["description_values"]["made_up_date"]
-                            if len(selected) > 1
-                            else ""
+                        prior_period = (
+                            selected[filing_index + 1]["description_values"]["made_up_date"]
+                            if filing_index + 1 < len(selected)
+                            else None
                         )
+                        from .scoped_accounts import extract_scoped_figures, is_banking_document
 
-                        def missing_trading(candidate):
-                            if not prior:
-                                return []
-                            found = extract_notes(candidate, period, prior, company_name)
-                            missing = {}
-                            if not found["maturities"]:
-                                missing["leases"] = (
-                                    "No validated maturity schedule: inspect liquidity risk or financial risk management for undiscounted lease liability maturities; accounting policies are insufficient."
+                        conflict_keys = filing["extraction_conflicts"] = []
+                        if (
+                            company_type == "bank"
+                            or is_banking_document(document)
+                            or "group" in filing["description"]
+                        ):
+                            filing["banking"] = company_type == "bank" or is_banking_document(
+                                document
+                            )
+                            filing["figures"], gaps = extract_scoped_figures(
+                                document, period, company_name, "company", conflict_keys
+                            )
+                            filing["group_figures"], group_gaps = extract_scoped_figures(
+                                document, period, company_name, "group", conflict_keys
+                            )
+                            result["gaps"].extend(f"{period}: {gap}" for gap in gaps + group_gaps)
+                            if prior_period:
+                                prior = prior_period
+                                filing["comparatives"], _ = extract_scoped_figures(
+                                    document, prior, company_name, "company", conflict_keys
                                 )
-                            if not found["counterparties"] and not any(
-                                k.startswith("intergroup_") for k in found["pairs"]
-                            ):
-                                missing["related_parties"] = (
-                                    "No validated intercompany funding amounts: inspect related-party and receivable/payable notes."
+                                filing["group_comparatives"], _ = extract_scoped_figures(
+                                    document, prior, company_name, "group", conflict_keys
                                 )
-                            if not all(
-                                k in found["pairs"]
-                                for k in (
-                                    "wages_and_salaries",
-                                    "social_security_costs",
-                                    "pension_costs",
-                                    "share_based_payments",
-                                )
-                            ):
-                                missing["employee_costs"] = (
-                                    "Employee-cost amounts remain incomplete: inspect employee remuneration or staff-cost disclosures."
-                                )
-                            return missing
+                            await enrich_filing(
+                                filing,
+                                document,
+                                "bank" if filing["banking"] else company_type or "trading",
+                                prior_period,
+                                document_memory,
+                            )
+                            from .metric_coverage import retry_coverage
 
-                        notes_document, filing["page_selection"] = await select_note_pages(
-                            path,
+                            if not await retry_coverage(
+                                path,
+                                filing,
+                                document,
+                                company_number,
+                                company_name,
+                                "bank" if filing["banking"] else company_type or "trading",
+                                prior_period,
+                                document_memory,
+                                peer_scan=peer_scan,
+                                targets=coverage_targets,
+                            ):
+                                result["gaps"].append(
+                                    f"{period}: higher-resolution source identity/period conflicts; financial extraction withheld."
+                                )
+                                continue
+                            if not filing["figures"] and not filing["group_figures"]:
+                                result["gaps"].append(
+                                    f"{period}: No validated statement facts after section discovery and model-assisted mapping."
+                                )
+                            # Banking disclosures have their own scope/unit rules.
+                            if filing["banking"] and not include_notes:
+                                from .banking_notes import extract_banking_notes
+
+                                filing["banking_notes"] = extract_banking_notes(
+                                    document, period, company_name
+                                )
+                                result["gaps"].append(
+                                    "Detailed notes not retrieved; regulatory coverage is limited to statement context."
+                                )
+                            elif filing["banking"] and item is selected[0]:
+                                try:
+                                    from .banking_notes import extract_banking_notes
+                                    from .page_selection import select_note_pages
+
+                                    def missing_regulatory(candidate):
+                                        found = {
+                                            m["metric"]
+                                            for m in extract_banking_notes(
+                                                candidate, period, company_name
+                                            )["metrics"]
+                                            if m["period"] == period and m["scope"] == "company"
+                                        }
+                                        return sorted({"cet1", "lcr", "nsfr"} - found)
+
+                                    notes_doc, filing["page_selection"] = await select_note_pages(
+                                        path, document, "bank", evidence_check=missing_regulatory
+                                    )
+                                    notes = extract_banking_notes(notes_doc, period, company_name)
+                                    if notes["retry_pages"]:
+                                        notes_doc = await asyncio.to_thread(
+                                            refine_note_pages, path, notes_doc, notes["retry_pages"]
+                                        )
+                                        notes = extract_banking_notes(
+                                            notes_doc, period, company_name
+                                        )
+                                    filing["banking_notes"] = notes
+                                    result["gaps"].append(
+                                        f"{period}: Targeted note retrieval selected {len(filing['page_selection']['selected_pages'])} PDF pages; selection is not evidence that every requested field was validated. Unselected disclosures remain unreviewed."
+                                    )
+                                except Exception as exc:
+                                    logger.warning(
+                                        "Banking notes extraction failed (%s)", type(exc).__name__
+                                    )
+                                    result["gaps"].append(
+                                        "Banking notes extraction failed; capital and regulatory liquidity coverage remain incomplete."
+                                    )
+                            elif not filing["banking"]:
+                                result["gaps"].append(
+                                    f"{period}: Group notes require further review."
+                                )
+                            continue
+                        filing["figures"], gaps = extract_figures(
+                            document, period, company_name, 0, conflict_keys
+                        )
+                        if prior_period:
+                            prior = prior_period
+                            filing["comparatives"], _ = extract_figures(
+                                document, prior, company_name, 1, conflict_keys
+                            )
+                        await enrich_filing(
+                            filing,
                             document,
                             company_type or "trading",
-                            evidence_check=missing_trading,
+                            prior_period,
+                            document_memory,
                         )
-                        if prior:
-                            filing["notes"] = extract_notes(
-                                notes_document, period, prior, company_name
-                            )
-                            result["gaps"].extend(
-                                f"{period}: {gap}" for gap in filing["notes"]["gaps"]
-                            )
-                        else:
-                            result["gaps"].append(
-                                "Comparative period unavailable; notes comparison not attempted."
-                            )
-                    except Exception as exc:
-                        logger.warning("Accounts notes extraction failed (%s)", type(exc).__name__)
-                        result["gaps"].append(
-                            "Notes extraction failed; statement figures remain available. Lease commitments and group exposures are incomplete."
-                        )
-            except Exception as exc:
-                logger.warning(
-                    "Accounts extraction failed for period %s (%s)", period, type(exc).__name__
-                )
-                result["gaps"].append(
-                    f"{period}: accounts download or extraction failed; financial figures unavailable."
-                )
-            finally:
-                if filing.get("document_identity", {}).get("verified"):
-                    from .document_context import parent_accounts_header
+                        from .metric_coverage import retry_coverage
 
-                    parent_pages = {
-                        p["page"] for p in document["pages"] if parent_accounts_header(p)
-                    }
-                    for key in ("group_figures", "group_comparatives"):
-                        values = filing.get(key, {})
-                        for metric in list(values):
-                            if values[metric].get("page") in parent_pages:
-                                del values[metric]
-                                result["gaps"].append(
-                                    f"{period}: group {metric} withheld because the cited page is parent-company accounts."
+                        if not await retry_coverage(
+                            path,
+                            filing,
+                            document,
+                            company_number,
+                            company_name,
+                            company_type or "trading",
+                            prior_period,
+                            document_memory,
+                            peer_scan=peer_scan,
+                            targets=coverage_targets,
+                        ):
+                            result["gaps"].append(
+                                f"{period}: higher-resolution source identity/period conflicts; financial extraction withheld."
+                            )
+                            continue
+                        result["gaps"].extend(
+                            f"{period}: {gap}"
+                            for gap in unresolved_extraction_gaps(gaps, filing["figures"])
+                        )
+                        if include_notes and item is selected[0]:
+                            try:
+                                from .accounts_notes import (
+                                    extract_notes,
+                                    missing_funding_directions,
                                 )
-                if document_memory is not None:
-                    document_memory.entries.clear()
+                                from .page_selection import select_note_pages
+
+                                prior = (
+                                    selected[1]["description_values"]["made_up_date"]
+                                    if len(selected) > 1
+                                    else ""
+                                )
+
+                                def missing_trading(candidate):
+                                    if not prior:
+                                        return []
+                                    if company_type in {"insurance_carrier", "insurance_broker"}:
+                                        return {}
+                                    found = extract_notes(
+                                        candidate, period, prior, company_name, company_type
+                                    )
+                                    missing = {}
+                                    if not found["maturities"]:
+                                        missing["leases"] = (
+                                            "No validated maturity schedule: inspect liquidity risk or financial risk management for undiscounted lease liability maturities; accounting policies are insufficient."
+                                        )
+                                    directions = missing_funding_directions(found)
+                                    if directions:
+                                        missing["related_parties"] = (
+                                            f"No validated intercompany {', '.join(directions)} amounts: inspect related-party and debtor/creditor notes separately. One direction does not establish the other."
+                                        )
+                                    if not all(
+                                        k in found["pairs"]
+                                        for k in (
+                                            "wages_and_salaries",
+                                            "social_security_costs",
+                                            "pension_costs",
+                                            "share_based_payments",
+                                        )
+                                    ):
+                                        missing["employee_costs"] = (
+                                            "Employee-cost amounts remain incomplete: inspect employee remuneration or staff-cost disclosures."
+                                        )
+                                    return missing
+
+                                notes_document, filing["page_selection"] = await select_note_pages(
+                                    path,
+                                    document,
+                                    company_type or "trading",
+                                    evidence_check=missing_trading,
+                                )
+                                if prior:
+                                    filing["notes"] = extract_notes(
+                                        notes_document, period, prior, company_name, company_type
+                                    )
+                                    if filing["notes"]["retry_pages"]:
+                                        notes_document = await asyncio.to_thread(
+                                            refine_note_pages,
+                                            path,
+                                            notes_document,
+                                            filing["notes"]["retry_pages"],
+                                        )
+                                        filing["notes"] = extract_notes(
+                                            notes_document,
+                                            period,
+                                            prior,
+                                            company_name,
+                                            company_type,
+                                        )
+                                    result["gaps"].extend(
+                                        f"{period}: {gap}" for gap in filing["notes"]["gaps"]
+                                    )
+                                else:
+                                    result["gaps"].append(
+                                        "Comparative period unavailable; notes comparison not attempted."
+                                    )
+                            except Exception as exc:
+                                logger.warning(
+                                    "Accounts notes extraction failed (%s)", type(exc).__name__
+                                )
+                                result["gaps"].append(
+                                    "Notes extraction failed; statement figures remain available. Lease commitments and group exposures are incomplete."
+                                )
+                    except Exception as exc:
+                        logger.warning(
+                            "Accounts extraction failed for period %s (%s)",
+                            period,
+                            type(exc).__name__,
+                        )
+                        result["gaps"].append(
+                            f"{period}: accounts download or extraction failed; financial figures unavailable."
+                        )
+                    finally:
+                        if filing.get("document_identity", {}).get("verified"):
+                            from .document_context import identity_lines, parent_accounts_header
+                            from .reporting_dates import (
+                                explicit_period_duration,
+                                statement_period_durations,
+                            )
+
+                            filing["column_durations"] = statement_period_durations(
+                                [
+                                    p
+                                    for p in document["pages"]
+                                    if p["page"] in document.get("statement_pages", [])
+                                ]
+                            )
+                            for cover in document["pages"]:
+                                if cover["page"] > 3:
+                                    continue
+                                for line in identity_lines(cover):
+                                    duration = explicit_period_duration(line, period)
+                                    if duration:
+                                        filing.update(duration, period_basis_page=cover["page"])
+
+                            parent_pages = {
+                                p["page"] for p in document["pages"] if parent_accounts_header(p)
+                            }
+                            for key in ("group_figures", "group_comparatives"):
+                                values = filing.get(key, {})
+                                for metric in list(values):
+                                    if values[metric].get("page") in parent_pages:
+                                        del values[metric]
+                                        result["gaps"].append(
+                                            f"{period}: group {metric} withheld because the cited page is parent-company accounts."
+                                        )
+                        if document_memory is not None:
+                            document_memory.entries.clear()
+            except TimeoutError:
+                filing["coverage_status"] = "partial_budget_exhausted"
+                result["gaps"].append(
+                    f"{period}: filing time budget exhausted; completed validated figures retained. Remaining statements/notes were not assessed; missing figures are not zero."
+                )
+                await report_progress(
+                    f"{company_name} {period}: filing budget exhausted; retaining completed evidence and page checkpoints."
+                )
     except Exception as exc:
         logger.warning("Accounts filing selection failed (%s)", type(exc).__name__)
         result["gaps"].append("Accounts filing history unavailable; financial health not assessed.")
@@ -975,3 +1260,30 @@ async def collect_accounts(
         "Accounts are historical filings. OCR figures and note excerpts need source review. Only selected notes are analysed; audit opinions, covenant compliance, complete guarantees, restatements and post-balance-sheet events have not been independently assessed. No credit score or lending decision is inferred."
     )
     return result
+
+
+def comparative_history_complete(filing, period, company_type):
+    """Avoid rescanning an older PDF only when its core history is already sourced."""
+    required = (
+        {"customer_loans", "customer_deposits", "total_assets", "total_equity"}
+        if company_type == "bank"
+        else {"profit_before_tax", "total_assets", "total_equity", "cash", "operating_cash_flow"}
+        if company_type == "insurance_carrier"
+        else {
+            "revenue",
+            "operating_profit",
+            "operating_cash_flow",
+            "cash",
+            "current_assets",
+            "current_liabilities",
+        }
+    )
+    comparative = filing.get("comparatives", {})
+    return filing.get("document_identity", {}).get("verified", False) and all(
+        metric in comparative
+        and comparative[metric].get("period") == period
+        and comparative[metric].get("scope") == "company"
+        and comparative[metric].get("excerpt")
+        and comparative[metric].get("page")
+        for metric in required
+    )

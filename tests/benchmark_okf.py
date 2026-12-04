@@ -14,9 +14,9 @@ from tempfile import TemporaryDirectory
 from time import monotonic
 
 from dotenv import load_dotenv
+from fixture_accounts import extract, score, source
+from fixture_documents import investec_document as document
 from okf_overflow_fixture import overflow_document
-from test_document_bundles import document
-from test_metric_coverage import extract, score, source
 
 from agent_ui import accounts
 from agent_ui import hybrid_accounts as hybrid

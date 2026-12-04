@@ -1,0 +1,6 @@
+[
+  {"case_id":"barclays-trustpilot","company_name":"BARCLAYS BANK UK PLC","profile_name":"Barclays","provider":"Trustpilot","url":"https://www.trustpilot.com/review/www.barclays.co.uk","discovered_via":"https://www.trustpilot.com/review/www.barclays.co.uk","relationship":"brand candidate; legal entity link unverified"},
+  {"case_id":"bm-trustpilot","company_name":"B & M RETAIL LIMITED","profile_name":"B&M Stores","provider":"Trustpilot","url":"https://www.trustpilot.com/review/bmstores.co.uk","discovered_via":"https://www.trustpilot.com/review/bmstores.co.uk","relationship":"brand candidate; legal entity link unverified"},
+  {"case_id":"barclays-yelp","company_name":"BARCLAYS BANK UK PLC","profile_name":"Barclays Bank","provider":"Yelp","url":"https://www.yelp.com/biz/barclays-bank-lincoln-2","discovered_via":"https://www.bizseek.co.uk/barclays-bank-lincoln-united-kingdom-0845-755-5555","relationship":"directory-linked branch candidate; ownership and current location unverified"},
+  {"case_id":"bm-yelp","company_name":"B & M RETAIL LIMITED","profile_name":"B&M Bargains","provider":"Yelp","url":"https://www.yelp.com/biz/b-and-m-bargains-ashton-under-lyne","discovered_via":"https://www.bizseek.co.uk/b-m-store_141U-0330-838-9127","relationship":"directory-linked branch candidate; ownership and current location unverified"}
+]

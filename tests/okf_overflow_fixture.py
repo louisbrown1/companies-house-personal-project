@@ -3,7 +3,7 @@
 import copy
 import re
 
-from test_document_bundles import document
+from fixture_documents import investec_document as document
 
 
 def overflow_document():

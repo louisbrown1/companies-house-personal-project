@@ -3,52 +3,11 @@ import json
 from copy import deepcopy
 
 import pytest
+from fixture_documents import cell
+from fixture_documents import table_document as document
 from pydantic import ValidationError
 
 from agent_ui import table_interpretation as tables
-
-
-def cell(text, x, y, width=40, score=1):
-    return {
-        "text": text,
-        "score": score,
-        "box": [[x, y], [x + width, y], [x + width, y + 14], [x, y + 14]],
-    }
-
-
-def document(complex=False):
-    boxes = [cell("Consolidated income statement", 20, 30, 300)]
-    columns = (
-        [(300, "2026"), (400, "2025")]
-        if not complex
-        else [
-            (300, "2026"),
-            (400, "2026"),
-            (500, "2026"),
-            (600, "2025"),
-            (700, "2025"),
-            (800, "2025"),
-        ]
-    )
-    for i, (x, year) in enumerate(columns):
-        boxes += [cell(year, x, 75), cell("GBP000", x, 120)]
-        if complex:
-            boxes.append(
-                cell(["Excluding exceptional", "Exceptional", "Total"][i % 3], x - 30, 98, 70)
-            )
-    for ri, label in enumerate(
-        ["Revenue", "Profit before income tax", "Profit for the financial year"]
-    ):
-        boxes.append(cell(label, 20, 160 + ri * 30, 250))
-        for i, (x, _) in enumerate(columns):
-            boxes.append(cell(str(1000 + 100 * ri + i), x, 160 + ri * 30))
-    return {
-        "sha256": "synthetic",
-        "page_count": 1,
-        "statement_pages": [1],
-        "identity": {"verified": True, "company_name": "Example Limited", "period": "2026-06-30"},
-        "pages": [{"page": 1, "boxes": boxes}],
-    }
 
 
 def proposal(table, metric="profit_before_tax", column=0):
@@ -493,3 +452,73 @@ def test_unlabelled_subtotal_requires_reconciliation_boundary_and_source_column(
     if accept:
         assert cells["latest"]["text"] == subtotal
         assert result[0]["source_section"] == "Current liabilities"
+
+
+def test_repaired_heading_still_requires_printed_liability_reconciliation():
+    from agent_ui.ocr_fallback import agreed_text
+
+    heading = cell("Curren liabilities", 10, 20)
+    rows = [
+        heading,
+        cell("Creditors", 10, 60),
+        cell("104,498", 300, 60),
+        cell("94,133", 400, 60),
+        cell("Provisions", 10, 100),
+        cell("11", 300, 100),
+        cell("11", 400, 100),
+        cell("104,509", 300, 140),
+        cell("94,144", 400, 140),
+        cell("Non-current liabilities", 10, 180),
+    ]
+    cols = [{"id": "latest", "x": 340, "tolerance": 20}, {"id": "prior", "x": 440, "tolerance": 20}]
+    assert not tables.section_subtotals(rows, "Statement of financial position", cols, 18)
+    heading["text"] = agreed_text(heading["text"], [("Current liabilities", 0.99)] * 2)
+    result = tables.section_subtotals(rows, "Statement of financial position", cols, 18)
+    assert result[0]["cells"]["latest"]["text"] == "104,509"
+    assert result[0]["cells"]["prior"]["text"] == "94,144"
+    rows[7]["text"] = "104,510"
+    assert (
+        "latest"
+        not in tables.section_subtotals(rows, "Statement of financial position", cols, 18)[0][
+            "cells"
+        ]
+    )
+
+
+@pytest.mark.parametrize("change", ["none", "subtotal", "parent", "boundary"])
+def test_ms_group_subtotal_uses_printed_parent_reconciliation(tmp_path, monkeypatch, change):
+    import gzip
+    import json
+    from pathlib import Path
+
+    from agent_ui import accounts
+
+    with gzip.open(
+        Path(__file__).parent / "fixtures/ms_group_subtotals.json.gz", "rt", encoding="utf-8"
+    ) as stream:
+        document = json.load(stream)
+    monkeypatch.setattr(accounts, "CACHE", tmp_path)
+    replacements = {
+        "subtotal": ("2,643.0", "2,644.0"),
+        "parent": ("5,901.2", "5,901.3"),
+        "boundary": ("Non-current liabilities", "Other balances"),
+    }
+    for box in document["pages"][0]["boxes"]:
+        if change in replacements and box["text"] == replacements[change][0]:
+            box["text"] = replacements[change][1]
+    table = tables.build_tables(document, ["2026-03-28"])[0]
+    facts, _ = tables.validate_plan(
+        {
+            "columns": list(tables.validated_column_options(table).values()),
+            "rows": [
+                {"row_id": r["id"], "metric": r["metric"]} for r in table.get("subtotals", [])
+            ],
+        },
+        table,
+    )
+    key = ("group", "2026-03-28", "current_liabilities")
+    assert (key in facts) == (change == "none")
+    if change == "none":
+        assert facts[key]["value"] == "2643.0"
+        assert facts[key]["page"] == 44
+        assert facts[key]["source_text"] == "2,643.0"

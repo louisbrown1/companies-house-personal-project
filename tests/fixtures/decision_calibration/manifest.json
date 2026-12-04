@@ -1,0 +1,31 @@
+{
+  "status": "draft_not_for_calibration",
+  "count": 70,
+  "action_counts": {
+    "retry_figures": 10,
+    "retry_notes": 10,
+    "retry_peer": 10,
+    "inspect_filing": 10,
+    "supplemental_ratios": 10,
+    "alternative_peers": 10,
+    "stop": 10
+  },
+  "sector_counts": {
+    "banking": 12,
+    "retail": 6,
+    "manufacturing": 6,
+    "insurance": 10,
+    "property": 6,
+    "transport": 6,
+    "utilities": 6,
+    "hospitality": 6,
+    "healthcare": 6,
+    "technology": 6
+  },
+  "sha256": "b96a766e1a4d03925be6054cdf23b22f4942c39a905e36aeeb6da819fcbb1255",
+  "provenance": "Assistant-authored hypothetical scenarios, no independent label review or live outcome verification.",
+  "sampling": "Balanced stress-test design, not an estimate of live action frequencies. All six research actions offered; useful action depends on state.",
+  "separation": "Compared with train, validation, both previously evaluated test corpora for case IDs, entities, source families and near-duplicate states.",
+  "groups": "Source families group sectors; paraphrases or future derivatives must stay with their family. Do not reuse these as a final test after calibration.",
+  "review": "Review the proposed label against evidence and competing actions; record reviewer, rationale and current case hash. Do not bulk-approve based on model agreement."
+}

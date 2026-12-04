@@ -1,0 +1,16 @@
+{
+  "purpose": [
+    "Evidence seasonal inventory or receivable funding and explain why a revolving facility fits the operating cycle.",
+    "Verify the proposed use of proceeds and distinguish temporary operating needs from permanent losses, distributions or group transfers."
+  ],
+  "amount": [
+    "Monthly inventory, receivable and supplier-payment forecasts explaining the requested working-capital limit, existing available facilities and the borrower's own funding.",
+    "Reconcile peak borrowing and downside headroom to the requested limit; historical cash-flow multiples do not establish an appropriate amount."
+  ],
+  "repayment": [
+    "Peak utilisation, seasonal clean-down and downside collections showing when and how the revolver repays; include all existing and proposed obligations and lease payments without double counting.",
+    "Verify current base/downside forecasts, total debt service and lender policy. Confirm forecast horizon covers the facility tenor and test collections timing."
+  ],
+  "assessment_guidance": "Assess the requested amount against historical scale and a substantiated funding requirement. Distinguish evidenced weaknesses, evidenced strengths and capacity not established. Interpret working capital for the business model; negative working capital alone is not insolvency. Historical scale ratios are not lending limits. Apply a policy breach only with a supplied documented threshold. Keep borrower and group resources separate.",
+  "guidance_reference": "EBA/GL/2020/06 (2020), paragraphs 128–131, 150–154 and Annex 3. Assessment reference, not a statement of regulatory compliance."
+}

@@ -612,6 +612,50 @@ def stub_discovery(numbers):
     return discover
 
 
+@pytest.mark.asyncio
+async def test_partial_discovery_returns_before_outer_timeout_and_reaches_financials(monkeypatch):
+    import asyncio
+
+    policy, guidance, digest = peers.load_peer_runbook("bank")
+    monkeypatch.setattr(
+        peers,
+        "load_peer_runbook",
+        lambda _: (policy.model_copy(update={"budget_seconds": 1}), guidance, digest),
+    )
+    monkeypatch.delenv("PEER_COMPANY_NUMBERS", raising=False)
+
+    async def discovery(*args, deadline, **kwargs):
+        try:
+            async with asyncio.timeout_at(deadline):
+                await asyncio.sleep(10)
+        except TimeoutError:
+            return await stub_discovery(["11111111"])()
+
+    async def registry(name, args):
+        return {
+            "company_number": args["company_number"],
+            "company_name": "Example bank",
+            "company_status": "active",
+            "sic_codes": ["64191"],
+            "accounts": {"last_accounts": {"made_up_to": "2025-03-31"}},
+        }
+
+    async def collect(*args, **kwargs):
+        return accounts(loans="70")
+
+    monkeypatch.setattr(peers, "discover_web_peers", discovery)
+    monkeypatch.setattr(peers, "collect_accounts", collect)
+    report, _ = await peers.collect_peer_comparison(
+        {"company_number": "12345678", "profile": {"sic_codes": ["64191"]}},
+        accounts(),
+        registry,
+        "bank",
+        deadline=asyncio.get_running_loop().time() + 3,
+    )
+    assert report.discovery.candidates[0].status == "included"
+    assert {c.peer.metric for c in report.comparisons} == {"loans_to_deposits", "equity_to_assets"}
+
+
 @pytest.mark.parametrize("printed", ["(1,250)", "-1,250"])
 def test_signed_current_ratio_preserves_source_and_revalidates_formula(printed):
     data = accounts()
@@ -650,15 +694,22 @@ def test_group_qualification_and_size_cannot_borrow_company_figures():
     policy = peers.load_peer_runbook("retail")[0]
     left, _ = peers.eligible_measurements("12345678", data, policy)
     right, _ = peers.eligible_measurements("87654321", peer, policy)
-    (comparison,), _ = peers.compare_measurements(left, right, policy)
+    comparisons, _ = peers.compare_measurements(left, right, policy)
+    comparison = next(c for c in comparisons if c.subject.scope == "group")
     assert comparison.subject.scope == comparison.peer.scope == "group"
     assert peers.size_compatibility(data, peer, comparison, 10) is None
     peer["filings"][0]["group_figures"]["total_assets"]["value"] = "2001"
     assert "Group asset sizes" in peers.size_compatibility(data, peer, comparison, 10)
     del peer["filings"][0]["group_figures"]["revenue"]
     peer["filings"][0]["figures"]["revenue"] = f["figures"]["total_assets"]
-    company_only, _ = peers.eligible_measurements("87654321", peer, policy)
-    assert not peers.compare_measurements(left, company_only, policy)[0]
+    without_revenue, gaps = peers.eligible_measurements("87654321", peer, policy)
+    assert any(
+        c.peer.scope == "group"
+        for c in peers.compare_measurements(left, without_revenue, policy)[0]
+    )
+    assert any("group revenue not validated" in gap for gap in gaps)
+    del peer["filings"][0]["group_figures"]["total_assets"]
+    assert "could not be validated" in peers.size_compatibility(data, peer, comparison, 10)
 
 
 @pytest.mark.asyncio
@@ -750,8 +801,8 @@ async def test_filing_screen_rejection_preserves_only_financial_attempt(monkeypa
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("report_seconds,expected_peers", [(4, 1), (0.1, 0)])
-async def test_started_candidate_gets_remaining_report_time(
+@pytest.mark.parametrize("report_seconds,expected_peers", [(4, 2), (0.1, 0)])
+async def test_candidates_share_remaining_report_time_after_discovery_budget(
     monkeypatch, report_seconds, expected_peers
 ):
     import asyncio
@@ -789,4 +840,292 @@ async def test_started_candidate_gets_remaining_report_time(
         deadline=deadline,
     )
     assert len(report.peers) == expected_peers
-    assert started == ["11111111"]
+    assert started == ["11111111", "22222222"]
+
+
+@pytest.mark.asyncio
+async def test_reporting_dates_rank_peers_without_rewarding_extra_facets(monkeypatch):
+    numbers = ["33333333", "22222222", "11111111"]
+
+    async def discover(*args, **kwargs):
+        audit = await stub_discovery(numbers)()
+        audit.candidates[2].shared_facets = [
+            "current_accounts",
+            "savings",
+            "mortgages",
+            "individuals",
+            "uk",
+        ]
+        return audit
+
+    monkeypatch.delenv("PEER_COMPANY_NUMBERS", raising=False)
+    monkeypatch.setattr(peers, "discover_web_peers", discover)
+    started = []
+
+    async def registry(name, args):
+        number = args["company_number"]
+        return {
+            "company_number": number,
+            "company_name": "Example bank",
+            "company_status": "active",
+            "sic_codes": ["64191"],
+            "accounts": {
+                "last_accounts": {
+                    "made_up_to": "2024-03-31" if number == "22222222" else "2025-03-31"
+                }
+            },
+        }
+
+    async def collect(number, *args, **kwargs):
+        started.append(number)
+        return {"filings": [], "gaps": []}
+
+    monkeypatch.setattr(peers, "collect_accounts", collect)
+    subject = accounts()
+    subject["filings"].extend(accounts(period="2024-03-31")["filings"])
+    report, _ = await peers.collect_peer_comparison(
+        {"company_number": "12345678", "profile": {"sic_codes": ["64191"]}},
+        subject,
+        registry,
+        "bank",
+    )
+    assert started == ["33333333", "11111111", "22222222"]
+    assert "Financial collection position 1" in " ".join(report.discovery.candidates[0].reasons)
+    assert "365 days" in " ".join(report.discovery.candidates[1].reasons)
+    assert not report.comparisons
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("failure", ["timeout", "error"])
+async def test_failed_candidate_leaves_time_for_next_validated_peer(monkeypatch, failure):
+    import asyncio
+
+    monkeypatch.setenv("PEER_COMPANY_NUMBERS", "11111111,22222222")
+    started, cancelled = [], []
+
+    async def registry(name, args):
+        return {
+            "company_number": args["company_number"],
+            "company_name": "Example bank",
+            "company_status": "active",
+            "sic_codes": ["64191"],
+            "accounts": {"last_accounts": {"made_up_to": "2025-03-31"}},
+        }
+
+    async def collect(number, *args, **kwargs):
+        started.append(number)
+        if number == "11111111":
+            if failure == "error":
+                raise RuntimeError("Candidate download failed")
+            try:
+                await asyncio.sleep(10)
+            except asyncio.CancelledError:
+                cancelled.append(number)
+                raise
+        return accounts(loans="70")
+
+    monkeypatch.setattr(peers, "collect_accounts", collect)
+    report, _ = await peers.collect_peer_comparison(
+        {"company_number": "12345678", "profile": {"sic_codes": ["64191"]}},
+        accounts(),
+        registry,
+        "bank",
+        deadline=asyncio.get_running_loop().time() + 1,
+    )
+    assert started == ["11111111", "22222222"]
+    assert cancelled == (["11111111"] if failure == "timeout" else [])
+    assert [p.company_number for p in report.peers] == ["22222222"]
+    assert {c.peer.metric for c in report.comparisons} == {"loans_to_deposits", "equity_to_assets"}
+    assert any(gap.startswith("11111111: Candidate") for gap in report.gaps)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("failure", ["size", "scope", "period"])
+async def test_planner_shortlist_cannot_bypass_financial_gates(monkeypatch, failure):
+    monkeypatch.delenv("PEER_COMPANY_NUMBERS", raising=False)
+    candidate = accounts(loans="70")
+    if failure == "size":
+        candidate["filings"][0]["figures"]["total_assets"]["value"] = "20000"
+    elif failure == "scope":
+        for fact in candidate["filings"][0]["figures"].values():
+            fact["scope"] = "group"
+    else:
+        candidate = accounts(period="2020-03-31")
+
+    async def registry(name, args):
+        return {
+            "company_number": args["company_number"],
+            "company_name": "Example bank",
+            "company_status": "active",
+            "sic_codes": ["64191"],
+            "accounts": {"last_accounts": {"made_up_to": "2025-03-31"}},
+        }
+
+    async def collect(*args, **kwargs):
+        return candidate
+
+    monkeypatch.setattr(peers, "collect_accounts", collect)
+    report, _ = await peers.collect_peer_comparison(
+        {"company_number": "12345678", "profile": {"sic_codes": ["64191"]}},
+        accounts(),
+        registry,
+        "bank",
+        discovery_override=await stub_discovery(["11111111"])(),
+    )
+    assert not report.comparisons
+    assert report.discovery.candidates[0].status == "excluded"
+
+
+def test_planner_merge_preserves_accepted_comparison_on_conflicting_retry():
+    from agent_ui.gap_actions import merge_peers
+    from agent_ui.peer_models import PeerIdentity, PeerReport
+
+    identity = PeerIdentity(
+        company_number="87654321",
+        company_name="Example Bank",
+        sic_codes=["64191"],
+        registry_url="https://find-and-update.company-information.service.gov.uk/company/87654321",
+    )
+    original, _ = peers.compare_measurements(measures(), measures("87654321"), policy())
+    changed, _ = peers.compare_measurements(measures(), measures("87654321", loans="70"), policy())
+    old = PeerReport(sector="bank", runbook_sha256="old", peers=[identity], comparisons=original)
+    new = PeerReport(sector="bank", runbook_sha256="new", peers=[identity], comparisons=changed)
+    merged = merge_peers(old, new)
+    assert merged.comparisons == original
+    assert merged.peers == [identity]
+    assert old.runbook_sha256 == "old"
+
+
+@pytest.mark.parametrize("change", ["none", "missing_input", "wrong_scope", "wrong_period"])
+def test_current_ratio_comparison_does_not_require_revenue(change):
+    def retail(number, assets, liabilities):
+        data = accounts(period="2026-03-28")
+        f = data["filings"][0]
+        f["figures"] = {
+            k: {**f["figures"]["total_assets"], "value": v}
+            for k, v in {
+                "current_assets": assets,
+                "current_liabilities": liabilities,
+                "total_assets": "11000",
+            }.items()
+        }
+        return data
+
+    subject = retail("01357507", "1040", "681")
+    peer = retail("00214436", "1966.5", "4812.0")
+    figures = peer["filings"][0]["figures"]
+    if change == "missing_input":
+        del figures["current_liabilities"]
+    if change == "wrong_scope":
+        figures["current_liabilities"]["scope"] = "group"
+    if change == "wrong_period":
+        figures["current_liabilities"]["period"] = "2025-03-29"
+    p = peers.load_peer_runbook("retail")[0]
+    left, _ = peers.eligible_measurements("01357507", subject, p)
+    right, gaps = peers.eligible_measurements("00214436", peer, p)
+    comparisons, _ = peers.compare_measurements(left, right, p)
+    ratios = [c for c in comparisons if c.peer.metric == "current_ratio"]
+    assert bool(ratios) == (change == "none")
+    if ratios:
+        c = ratios[0]
+        assert c.subject.scope == c.peer.scope == "company"
+        assert round(c.subject.value, 2) == Decimal("1.53")
+        assert round(c.peer.value, 2) == Decimal("0.41")
+        assert peers.size_compatibility(subject, peer, c, p.max_asset_multiple) is None
+        text = "\n".join(
+            peers.render_peer_snapshot(
+                {
+                    "peer_report": {
+                        "comparisons": [c.model_dump(mode="json")],
+                        "peers": [{"company_number": "00214436", "company_name": "M&S"}],
+                        "standalone_measurements": [
+                            {
+                                **c.peer.model_dump(mode="json"),
+                                "company_name": "M&S",
+                                "withholding_reason": "Outdated planner gap",
+                            }
+                        ],
+                        "gaps": gaps,
+                    },
+                    "peer_comparisons": ["ev_peer"],
+                }
+            )
+        )
+        assert "turnover-based size matching unavailable" in text
+        assert "current ratio (company" in text
+        assert "Outdated planner gap" not in text and "Comparison withheld" not in text
+
+
+def test_bm_parent_disclosure_does_not_create_borrower_group_figures():
+    import gzip
+    import json
+    from pathlib import Path
+
+    from agent_ui.accounts import extract_figures
+    from agent_ui.scoped_accounts import extract_scoped_figures
+
+    with gzip.open(
+        Path(__file__).parent / "fixtures/bm_company_parent_scope.json.gz", "rt", encoding="utf-8"
+    ) as stream:
+        document = json.load(stream)
+    text = " ".join(b["text"] for p in document["pages"] for b in p["boxes"])
+    assert "Company financial statements" in text
+    assert "ultimate parent company and controlling party is B&M European Value Retail plc" in text
+    group, _ = extract_scoped_figures(document, "2026-03-28", "B & M Retail Limited", "group")
+    assert not group
+    company, _ = extract_figures(document, "2026-03-28", "B & M Retail Limited")
+    filing = {
+        "period": "2026-03-28",
+        "url": "https://example.org/borrower.pdf",
+        "figures": company,
+        "group_figures": group,
+    }
+    data = {"filings": [filing]}
+    p = peers.load_peer_runbook("retail")[0]
+    before, _ = peers.measurements("01357507", data, p)
+    ratio = next(m for m in before if m.metric == "current_ratio")
+    assert ratio.scope == "company" and round(ratio.value, 2) == Decimal("1.53")
+
+    # A separately obtained parent consolidation must remain outside borrower facts.
+    def parent_fact(metric, value):
+        return dict(
+            value=value,
+            currency="GBP",
+            scale=1000000,
+            scope="group",
+            period="2026-03-28",
+            page=111,
+            source_label=metric.replace("_", " "),
+            source_text=value,
+            excerpt=f"{metric.replace('_', ' ')} | {value}",
+        )
+
+    parent = {
+        "period": "2026-03-28",
+        "parent_group_disclosure": True,
+        "url": "https://example.org/parent.pdf",
+        "figures": {},
+        "group_figures": {
+            k: parent_fact(k, v)
+            for k, v in {
+                "current_assets": "1286",
+                "current_liabilities": "903",
+                "total_assets": "3973",
+            }.items()
+        },
+    }
+    data["filings"].append(parent)
+    data["supplemental_filings"] = [parent]
+    after, _ = peers.measurements("01357507", data, p)
+    assert after == before and all(m.scope == "company" for m in after)
+    from agent_ui.peer_models import PeerIdentity
+
+    identity = PeerIdentity(
+        company_number="01357507",
+        company_name="B & M Retail Limited",
+        sic_codes=[],
+        registry_url="https://example.org/profile",
+    )
+    snapshot = peers.financial_snapshot(identity, data)
+    assert all(s.scope == "company" for s in snapshot.sources)
+    assert not peers.sector_accounts_verified(data, "retail", scope="group")

@@ -148,7 +148,9 @@ async def test_shared_workflow_uses_approved_identity(monkeypatch, provider):
         )
         == REPORT
     )
-    assert calls == [("underwriting_pack", {"company_number": "12345678"})]
+    assert calls == [
+        ("underwriting_pack", {"company_number": "12345678", "include_details": False})
+    ]
 
 
 @pytest.mark.asyncio

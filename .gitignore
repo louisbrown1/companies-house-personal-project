@@ -4,9 +4,11 @@
 redteam/results/
 __pycache__/
 .pytest_cache/
+/.test-*/
 .ruff_cache/
 node_modules/
 tmp/
+output/
 .eslintcache
 .env
 .env.*

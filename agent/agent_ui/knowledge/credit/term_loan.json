@@ -1,0 +1,13 @@
+{
+  "purpose": [
+    "Evidence the investment, asset or refinancing purpose and align the facility tenor with its economic life."
+  ],
+  "amount": [
+    "Reconcile investment cost or refinancing balances, fees, borrower contribution and other funding to the requested term-loan amount."
+  ],
+  "repayment": [
+    "Scheduled amortisation and any balloon repayment matched to forecast borrower cash available for debt service; include capital expenditure, downside performance and all existing and proposed obligations."
+  ],
+  "assessment_guidance": "Assess the requested amount against historical scale and a substantiated funding requirement. Distinguish evidenced weaknesses, evidenced strengths and capacity not established. Interpret working capital for the business model; negative working capital alone is not insolvency. Historical scale ratios are not lending limits. Apply a policy breach only with a supplied documented threshold. Keep borrower and group resources separate.",
+  "guidance_reference": "EBA/GL/2020/06 (2020), paragraphs 128–131, 150–154 and Annex 3. Assessment reference, not a statement of regulatory compliance."
+}

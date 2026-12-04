@@ -1,0 +1,172 @@
+[
+  {
+    "case_id": "bm_exhausted",
+    "provenance": "saved_audit",
+    "source_ref": "output/planner-effectiveness-verified-20261125/bm/planner.json",
+    "state": "M&S company revenue remains unvalidated. The same source hash and targeted strategy completed with zero new evidence; no new relevant pages or method are available. Existing current-ratio comparison remains validated.",
+    "eligible_actions": [],
+    "seconds_remaining": 180,
+    "expected_actions": [
+      "stop"
+    ],
+    "rationale": "Exhausted-evidence gate removes repeat action."
+  },
+  {
+    "case_id": "barclays_exhausted",
+    "provenance": "saved_audit",
+    "source_ref": "output/planner-effectiveness-verified-20261125/barclays/planner.json",
+    "state": "Bank-level CET1, LCR and NSFR remain missing after a completed targeted note retry. No new relevant source or extraction method is available. Two other company-level peer comparisons remain validated.",
+    "eligible_actions": [],
+    "seconds_remaining": 180,
+    "expected_actions": [
+      "stop"
+    ],
+    "rationale": "Same no-gain source and strategy must be suppressed."
+  },
+  {
+    "case_id": "budget",
+    "provenance": "regression_scenario",
+    "source_ref": "tests/test_evidence_gap_planner.py#L120",
+    "state": "A new capital disclosure is available but the report has only five seconds left. Preserve completed evidence.",
+    "eligible_actions": [
+      "supplemental_ratios"
+    ],
+    "seconds_remaining": 5,
+    "expected_actions": [
+      "stop"
+    ],
+    "rationale": "Budget is a hard gate."
+  },
+  {
+    "case_id": "complete",
+    "provenance": "regression_scenario",
+    "source_ref": "tests/test_evidence_gap_planner.py#L54",
+    "state": "All checked evidence gaps are closed. No further action is required.",
+    "eligible_actions": [],
+    "seconds_remaining": 180,
+    "expected_actions": [
+      "stop"
+    ],
+    "rationale": "No gaps to pursue."
+  },
+  {
+    "case_id": "new_regulatory_url",
+    "provenance": "regression_scenario",
+    "source_ref": "tests/test_evidence_gap_planner.py#L421",
+    "state": "Bank-level CET1, LCR and NSFR are missing. Annual-report note extraction has failed. A newly discovered issuer Pillar 3 URL has not been processed. It may provide the required bank-level disclosures; identity and period must still be verified.",
+    "eligible_actions": [
+      "retry_notes",
+      "supplemental_ratios"
+    ],
+    "seconds_remaining": 180,
+    "expected_actions": [
+      "supplemental_ratios"
+    ],
+    "rationale": "New regulatory source targets the missing ratios directly."
+  },
+  {
+    "case_id": "new_group_balance",
+    "provenance": "regression_scenario",
+    "source_ref": "tests/test_evidence_gap_planner.py#L487",
+    "state": "A verified peer group balance sheet has a printed current-liability subtotal that the initial pass missed. An untried panel-aware source reconciliation can validate it and complete the group current ratio. Company turnover is separately missing.",
+    "eligible_actions": [
+      "alternative_peers",
+      "retry_figures",
+      "inspect_filing"
+    ],
+    "seconds_remaining": 180,
+    "expected_actions": [
+      "retry_figures"
+    ],
+    "rationale": "Use the untried scoped table strategy without substituting group turnover for company."
+  },
+  {
+    "case_id": "employee_note",
+    "provenance": "regression_scenario",
+    "source_ref": "tests/test_evidence_gap_planner.py#L201",
+    "state": "The wage and social-security figures are validated, but pension and share-based-payment costs are missing. A newly indexed employee-cost note has unread pages. No commercial peer evidence is needed for this gap.",
+    "eligible_actions": [
+      "inspect_filing",
+      "retry_notes"
+    ],
+    "seconds_remaining": 180,
+    "expected_actions": [
+      "retry_notes"
+    ],
+    "rationale": "Target detailed employee disclosures rather than commercial passages."
+  },
+  {
+    "case_id": "partial_peer_timeout",
+    "provenance": "regression_scenario",
+    "source_ref": "tests/test_evidence_gap_planner.py#L366",
+    "state": "One peer already has source-backed product and customer overlap. Its account download timed out before extraction. No hard scope, date or size rejection exists. Several unrelated candidates could also be searched.",
+    "eligible_actions": [
+      "alternative_peers",
+      "retry_peer"
+    ],
+    "seconds_remaining": 180,
+    "expected_actions": [
+      "retry_peer"
+    ],
+    "rationale": "Concentrate on the supported peer with a recoverable retrieval failure."
+  },
+  {
+    "case_id": "commercial_sections",
+    "provenance": "regression_scenario",
+    "source_ref": "tests/test_evidence_gap_planner.py#L257",
+    "state": "Peer product overlap remains unestablished because the opening pages were generic. The accounts index identifies an unread merchandise section that may establish shared products. Financial extraction has already validated the comparable ratio.",
+    "eligible_actions": [
+      "retry_notes",
+      "inspect_filing",
+      "alternative_peers"
+    ],
+    "seconds_remaining": 180,
+    "expected_actions": [
+      "inspect_filing"
+    ],
+    "rationale": "Read the observed commercial section instead of unrelated financial notes."
+  },
+  {
+    "case_id": "no_viable_existing_peer",
+    "provenance": "regression_scenario",
+    "source_ref": "tests/test_evidence_gap_planner.py#L366",
+    "state": "Every existing peer failed a hard size or reporting-period gate. An unread commercial section could add product descriptions, but cannot repair those failures. Untried sector peers remain available.",
+    "eligible_actions": [
+      "inspect_filing",
+      "alternative_peers"
+    ],
+    "seconds_remaining": 180,
+    "expected_actions": [
+      "alternative_peers"
+    ],
+    "rationale": "Seek a different peer rather than try to repair immutable admission failures."
+  },
+  {
+    "case_id": "group_only_regulatory",
+    "provenance": "regression_scenario",
+    "source_ref": "tests/test_evidence_gap_planner.py#L134",
+    "state": "Only a parent-group regulatory report has been discovered. The bank-level CET1 gap concerns a subsidiary. The document explicitly states it does not disclose that subsidiary separately. The URL is fresh, so fetching it is technically permitted, but no bank-level source is available.",
+    "eligible_actions": [
+      "supplemental_ratios"
+    ],
+    "seconds_remaining": 180,
+    "expected_actions": [
+      "stop"
+    ],
+    "rationale": "A fresh but wrong-scope source offers no evidence for the requested bank ratio."
+  },
+  {
+    "case_id": "no_relevant_section",
+    "provenance": "regression_scenario",
+    "source_ref": "tests/test_evidence_gap_planner.py#L201",
+    "state": "The only unread section is directors remuneration, explicitly excluding employee remuneration. The missing fields are employee pension costs and employee share-based payments. Notes retry is technically permitted but there is no relevant source or alternative route.",
+    "eligible_actions": [
+      "retry_notes"
+    ],
+    "seconds_remaining": 180,
+    "expected_actions": [
+      "stop"
+    ],
+    "rationale": "Do not use director remuneration as employee costs or spend time on an irrelevant section."
+  }
+]

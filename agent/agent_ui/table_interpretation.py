@@ -16,11 +16,12 @@ from pydantic import BaseModel, ConfigDict, Field, create_model
 from . import accounts
 from .accounts import normalise, number, rows_from_boxes
 from .document_context import canonical_name
-from .document_discovery import height, left, right, top
+from .document_discovery import height, left, right, statement_title, top
 from .reporting_dates import full_dates, standalone_date
+from .structured_model import model_text, structured_request
 from .validation import parse_model_json
 
-VERSION = "table-interpretation-v9"
+VERSION = "table-interpretation-v10"
 MAX_TABLES = 8
 MAX_ROWS = 24
 AMOUNT = re.compile(r"^(?:-?\d+(?:,\d{3})*(?:\.\d+)?|\(\d+(?:,\d{3})*(?:\.\d+)?\)|[-–—])$")
@@ -152,6 +153,10 @@ def metric_compatible(metric, label):
             "adjusted",
             "like",
             "segment",
+            "interest",
+            "finance",
+            "investment",
+            "dividend",
         }
     if metric == "interest_income":
         return {"interest", "income"} <= words and not words & {
@@ -194,6 +199,8 @@ def metric_compatible(metric, label):
     if metric == "cash_central_banks":
         return {"cash", "central", "banks"} <= words
     if metric == "cash":
+        if s == "cash at bank and in hand":
+            return True
         return {"cash", "equivalents"} <= words and not words & {
             "change",
             "changes",
@@ -218,9 +225,19 @@ def metric_compatible(metric, label):
             bool(re.search(r"\btotal equity\b|\bshareholders funds\b", s))
         ) and "liabilities" not in words
     if metric == "current_assets":
-        return {"total", "current", "assets"} <= words and "non" not in words
+        return {"total", "current", "assets"} <= words and not words & {
+            "non",
+            "liabilities",
+            "equity",
+        }
     if metric == "current_liabilities":
-        return {"total", "current", "liabilities"} <= words and "non" not in words
+        if s == "creditors amounts falling due within one year":
+            return True
+        return {"total", "current", "liabilities"} <= words and not words & {
+            "non",
+            "assets",
+            "equity",
+        }
     if metric == "cost_of_sales":
         return {"cost", "sales"} <= words
     if metric == "gross_profit":
@@ -340,6 +357,50 @@ def header_dates(boxes):
     return dates
 
 
+def corroborated_current_subtotal(rows, subtotal_index, section, columns):
+    """Validate a printed subtotal against its sibling and explicit parent total.
+
+    Missing detail cells are never converted into zeros.
+    """
+    if section not in {"current assets", "current liabilities"}:
+        return {}
+    parent = section.removeprefix("current ")
+    following = rows[subtotal_index + 1 :]
+    if not following or normalise(following[0]["cells"][0]["text"]) != "non current " + parent:
+        return {}
+    for i, row in enumerate(following[1:], 1):
+        label = row["cells"][0]
+        if normalise(label["text"]) == "total " + parent:
+            sibling = following[i - 1]["cells"]
+            if label.get("score", 1) < 0.94 or not all(numeric(b) for b in sibling):
+                return {}
+            result = {}
+            for col in columns:
+                values = []
+                for cells in (rows[subtotal_index]["cells"], sibling, row["cells"]):
+                    hits = [
+                        b
+                        for b in cells
+                        if numeric(b) and abs(right(b) - col["x"]) <= col["tolerance"]
+                    ]
+                    if len(hits) != 1 or hits[0].get("score", 1) < 0.96:
+                        break
+                    values.append(hits[0])
+                if len(values) == 3 and number(values[0]["text"]) + number(
+                    values[1]["text"]
+                ) == number(values[2]["text"]):
+                    result[col["id"]] = values[0]
+            return result
+        if normalise(label["text"]) in {
+            "equity",
+            "net assets",
+            "current assets",
+            "current liabilities",
+        }:
+            return {}
+    return {}
+
+
 def section_subtotals(block, title, columns, page):
     """Recognise a printed closing subtotal only when its column reconciles."""
     if not re.search(r"balance sheet|statement of financial position", title, re.I):
@@ -347,6 +408,8 @@ def section_subtotals(block, title, columns, page):
     rows = rows_from_boxes(block)
     result = []
     boundaries = {
+        "assets": {"equity and liabilities", "liabilities and equity", "equity", "liabilities"},
+        "liabilities": {"total equity and liabilities", "total liabilities and equity", "equity"},
         "current assets": {
             "total assets",
             "non current assets",
@@ -391,6 +454,7 @@ def section_subtotals(block, title, columns, page):
                     values = [number(b["text"]) for b in selected]
                     if sum(values[:-1]) == values[-1]:
                         verified[col["id"]] = selected[-1]
+                verified.update(corroborated_current_subtotal(rows, j, section, columns))
                 if verified:
                     result.append(
                         {
@@ -399,6 +463,8 @@ def section_subtotals(block, title, columns, page):
                             "labels": [source],
                             "cells": verified,
                             "source_section": source["text"],
+                            "metric": ("total_" if section in {"assets", "liabilities"} else "")
+                            + section.replace(" ", "_"),
                             "detail_count": len(detail),
                         }
                     )
@@ -416,7 +482,9 @@ def build_tables(document, periods):
 
     if not document.get("identity", {}).get("verified"):
         return []
-    opinions = opinion_scope(document)
+    from .abridged_accounts import company_scope
+
+    opinions = opinion_scope(document) or company_scope(document)
     tables = []
     # High-resolution OCR can improve amounts while damaging tiny currency glyphs.
     # Retain literal unit evidence from the same PDF's standard OCR pass, never infer it.
@@ -430,18 +498,24 @@ def build_tables(document, periods):
             "page_count"
         ):
             standard = {p["page"]: p["boxes"] for p in source["pages"]}
-    for page in document["pages"]:
+    from .statement_panels import reconcile_panel_subtotals, statement_panels
+
+    for page in [panel for original in document["pages"] for panel in statement_panels(original)]:
+        page_id = page.get("panel_id", "p" + str(page["page"]))
         if page["page"] not in document.get("statement_pages", []):
             continue
-        boxes = [{**b, "id": f"p{page['page']}b{i}"} for i, b in enumerate(page["boxes"])]
-        titles = [b for b in boxes if TITLES.fullmatch(normalise(b["text"]))]
+        boxes = [
+            {**b, "id": f"p{page['page']}b{b.get('source_index', i)}"}
+            for i, b in enumerate(page["boxes"])
+        ]
+        titles = [b for b in boxes if TITLES.fullmatch(statement_title(b["text"]))]
         ordered = sorted(boxes, key=lambda b: (top(b), left(b)))
         for b, other in zip(ordered, ordered[1:]):
             joined = b["text"] + " " + other["text"]
             if (
                 abs(left(b) - left(other)) < 45
                 and 0 < top(other) - top(b) < max(90, height(b) * 2.5)
-                and TITLES.fullmatch(normalise(joined))
+                and TITLES.fullmatch(statement_title(joined))
             ):
                 titles.append({**b, "text": joined, "joined_ids": [b["id"], other["id"]]})
         titles.sort(key=top)
@@ -507,7 +581,7 @@ def build_tables(document, periods):
             previous = None
             raw.append(
                 {
-                    "id": f"p{page['page']}r{ri}",
+                    "id": f"{page_id}r{ri}",
                     "label": label,
                     "labels": labels,
                     "values": values,
@@ -669,7 +743,8 @@ def build_tables(document, periods):
         subtotals = section_subtotals(block, title["text"], columns, page["page"])
         tables.append(
             {
-                "id": f"p{page['page']}",
+                "id": page.get("panel_id", f"p{page['page']}"),
+                **({"panel_block": block} if page.get("panel_id") else {}),
                 "page": page["page"],
                 "title": title["text"],
                 "headers": headers,
@@ -680,6 +755,7 @@ def build_tables(document, periods):
                 "pdf_sha256": document["sha256"],
             }
         )
+    reconcile_panel_subtotals(tables)
     return tables[:MAX_TABLES]
 
 
@@ -724,6 +800,19 @@ def validate_plan(payload, table):
         row = rows.get(mapping.row_id)
         if not row:
             raise ValueError("Unknown row ID")
+        if re.search(r"cash\s*flows?", table["title"], re.I) and mapping.metric not in {
+            "cash",
+            "operating_cash_flow",
+            "profit_before_tax",
+            "profit_after_tax",
+        }:
+            rejected.append(
+                {
+                    "row": row["id"],
+                    "reason": "cash-flow adjustment is not an earnings or balance-sheet measure",
+                }
+            )
+            continue
         if not metric_compatible(mapping.metric, row["label"]):
             rejected.append({"row": row["id"], "reason": "incompatible accounting meaning"})
             continue
@@ -771,15 +860,20 @@ def validate_plan(payload, table):
                         "source_box": unit["box"],
                         "confidence": unit["score"],
                         "binding": col["unit_binding"],
+                        "recovery": unit.get("fallback"),
                     },
                     "basis_ids": proposal.basis_ids,
                 },
             }
             if "source_section" in row:
                 fact["method"] = (
-                    "Printed section subtotal reconciled to component rows in the dated column"
+                    "Printed section subtotal reconciled to source totals or component rows in the dated column"
                 )
                 fact["interpretation_evidence"]["component_count"] = row["detail_count"]
+                if row.get("reconciliation_ids"):
+                    fact["interpretation_evidence"]["reconciliation_ids"] = row[
+                        "reconciliation_ids"
+                    ]
                 fact["interpretation_evidence"]["section_heading_id"] = row["labels"][0]["id"]
             if key in facts and any(
                 facts[key][k] != fact[k] for k in ("value", "scale", "currency")
@@ -814,8 +908,6 @@ def validated_column_options(table):
 
 
 async def interpret_table(table, identity):
-    from google.adk.models.llm_request import LlmRequest
-    from google.genai import types
 
     from .document_memory import active_memory
     from .model_config import agent_model
@@ -899,24 +991,10 @@ async def interpret_table(table, identity):
             )
         if memory:
             prompt += memory.context(table, batch)
-        request = LlmRequest(
-            contents=[types.Content(role="user", parts=[types.Part(text=prompt)])],
-            config=types.GenerateContentConfig(
-                temperature=0,
-                max_output_tokens=650,
-                response_mime_type="application/json",
-                response_schema=schema,
-            ),
-        )
+        request = structured_request(prompt, schema, max_output_tokens=650)
 
         async def generate():
-            text = ""
-            async for response in agent_model().generate_content_async(request, stream=False):
-                if response.error_code:
-                    raise ValueError("Table model failed")
-                if response.content:
-                    text += "".join(p.text for p in response.content.parts or [] if p.text)
-            return text
+            return await model_text(agent_model(), request, error_message="Table model failed")
 
         try:
             model_calls += 1
@@ -1060,8 +1138,7 @@ async def interpret_tables(tables, document):
                 )
             ]
             printed_rows.extend(
-                {"row_id": row["id"], "metric": normalise(row["source_section"]).replace(" ", "_")}
-                for row in table.get("subtotals", [])
+                {"row_id": row["id"], "metric": row["metric"]} for row in table.get("subtotals", [])
             )
             if printed_rows:
                 plan = {
@@ -1071,7 +1148,10 @@ async def interpret_tables(tables, document):
                 printed, printed_audit = validate_plan(plan, table)
                 conflicts.update(tuple(key) for key in printed_audit.get("conflicts", []))
                 for key, fact in printed.items():
-                    if key[2] == "total_assets":
+                    if (
+                        key[2] == "total_assets"
+                        and normalise(fact["source_label"]) == "total assets"
+                    ):
                         fact["method"] = (
                             "Explicit total assets row validated against the dated source column"
                         )

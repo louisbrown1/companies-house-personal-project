@@ -1,6 +1,7 @@
 """Filing identity and page-aware evidence, independent of repeated page headers."""
 
 import re
+import unicodedata
 from datetime import date
 
 from .accounts import normalise, rows_from_boxes
@@ -25,12 +26,46 @@ def canonical_number(value):
 
 
 def canonical_name(value):
-
+    value = "".join(c for c in unicodedata.normalize("NFKD", value) if not unicodedata.combining(c))
     value = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", value)
     value = normalise(value)
 
     value = re.sub(r"\bp l c$", "plc", value)
+    value = re.sub(r"\bpublic limited company$", "plc", value)
     return re.sub(r"\bltd\b", "limited", value)
+
+
+def cover_entities(page):
+    """Read a legal-name title across adjacent aligned lines, not suffix fragments."""
+    from .document_discovery import height, left, top
+
+    boxes = sorted(page["boxes"], key=top)
+    names = set()
+    for index, box in enumerate(boxes):
+        candidate = canonical_name(box["text"])
+        if not re.fullmatch(r"[a-z][a-z0-9 ]{2,80} (?:limited|plc|llp)", candidate):
+            continue
+        parts = [box]
+        for previous in reversed(boxes[max(0, index - 2) : index]):
+            following = parts[0]
+            if not (
+                abs(left(previous) - left(following)) <= 30
+                and 0 < top(following) - top(previous) <= 2 * height(following)
+                and 0.7 <= height(previous) / max(height(following), 1) <= 1.4
+                and re.fullmatch(r"[\w &’'\-\ufffd]{3,100}", previous["text"].strip())
+                and not re.search(r"[\d_]", previous["text"])
+                and not re.search(
+                    r"report|statements?|accounts|registered|registration|limited|\bplc\b|\bllp\b",
+                    previous["text"],
+                    re.I,
+                )
+            ):
+                break
+            parts.insert(0, previous)
+        # A high confidence average does not repair an unreadable title character.
+        if all(p.get("score", 1) >= 0.96 and "\ufffd" not in p["text"] for p in parts):
+            names.add(canonical_name(" ".join(p["text"] for p in parts)))
+    return names
 
 
 def identity_lines(page):
@@ -85,6 +120,17 @@ def statement_dates(document):
                 continue
 
             y = min(p[1] for p in heading["box"])
+
+            # A note can reproduce a prior-period statement for reconciliation.
+            # Its date is evidence for that note, not the primary reporting period.
+            if any(
+                top(b) < y
+                and re.match(
+                    r"notes to (?:the )?(?:financial statements|accounts)\b", normalise(b["text"])
+                )
+                for b in page["boxes"]
+            ):
+                continue
 
             region = [b for b in page["boxes"] if y - 30 <= top(b) <= y + 310]
             # Approval/signature text can sit beside a statement header in a
@@ -217,14 +263,7 @@ def bind_document(document, company_name, company_number, period):
                 name_pages.append(page["page"])
 
         if page["page"] == 1:
-            for b in page["boxes"]:
-                candidate = canonical_name(b["text"])
-
-                if (
-                    re.fullmatch(r"[a-z][a-z0-9 ]{2,80} (?:limited|plc|llp)", candidate)
-                    and b.get("score", 1) >= 0.96
-                ):
-                    cover_names.add(candidate)
+            cover_names.update(cover_entities(page))
 
         for b in page["boxes"]:
             text = re.sub(r"(?<=[a-z])(?=[A-Z])|(?<=[A-Za-z])(?=\d)", " ", b["text"])
@@ -454,7 +493,9 @@ def section_scope(document, page):
                 starts.append((p["page"], None))
 
     if not starts:
-        return None
+        from .abridged_accounts import company_scope
+
+        return "company" if company_scope(document) else None
 
     latest = max(p for p, _ in starts)
 

@@ -1,0 +1,316 @@
+{
+  "version": 1,
+  "metrics": [
+    {
+      "id": "equity_to_assets",
+      "inputs": [
+        "total_equity",
+        "total_assets"
+      ],
+      "profiles": [
+        "general_corporate",
+        "banking",
+        "insurance",
+        "software",
+        "insurance_life",
+        "insurance_nonlife"
+      ],
+      "formula": "divide",
+      "unit": "percent",
+      "areas": [
+        "means"
+      ],
+      "limitation": "Accounting capital; not regulatory capital or liquid resources."
+    },
+    {
+      "id": "current_ratio",
+      "inputs": [
+        "current_assets",
+        "current_liabilities"
+      ],
+      "profiles": [
+        "general_corporate",
+        "software"
+      ],
+      "formula": "divide",
+      "unit": "times",
+      "areas": [
+        "means"
+      ],
+      "limitation": "Historical measure, not a lending limit or forecast."
+    },
+    {
+      "id": "operating_margin",
+      "inputs": [
+        "operating_profit",
+        "revenue"
+      ],
+      "profiles": [
+        "general_corporate",
+        "software"
+      ],
+      "formula": "divide",
+      "unit": "percent",
+      "areas": [
+        "ability"
+      ],
+      "limitation": "Historical measure, not a lending limit or forecast."
+    },
+    {
+      "id": "debt_to_equity",
+      "inputs": [
+        "interest_bearing_debt",
+        "total_equity"
+      ],
+      "profiles": [
+        "general_corporate",
+        "software"
+      ],
+      "formula": "divide",
+      "unit": "times",
+      "areas": [
+        "means"
+      ],
+      "limitation": "Historical measure, not a lending limit or forecast."
+    },
+    {
+      "id": "debt_to_ebitda",
+      "inputs": [
+        "interest_bearing_debt",
+        "ebitda"
+      ],
+      "profiles": [
+        "general_corporate",
+        "software"
+      ],
+      "formula": "divide",
+      "unit": "times",
+      "areas": [
+        "amount",
+        "repayment"
+      ],
+      "limitation": "Historical measure, not a lending limit or forecast."
+    },
+    {
+      "id": "interest_cover",
+      "inputs": [
+        "ebit",
+        "interest_expense"
+      ],
+      "profiles": [
+        "general_corporate",
+        "software"
+      ],
+      "formula": "divide",
+      "unit": "times",
+      "areas": [
+        "repayment"
+      ],
+      "limitation": "EBIT basis; excludes principal and is not DSCR."
+    },
+    {
+      "id": "loan_deposit_ratio",
+      "inputs": [
+        "customer_loans",
+        "customer_deposits"
+      ],
+      "profiles": [
+        "banking"
+      ],
+      "formula": "divide",
+      "unit": "percent",
+      "areas": [
+        "means"
+      ],
+      "limitation": "Historical measure, not a lending limit or forecast."
+    },
+    {
+      "id": "cet1",
+      "inputs": [
+        "cet1"
+      ],
+      "profiles": [
+        "banking"
+      ],
+      "formula": "published",
+      "unit": "percent",
+      "areas": [
+        "means"
+      ],
+      "limitation": "Use validated published regulatory scope and reporting basis; never infer regulatory headroom."
+    },
+    {
+      "id": "lcr",
+      "inputs": [
+        "lcr"
+      ],
+      "profiles": [
+        "banking"
+      ],
+      "formula": "published",
+      "unit": "percent",
+      "areas": [
+        "means"
+      ],
+      "limitation": "Use validated published regulatory scope and reporting basis; never infer regulatory headroom."
+    },
+    {
+      "id": "nsfr",
+      "inputs": [
+        "nsfr"
+      ],
+      "profiles": [
+        "banking"
+      ],
+      "formula": "published",
+      "unit": "percent",
+      "areas": [
+        "means"
+      ],
+      "limitation": "Use validated published regulatory scope and reporting basis; never infer regulatory headroom."
+    },
+    {
+      "id": "total_capital_ratio",
+      "inputs": [
+        "total_capital_ratio"
+      ],
+      "profiles": [
+        "banking"
+      ],
+      "formula": "published",
+      "unit": "percent",
+      "areas": [
+        "means"
+      ],
+      "limitation": "Use validated published regulatory scope and reporting basis; never infer regulatory headroom."
+    },
+    {
+      "id": "leverage_ratio",
+      "inputs": [
+        "leverage_ratio"
+      ],
+      "profiles": [
+        "banking"
+      ],
+      "formula": "published",
+      "unit": "percent",
+      "areas": [
+        "means"
+      ],
+      "limitation": "Use validated published regulatory scope and reporting basis; never infer regulatory headroom."
+    },
+    {
+      "id": "scr_coverage",
+      "inputs": [
+        "scr_coverage"
+      ],
+      "profiles": [
+        "insurance",
+        "insurance_life",
+        "insurance_nonlife"
+      ],
+      "formula": "published",
+      "unit": "percent",
+      "areas": [
+        "means"
+      ],
+      "limitation": "Named regulated entity and SFCR basis required; group coverage is not borrower coverage."
+    },
+    {
+      "id": "mcr_coverage",
+      "inputs": [
+        "mcr_coverage"
+      ],
+      "profiles": [
+        "insurance",
+        "insurance_life",
+        "insurance_nonlife"
+      ],
+      "formula": "published",
+      "unit": "percent",
+      "areas": [
+        "means"
+      ],
+      "limitation": "Named regulated entity and SFCR basis required; group coverage is not borrower coverage."
+    },
+    {
+      "id": "combined_ratio",
+      "inputs": [
+        "combined_ratio"
+      ],
+      "profiles": [
+        "insurance_nonlife"
+      ],
+      "formula": "published",
+      "unit": "percent",
+      "areas": [
+        "ability"
+      ],
+      "limitation": "Compatible claims, expense, reinsurance and accounting definitions required."
+    },
+    {
+      "id": "arr",
+      "inputs": [
+        "arr"
+      ],
+      "profiles": [
+        "software"
+      ],
+      "formula": "published",
+      "unit": "GBP",
+      "areas": [
+        "ability",
+        "repayment"
+      ],
+      "limitation": "Explicit disclosed definition required; do not infer from total revenue or closing cash."
+    },
+    {
+      "id": "net_revenue_retention",
+      "inputs": [
+        "net_revenue_retention"
+      ],
+      "profiles": [
+        "software"
+      ],
+      "formula": "published",
+      "unit": "percent",
+      "areas": [
+        "ability",
+        "repayment"
+      ],
+      "limitation": "Explicit disclosed definition required; do not infer from total revenue or closing cash."
+    },
+    {
+      "id": "gross_margin",
+      "inputs": [
+        "gross_margin"
+      ],
+      "profiles": [
+        "software"
+      ],
+      "formula": "published",
+      "unit": "percent",
+      "areas": [
+        "ability",
+        "repayment"
+      ],
+      "limitation": "Explicit disclosed definition required; do not infer from total revenue or closing cash."
+    },
+    {
+      "id": "cash_runway",
+      "inputs": [
+        "cash_runway"
+      ],
+      "profiles": [
+        "software"
+      ],
+      "formula": "published",
+      "unit": "months",
+      "areas": [
+        "ability",
+        "repayment"
+      ],
+      "limitation": "Explicit disclosed definition required; do not infer from total revenue or closing cash."
+    }
+  ]
+}

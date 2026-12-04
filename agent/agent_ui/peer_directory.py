@@ -59,7 +59,7 @@ async def directory_issuer_seeds(web, company):
     return list(dict.fromkeys(u for u in matches[0].values() if publisher_candidate(u, company)))
 
 
-async def directory_leads(web, subject):
+async def directory_leads(web, subject, *, exclude_names=()):
     from .peer_discovery import publisher_candidate, source_host
 
     entries, url = await directory_entries(web)
@@ -93,6 +93,11 @@ async def directory_leads(web, subject):
         )
     )
     sources, seeds = [], {}
+    candidates = [
+        (name, links)
+        for name, links in candidates
+        if canonical_name(name) not in {canonical_name(n) for n in exclude_names}
+    ]
     for name, links in candidates[:8]:
         # Preserve the directory heading, service label and displayed issuer URL.
         description = f"{name} {service.capitalize()}: {links[service]}"

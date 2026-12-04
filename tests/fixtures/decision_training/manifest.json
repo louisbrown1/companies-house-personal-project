@@ -1,0 +1,69 @@
+{
+  "label_author": "assistant-authored policy rubric; no independent human adjudication",
+  "limitations": "Only two negative live-audit-derived examples; all other cases are authored. Source/entity disjoint hypothetical episodes do not prove generalisation to new real companies. Test set not previously evaluated or used for tuning.",
+  "splits": {
+    "train": {
+      "count": 32,
+      "sha256": "48ede3547b1865cde6898e5e1cded3a7d71e283602ba970053ec6671276326c9",
+      "source_families": [
+        "hypothetical-train-source-0",
+        "hypothetical-train-source-1",
+        "hypothetical-train-source-10",
+        "hypothetical-train-source-11",
+        "hypothetical-train-source-12",
+        "hypothetical-train-source-13",
+        "hypothetical-train-source-14",
+        "hypothetical-train-source-15",
+        "hypothetical-train-source-16",
+        "hypothetical-train-source-17",
+        "hypothetical-train-source-18",
+        "hypothetical-train-source-19",
+        "hypothetical-train-source-2",
+        "hypothetical-train-source-20",
+        "hypothetical-train-source-21",
+        "hypothetical-train-source-3",
+        "hypothetical-train-source-4",
+        "hypothetical-train-source-5",
+        "hypothetical-train-source-6",
+        "hypothetical-train-source-7",
+        "hypothetical-train-source-8",
+        "hypothetical-train-source-9",
+        "prior-pilot-family"
+      ]
+    },
+    "validation": {
+      "count": 8,
+      "sha256": "0731465c9ca59691714c89bae691ffc82042ae690f604e9c618a93ed8a68646a",
+      "source_families": [
+        "hypothetical-validation-document-0",
+        "hypothetical-validation-document-1",
+        "hypothetical-validation-document-2",
+        "hypothetical-validation-document-3",
+        "hypothetical-validation-document-4",
+        "hypothetical-validation-document-5",
+        "hypothetical-validation-document-6",
+        "hypothetical-validation-document-7"
+      ]
+    },
+    "test": {
+      "count": 14,
+      "sha256": "d209efcc12bf00727e0e9cb32c3d502b8bee5a66b99ead74282f4dbe9305cbbc",
+      "source_families": [
+        "hypothetical-test-heldout-0",
+        "hypothetical-test-heldout-1",
+        "hypothetical-test-heldout-10",
+        "hypothetical-test-heldout-11",
+        "hypothetical-test-heldout-12",
+        "hypothetical-test-heldout-13",
+        "hypothetical-test-heldout-2",
+        "hypothetical-test-heldout-3",
+        "hypothetical-test-heldout-4",
+        "hypothetical-test-heldout-5",
+        "hypothetical-test-heldout-6",
+        "hypothetical-test-heldout-7",
+        "hypothetical-test-heldout-8",
+        "hypothetical-test-heldout-9"
+      ]
+    }
+  }
+}

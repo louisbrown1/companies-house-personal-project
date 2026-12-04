@@ -165,6 +165,7 @@ def render_executive_summary(bundle, groups):
                     cached = (
                         " The extracted profile may be cached."
                         if rating["status"] == "confirmed_via_tavily_extract"
+                        or rating.get("cache_hit")
                         else ""
                     )
                     paragraphs.append(

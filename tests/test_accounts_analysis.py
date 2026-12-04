@@ -1,37 +1,5 @@
-from agent_ui.financial_health import add_financial_evidence
-from agent_ui.validation import EvidenceBundle
-
-
-def filing(period, values):
-    return {
-        "period": period,
-        "filed": period,
-        "description": "full",
-        "url": "https://example.com/accounts",
-        "figures": {
-            key: {
-                "value": str(value),
-                "scale": 1000000,
-                "currency": "GBP",
-                "scope": "company",
-                "period": period,
-                "page": 1,
-                "excerpt": key,
-            }
-            for key, value in values.items()
-        },
-    }
-
-
-def analyse(new, old=None):
-    bundle, groups = EvidenceBundle(evidence=[], uncertainty=[]), {}
-    add_financial_evidence(bundle, groups, {"filings": [new] + ([old] if old else []), "gaps": []})
-    observations = [
-        e.structured_fact["financial_observation"]["observation"]
-        for e in bundle.evidence
-        if e.claim == "financial_observation"
-    ]
-    return "\n".join(observations), bundle
+from fixture_accounts import analyse
+from fixture_accounts import financial_filing as filing
 
 
 def pair():
@@ -76,12 +44,22 @@ def test_inconsistent_bridge_is_withheld():
     assert any("arithmetic does not reconcile" in gap for gap in bundle.uncertainty)
 
 
-def test_restated_cost_line_withholds_bridge():
+def test_inconsistent_comparative_cost_line_withholds_bridge():
     new, old = pair()
     new["comparatives"]["cost_of_sales"]["value"] = "-2800"
     text, bundle = analyse(new, old)
     assert "Operating profit bridge (" not in text
-    assert any("comparative figures do not reconcile" in gap for gap in bundle.uncertainty)
+    assert any("arithmetic does not reconcile" in gap for gap in bundle.uncertainty)
+
+
+def test_reconciled_restatement_uses_same_filing_instead_of_older_original():
+    new, old = pair()
+    new["comparatives"]["cost_of_sales"]["value"] = "-2800"
+    new["comparatives"]["gross_profit"]["value"] = "1689"
+    new["comparatives"]["operating_profit"]["value"] = "505"
+    text, _ = analyse(new, old)
+    assert "cost-of-sales impact -166.00" in text
+    assert "total operating-profit movement -178.00" in text
 
 
 def test_lease_and_group_flows_are_not_double_counted_or_called_debt_cover():
@@ -111,3 +89,31 @@ def test_missing_transfers_are_not_treated_as_zero():
     text, _ = analyse(filing("2026-03-28", {"dividends_paid": 75}))
     assert "combined" not in text
     assert "does not identify the recipient" in text
+
+
+def test_current_intercompany_receivable_is_not_rendered_as_noncurrent_loan():
+    new = filing("2025-12-31", {"current_assets": 112.463, "current_liabilities": 104.509})
+    new["notes"] = {
+        "pairs": {
+            "intercompany_receivables": {
+                "current": "53202",
+                "previous": "41000",
+                "period": "2025-12-31",
+                "prior_period": "2024-12-31",
+                "currency": "GBP",
+                "scale": 1000,
+                "page": 28,
+                "excerpt": "Amounts due from group undertakings",
+                "classification": "current",
+                "scope": "company",
+            }
+        },
+        "excerpts": [],
+        "maturities": [],
+        "counterparties": [],
+        "gaps": [],
+    }
+    text, _ = analyse(new)
+    assert "current classification; not necessarily loans" in text
+    assert "53.202m" in text
+    assert "non-current funding receivable" not in text

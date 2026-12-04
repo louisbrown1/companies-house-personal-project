@@ -3,15 +3,19 @@
 import hashlib
 import json
 import re
+from pathlib import Path
 
 from . import accounts
 
-VERSION = "navigation-v9"
+VERSION = "navigation-v12"
 MAX_INDEX_PAGES = 200
 MAX_RETRIEVAL_PAGES = 60
 
 
 def cached_pages(document):
+    from .ocr_orientation import PageOrientation
+
+    orientation = PageOrientation(accounts.CACHE, document["sha256"])
     pages = {p["page"]: p for p in document["pages"]}
     for suffix in (
         "-notes-v1.json",
@@ -23,11 +27,14 @@ def cached_pages(document):
     ):
         path = accounts.CACHE / (document["sha256"] + suffix)
         if path.exists():
-            for page in json.loads(path.read_text(encoding="utf-8"))["pages"]:
-                pages.setdefault(page["page"], page)
+            stored = json.loads(path.read_text(encoding="utf-8"))
+            if orientation.compatible(stored):
+                for page in stored["pages"]:
+                    pages.setdefault(page["page"], page)
     for path in accounts.CACHE.glob(document["sha256"] + "-selected-*-v1.json"):
         page = json.loads(path.read_text(encoding="utf-8"))
-        pages.setdefault(page["page"], page)
+        if orientation.compatible(page):
+            pages.setdefault(page["page"], page)
     return pages
 
 
@@ -48,7 +55,7 @@ def note_ranges(entries, page_count, offset):
         e
         for e in entries
         if re.search(
-            r"notes to (?:the )?(?:(?:company|group|consolidated) )?(?:financial statements|accounts)|notes to risk and capital|chief financial officer|financial review|capital (?:adequacy|management)|liquidity|risk appetite",
+            r"notes to (?:the )?(?:(?:company|group|consolidated) )?(?:financial statements|accounts)|notes to risk and capital|chief financial officer|financial review|performance (?:review|measures)|risk performance|capital (?:adequacy|management|risk|ratios|resources)|liquidity|risk appetite",
             e["title"],
             re.I,
         )
@@ -70,25 +77,47 @@ def read_pages(path, document, page_numbers, *, headers_only=False):
     import pypdfium2 as pdfium
     from rapidocr import RapidOCR
 
+    from .ocr_orientation import PageOrientation
+
+    orientation = PageOrientation(accounts.CACHE, document["sha256"])
     requested = sorted(set(page_numbers))
     limit = MAX_INDEX_PAGES if headers_only else MAX_RETRIEVAL_PAGES
     if len(requested) > limit or any(n < 1 or n > document["page_count"] for n in requested):
         raise ValueError("Page request exceeds navigation/retrieval budget")
     existing = cached_pages(document)
     result = []
-    with accounts.OCR_LOCK:
+    with accounts.cancellable_ocr_lock(accounts.OCR_LOCK):
         with pdfium.PdfDocument(path) as pdf:
             for n in requested:
+                accounts.check_filing()
                 if n in existing:
                     result.append(existing[n])
                     continue
+                full = accounts.load_page_checkpoint(
+                    accounts.CACHE
+                    / f"{document['sha256']}-page-checkpoint-v1-normal-full{'-oriented-v3' if orientation.corrected else ''}-{n}.json",
+                    document["sha256"],
+                    len(pdf),
+                    n,
+                    "normal-full" + ("-oriented-v3" if orientation.corrected else ""),
+                )
+                if full is not None:
+                    result.append({"page": n, "boxes": full})
+                    continue
                 cache = (
                     accounts.CACHE
-                    / f"{document['sha256']}-{'heading' if headers_only else 'selected'}-{n}-{'v2' if headers_only else 'v1'}.json"
+                    / f"{document['sha256']}-{'heading' if headers_only else 'selected'}-{n}-{'v3' if headers_only else 'v1'}.json"
                 )
                 if cache.exists():
-                    result.append(json.loads(cache.read_text(encoding="utf-8")))
-                    continue
+                    saved = json.loads(cache.read_text(encoding="utf-8"))
+                    if orientation.compatible(saved):
+                        result.append(saved)
+                        continue
+                accounts.page_progress(
+                    n,
+                    len(pdf),
+                    "reading note headings" if headers_only else "reading selected notes",
+                )
                 page = pdf[n - 1]
                 try:
                     if accounts._engine is None:
@@ -98,25 +127,18 @@ def read_pages(path, document, page_numbers, *, headers_only=False):
                                 "EngineConfig.onnxruntime.inter_op_num_threads": 1,
                             }
                         )
-                    bitmap = page.render(scale=2)
-                    try:
-                        picture = bitmap.to_pil()
-                        if headers_only:
-                            picture = picture.crop(
-                                (
-                                    0,
-                                    0,
-                                    picture.width,
-                                    min(max(620, int(picture.height * 0.60)), picture.height),
-                                )
-                            )
-                        ocr = accounts._engine(picture)
-                    finally:
-                        bitmap.close()
+                    ocr, angle = orientation.read(
+                        page,
+                        n,
+                        accounts._engine,
+                        2,
+                        fraction=0.72 if headers_only else None,
+                    )
                     item = {
                         "page": n,
+                        "ocr_orientation_version": 3,
                         "boxes": [
-                            {"box": b.tolist(), "text": t, "score": float(s)}
+                            {"box": b.tolist(), "text": t, "score": float(s), "ocr_rotation": angle}
                             for b, t, s in zip(ocr.boxes, ocr.txts, ocr.scores)
                         ]
                         if ocr.txts
@@ -124,7 +146,15 @@ def read_pages(path, document, page_numbers, *, headers_only=False):
                     }
                 finally:
                     page.close()
-                cache.write_text(json.dumps(item), encoding="utf-8")
+                import tempfile
+
+                with tempfile.NamedTemporaryFile(
+                    mode="w", encoding="utf-8", dir=cache.parent, delete=False
+                ) as temp:
+                    json.dump(item, temp)
+                    temporary = Path(temp.name)
+                temporary.replace(cache)
+                accounts.check_filing()
                 result.append(item)
     return result
 
@@ -152,11 +182,19 @@ def heading_candidates(page):
         ):
             continue
         numbered = re.match(r"^(?:[A-Z])?\d{1,2}[.\s]+[A-Za-z]", text, re.I)
+        # Numbered table footnotes are sentences, not note headings. They can
+        # otherwise outrank the actual statement (e.g. pension cash footnotes).
+        if numbered and re.search(
+            r"\b(?:is|are|was|were|represents?|consists?|relates?|pertains?|includes?|refer|collected|disclosed)\b",
+            text,
+            re.I,
+        ):
+            numbered = None
         thematic = (
             len(text) < 65
             and not re.search(r"[,.;]", text)
             and re.match(
-                r"^(?:(?:(?:company|group) )?(?:turnover|revenue|accounting policies|basis of preparation)$|capital(?:$| (?:adequacy|management)\b)|liquidity(?:$| (?:risk|coverage)\b)|funding (?:risk|strategy)|related parties|leases|commitments|contingent liabilities|securiti[sz]ation|net stable funding)",
+                r"^(?:(?:(?:company|group) )?(?:turnover|revenue|accounting policies|basis of preparation)$|(?:(?:consolidated|company|group) )?(?:cash flow statements?|statements? of cash flows)$|performance (?:review|measures)$|(?:treasury and )?capital(?:$| (?:adequacy|management|risk|ratios|resources)\b)|liquidity(?:$| (?:risk|coverage)\b)|funding (?:risk|strategy)|related parties|leases|commitments|contingent liabilities|securiti[sz]ation|net stable funding)",
                 text,
                 re.I,
             )
@@ -173,6 +211,46 @@ def build_index(path, document):
     pages = cached_pages(document)
     entries = contents_entries(document)
     offset = document.get("discovery", {}).get("printed_page_offset", infer_offset(pages))
+    # Follow explicit references to chapter contents, once, with a hard cap.
+    # Only these destination pages may bypass the initial contents-page window.
+    from .document_discovery import contents_entries as parse_contents
+
+    contents_pages = sorted(
+        {
+            entry["printed_page"] + offset + delta
+            for entry in entries
+            if re.search(r"\bcontents\b", entry["title"], re.I)
+            and re.search(r"\b(?:risk|capital|liquidity)\b", entry["title"], re.I)
+            for delta in (0, 1)
+            if 1 <= entry["printed_page"] + offset + delta <= document["page_count"]
+        }
+    )[:6]
+    if contents_pages:
+        nested = read_pages(path, document, contents_pages)
+        nested_entries = parse_contents(
+            {"pages": nested, "page_count": document["page_count"]}, max_page=document["page_count"]
+        )
+        refined = []
+        for entry in entries:
+            end = min(
+                (e["printed_page"] for e in entries if e["printed_page"] > entry["printed_page"]),
+                default=document["page_count"] + 1,
+            )
+            has_specific_risk_sections = any(
+                entry["printed_page"] <= e["printed_page"] < end
+                and re.search(
+                    r"capital (?:risk|management|adequacy|ratios|resources)|liquidity",
+                    e["title"],
+                    re.I,
+                )
+                for e in nested_entries
+            )
+            if not (
+                re.fullmatch(r"risk performance", entry["title"], re.I)
+                and has_specific_risk_sections
+            ):
+                refined.append(entry)
+        entries = refined + nested_entries
     ranges = note_ranges(entries, document["page_count"], offset)
     if not ranges:
         # Filings without a readable contents table often start notes directly
@@ -198,10 +276,16 @@ def build_index(path, document):
             if i + 1 == len(anchors) or anchors[i + 1] - page > 2
         ]
         ranges = [(page, min(page + 6, document["page_count"])) for page in ends]
+    # Cash-flow statements are relevant context too, even when the notes are in
+    # a separate chapter. These pages have already been discovered/verified.
+    ranges.extend((p, p) for p in document.get("statement_pages", []))
     wanted = sorted({p for start, end in ranges for p in range(start, end + 1)})
     scanned = wanted[:MAX_INDEX_PAGES]
     headings = []
+    contents_page_numbers = {e.get("contents_page") for e in entries}
     for page in read_pages(path, document, scanned, headers_only=True):
+        if page["page"] in contents_page_numbers:
+            continue
         observed_scopes = {
             "company" if match[1].lower() == "company" else "group"
             for box in page["boxes"][:12]
@@ -225,6 +309,17 @@ def build_index(path, document):
             continue
         unique.setdefault((heading["page"], key), heading)
     headings = sorted(unique.values(), key=lambda h: (h["page"], h["title"]))
+    # Consecutive repeated headings continue a section. Keep its first anchor,
+    # rather than fragmenting a multi-page review or risk note into single pages.
+    previous = {}
+    continued = []
+    for heading in headings:
+        key = (accounts.normalise(heading["title"]), heading.get("scope_hint"))
+        prior = previous.get(key)
+        previous[key] = heading["page"]
+        if prior != heading["page"] - 1:
+            continued.append(heading)
+    headings = continued
     sections = []
     for i, heading in enumerate(headings):
         following = [h["page"] for h in headings if h["page"] > heading["page"]]
@@ -254,6 +349,7 @@ def build_index(path, document):
         "index_truncated": len(wanted) > len(scanned),
         "printed_page_offset": offset,
         "statement_pages": document.get("statement_pages", []),
+        "contents_pages_read": contents_pages,
     }
     result["sha256"] = hashlib.sha256(json.dumps(result, sort_keys=True).encode()).hexdigest()
     cache.write_text(json.dumps(result, indent=2), encoding="utf-8")

@@ -1,0 +1,25 @@
+{
+  "review": "Assistant policy review, not independent human review",
+  "head_sha256": "925474e1392c8c94d40e48a86f90ba08ae2261b0fff0073ea0d09a2fb915bc3e",
+  "files": {
+    "drafts.json": "b96a766e1a4d03925be6054cdf23b22f4942c39a905e36aeeb6da819fcbb1255",
+    "reviewed.json": "a69b03f6fb3e562aaceb941f6fe71c7aa665bcc04c9739b80c714330812edeef",
+    "review-ledger.json": "dd456225d0e6406b1316108232a972435cb7ed8fbee1bd0f73865593e1cda918",
+    "evaluation.json": "5cc82622bc3630a8d73195f993ac4652fc75e72c5956c8fd7788b302ccd3a392",
+    "audit-review.json": "88660cd9bbccdcfa753736f86ec6e2ab1e58dc8fb0e15ef4987bb08387df13b2"
+  },
+  "counts": {
+    "reviewed_calibration": 66,
+    "excluded_action_mismatch": 4,
+    "new_authored_test": 21,
+    "real_audit_replays_excluded_for_overlap": 2
+  },
+  "routing": "Offline only. Review if precision band unreachable, menu absent from calibration, or prediction set not singleton.",
+  "limitations": [
+    "Authored hypothetical cases, not representative traffic",
+    "Calibration families share sector templates",
+    "Real audits already used during development, excluded from calibration and testing",
+    "Do not interpret calibration fit ECE as held-out performance"
+  ],
+  "test_hash_recorded_before_model_evaluation": true
+}

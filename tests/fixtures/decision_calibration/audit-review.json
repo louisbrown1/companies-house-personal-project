@@ -1,0 +1,33 @@
+[
+  {
+    "source": "output/planner-effectiveness-verified-20261125/bm/planner.json",
+    "entities": [
+      "B&M",
+      "M&S"
+    ],
+    "observed_action": "retry_figures",
+    "observed_status": "no_gain",
+    "seconds": 2.62,
+    "reviewed_post_action_choice": "stop",
+    "state": "M&S company revenue remains missing after a completed targeted company-figure retry returned no new evidence. No distinct source or changed extraction strategy is available. Other validated comparisons remain usable.",
+    "review_note": "No gain establishes an exhausted attempt, not that every possible alternative is ineffective. Stop applies only with no new relevant source or strategy.",
+    "use": "development replay only",
+    "exclusion": "Companies and source audits already appeared in prior development fixtures; cannot be independent calibration or test data.",
+    "source_sha256": "485f7e52e6ef3a46d6b63756f52849b43ff43e4850d045adc2f385102678707a"
+  },
+  {
+    "source": "output/planner-effectiveness-verified-20261125/barclays/planner.json",
+    "entities": [
+      "Barclays"
+    ],
+    "observed_action": "retry_notes",
+    "observed_status": "no_gain",
+    "seconds": 14.0,
+    "reviewed_post_action_choice": "stop",
+    "state": "CET1, LCR and NSFR note gaps remain after targeted note retrieval and page refinement returned no new evidence. No new source or strategy is available for another identical note retry.",
+    "review_note": "No gain establishes an exhausted attempt, not that every possible alternative is ineffective. Stop applies only with no new relevant source or strategy.",
+    "use": "development replay only",
+    "exclusion": "Companies and source audits already appeared in prior development fixtures; cannot be independent calibration or test data.",
+    "source_sha256": "b1fdd4b616942e1e3f63ab2f595c5104ed8b054d1af32d66b28fecc7e9188eb2"
+  }
+]

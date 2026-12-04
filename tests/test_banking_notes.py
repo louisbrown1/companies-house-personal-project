@@ -3,16 +3,10 @@ import json
 from pathlib import Path
 
 import pytest
+from fixture_documents import bank_notes_document as document
 
 from agent_ui.banking_notes import add_banking_note_evidence, extract_banking_notes
 from agent_ui.validation import EvidenceBundle
-
-
-def document(page=None):
-    doc = json.loads((Path(__file__).parent / "fixtures/chetwood_banking_notes.json").read_text())
-    if page:
-        doc["pages"] = [p for p in doc["pages"] if p["page"] == page]
-    return doc
 
 
 def extract(doc):
@@ -223,6 +217,40 @@ def test_narrative_low_confidence_or_unverified_document_is_withheld():
     doc["pages"][0]["boxes"][0]["score"] = 1
     doc["identity"]["verified"] = False
     assert not extract_banking_notes(doc, "2025-12-31", "Example Bank Limited")["metrics"]
+
+
+@pytest.mark.parametrize(
+    "suffix, expected", [("", ["group"]), (" and the Company", []), (" and the Bank", [])]
+)
+def test_issuer_group_name_does_not_create_a_false_bank_scope(suffix, expected):
+    doc = narrative_document(
+        f"As at 31 December 2025, the Example Bank Group{suffix} CET1 ratio was 14.5%."
+    )
+    result = extract_banking_notes(doc, "2025-12-31", "Example Bank Limited")
+    assert [m["scope"] for m in result["metrics"]] == expected
+
+
+def test_unrelated_named_bank_group_does_not_inherit_issuer_scope():
+    doc = narrative_document("As at 31 December 2025, the Other Bank Group CET1 ratio was 14.5%.")
+    assert not extract_banking_notes(doc, "2025-12-31", "Example Bank Limited")["metrics"]
+
+
+@pytest.mark.parametrize(
+    "heading",
+    [
+        "34 Related party transactions and Directors' remuneration",
+        "Note 8 Related party transactions and balances",
+    ],
+)
+def test_combined_related_party_heading_is_not_a_transaction_disclosure(heading):
+    doc = narrative_document(heading)
+    assert not extract_banking_notes(doc, "2025-12-31", "Example Bank Limited")["disclosures"]
+    doc = narrative_document(
+        "Related party transactions and balances are eliminated on consolidation."
+    )
+    notes = extract_banking_notes(doc, "2025-12-31", "Example Bank Limited")
+    assert len(notes["disclosures"]) == 1
+    assert "eliminated on consolidation" in notes["disclosures"][0]["excerpt"]
 
 
 def test_real_allica_narrative_keeps_regulatory_perimeters_separate():

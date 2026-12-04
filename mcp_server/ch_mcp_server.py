@@ -332,48 +332,65 @@ async def resolve_company(identifier_or_name: str, max_candidates: int = 10) -> 
 
 
 @mcp.tool
-async def underwriting_pack(company_number: str) -> Dict[str, Any]:
+async def underwriting_pack(company_number: str, include_details: bool = True) -> Dict[str, Any]:
     """
     Convenience tool: fetches a bundle of underwriting-relevant registry data in one call
     (profile, officers, PSC, charges, insolvency, recent filings).
+    Set include_details=False for reports using the profile address and insolvency flag.
     """
-    profile, roa, offs, psc, chg = await asyncio.gather(
+    profile, offs, psc, chg = await asyncio.gather(
         _company_profile_impl(company_number),
-        _registered_office_address_impl(company_number),
         _list_officers_impl(company_number),
         _psc_impl(company_number),
         _charges_impl(company_number),
     )
 
-    # insolvency endpoint may 404 if none; treat as empty
-    try:
-        ins = await _insolvency_impl(company_number)
-    except httpx.HTTPStatusError as exc:
-        if exc.response.status_code != 404:
-            raise
-        ins = {"status": "not_found", "note": "No insolvency record returned (404)."}
-
     filings = await _filing_history_impl(company_number, items_per_page=50)
 
-    return {
+    pack = {
         "company_number": company_number,
         "profile": profile,
-        "registered_office_address": roa,
         "officers": offs,
         "psc": psc,
         "charges": chg,
-        "insolvency": ins,
         "filing_history_recent": filings,
         "sources": {
             "profile": f"{CH_BASE_URL}/company/{company_number}",
-            "roa": f"{CH_BASE_URL}/company/{company_number}/registered-office-address",
             "officers": f"{CH_BASE_URL}/company/{company_number}/officers",
             "psc": f"{CH_BASE_URL}/company/{company_number}/persons-with-significant-control",
             "charges": f"{CH_BASE_URL}/company/{company_number}/charges",
-            "insolvency": f"{CH_BASE_URL}/company/{company_number}/insolvency",
             "filings": f"{CH_BASE_URL}/company/{company_number}/filing-history",
         },
     }
+    if include_details:
+        pack["registered_office_address"] = await _registered_office_address_impl(company_number)
+        # Only a 404 establishes the absence of an insolvency record.
+        try:
+            pack["insolvency"] = await _insolvency_impl(company_number)
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code != 404:
+                raise
+            pack["insolvency"] = {
+                "status": "not_found",
+                "note": "No insolvency record returned (404).",
+            }
+        pack["sources"].update(
+            roa=f"{CH_BASE_URL}/company/{company_number}/registered-office-address",
+            insolvency=f"{CH_BASE_URL}/company/{company_number}/insolvency",
+        )
+    return pack
+
+
+@mcp.tool()
+async def officer_appointments(officer_id: str, items_per_page: int = 20) -> Dict[str, Any]:
+    """Follow an officer's API appointment-list identifier, never a name match."""
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,100}", officer_id):
+        raise ValueError("Invalid officer identifier")
+    if not 1 <= items_per_page <= 100:
+        raise ValueError("Page size must be between 1 and 100")
+    return await _get_json(
+        f"/officers/{officer_id}/appointments", params={"items_per_page": items_per_page}
+    )
 
 
 if __name__ == "__main__":

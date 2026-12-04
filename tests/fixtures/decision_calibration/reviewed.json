@@ -1,0 +1,2114 @@
+[
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-banking",
+    "entities": [
+      "hypothetical-calibration-borrower-001"
+    ],
+    "sector": "banking",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "New raster separates subsidiary deposits; retry the figure, not regulatory discovery.",
+    "reviewed_case_sha256": "2fa526d1e567c44e1602354d51f56f1b57c5e09473c54140e5d3492342048445",
+    "case": {
+      "case_id": "calibration_draft_001",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "A deposit-taking subsidiary has no accepted customer-deposit amount. The original PDF is identity-checked; a new raster pass separates the subsidiary column from the consolidated column on its dated balance sheet. Other required metrics and note coverage are complete.",
+      "eligible_actions": [
+        "retry_notes",
+        "alternative_peers",
+        "supplemental_ratios",
+        "inspect_filing",
+        "retry_peer",
+        "retry_figures"
+      ],
+      "seconds_remaining": 90.0,
+      "expected_actions": [
+        "retry_figures"
+      ],
+      "rationale": "A new relevant extraction input or method targets a missing scoped amount; source validation remains mandatory."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-retail",
+    "entities": [
+      "hypothetical-calibration-borrower-002"
+    ],
+    "sector": "retail",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Recovered balance-sheet subtotal supplies current liabilities; commercial review is complete.",
+    "reviewed_case_sha256": "77e91b61c616493873b83c73348563cbc07b1c0c903d398eab129a2edbe69c66",
+    "case": {
+      "case_id": "calibration_draft_002",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "A chain retailer has accepted current assets but no current liabilities. A page checkpoint now contains the full company balance sheet, including a subtotal previously cut off at the page boundary. The source hash and comparative-year headers are verified; commercial overlap is already settled.",
+      "eligible_actions": [
+        "retry_figures",
+        "alternative_peers",
+        "retry_peer",
+        "retry_notes",
+        "inspect_filing",
+        "supplemental_ratios"
+      ],
+      "seconds_remaining": 90.0,
+      "expected_actions": [
+        "retry_figures"
+      ],
+      "rationale": "A new relevant extraction input or method targets a missing scoped amount; source validation remains mandatory."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-manufacturing",
+    "entities": [
+      "hypothetical-calibration-borrower-003"
+    ],
+    "sector": "manufacturing",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Geometry separates the note reference from turnover; new extraction is justified.",
+    "reviewed_case_sha256": "cd7e532111a20ac3f3973d8227bdbfad2fe87c901298eee526df755628a701f5",
+    "case": {
+      "case_id": "calibration_draft_003",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "A component maker has no validated turnover. The first table reader treated brackets around a note reference as a negative amount. A new geometry-preserving table export distinguishes that reference from the company revenue figure and year heading. No fresh website research is needed.",
+      "eligible_actions": [
+        "alternative_peers",
+        "retry_notes",
+        "retry_figures",
+        "inspect_filing",
+        "supplemental_ratios",
+        "retry_peer"
+      ],
+      "seconds_remaining": 90.0,
+      "expected_actions": [
+        "retry_figures"
+      ],
+      "rationale": "A new relevant extraction input or method targets a missing scoped amount; source validation remains mandatory."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-insurance",
+    "entities": [
+      "hypothetical-calibration-borrower-004"
+    ],
+    "sector": "insurance",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Legible audited assets subtotal is new input; solvency discovery is already complete.",
+    "reviewed_case_sha256": "74e03ecdebe34abd8dccd172be3e3f04a42780692d729579c88a2b38dd9ce58a",
+    "case": {
+      "case_id": "calibration_draft_004",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "An underwriter has no accepted total-assets figure because the original scan lost leading digits. A newly completed high-resolution page image makes the audited company subtotal legible; filing identity and period checks pass. Its solvency report has already been processed.",
+      "eligible_actions": [
+        "retry_notes",
+        "alternative_peers",
+        "inspect_filing",
+        "retry_peer",
+        "supplemental_ratios",
+        "retry_figures"
+      ],
+      "seconds_remaining": 90.0,
+      "expected_actions": [
+        "retry_figures"
+      ],
+      "rationale": "A new relevant extraction input or method targets a missing scoped amount; source validation remains mandatory."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-property",
+    "entities": [
+      "hypothetical-calibration-borrower-005"
+    ],
+    "sector": "property",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Continuation page supplies scoped operating cash flow; commentary cannot replace the amount.",
+    "reviewed_case_sha256": "bc56259e4c2268c93f9edfaf1050261fa8a89882c0f0977f982502d6e08c9ffe",
+    "case": {
+      "case_id": "calibration_draft_005",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "A property operator lacks operating cash flow. A newly recovered continuation page includes the cash-flow statement subtotal, units and company-only title. These were absent from the previous extraction input; lease commentary and peer screening are already complete.",
+      "eligible_actions": [
+        "retry_figures",
+        "alternative_peers",
+        "supplemental_ratios",
+        "inspect_filing",
+        "retry_peer",
+        "retry_notes"
+      ],
+      "seconds_remaining": 150.0,
+      "expected_actions": [
+        "retry_figures"
+      ],
+      "rationale": "A new relevant extraction input or method targets a missing scoped amount; source validation remains mandatory."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-transport",
+    "entities": [
+      "hypothetical-calibration-borrower-006"
+    ],
+    "sector": "transport",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Corrected orientation separates debt maturities; this is a numerical extraction gap.",
+    "reviewed_case_sha256": "9ed112d2e8642f29dfa496c3b22d3cd7a2b2924e6c147272f4d84962704a0f96",
+    "case": {
+      "case_id": "calibration_draft_006",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "A coach operator has unresolved current borrowings. The source table is sideways, but an orientation-corrected render now separates short-term debt from long-term debt under explicit dated headers. The pending task is the amount, not an explanation of financing policy.",
+      "eligible_actions": [
+        "retry_figures",
+        "retry_notes",
+        "inspect_filing",
+        "supplemental_ratios",
+        "alternative_peers",
+        "retry_peer"
+      ],
+      "seconds_remaining": 90.0,
+      "expected_actions": [
+        "retry_figures"
+      ],
+      "rationale": "A new relevant extraction input or method targets a missing scoped amount; source validation remains mandatory."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-utilities",
+    "entities": [
+      "hypothetical-calibration-borrower-007"
+    ],
+    "sector": "utilities",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Reconstructed units and cash line resolve a merged investment row.",
+    "reviewed_case_sha256": "48ac713889fe3e6b636334b97672a6c872af2c60d1f3b018d8c9cb8a39bb4803",
+    "case": {
+      "case_id": "calibration_draft_007",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "A water-services company has no accepted cash balance. A new table reconstruction retains the thousands-of-pounds header and the cash line that was previously merged with restricted investments. The statement explicitly identifies the borrower and current year.",
+      "eligible_actions": [
+        "retry_figures",
+        "alternative_peers",
+        "retry_notes",
+        "inspect_filing",
+        "supplemental_ratios",
+        "retry_peer"
+      ],
+      "seconds_remaining": 90.0,
+      "expected_actions": [
+        "retry_figures"
+      ],
+      "rationale": "A new relevant extraction input or method targets a missing scoped amount; source validation remains mandatory."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-hospitality",
+    "entities": [
+      "hypothetical-calibration-borrower-008"
+    ],
+    "sector": "hospitality",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Expanded company column supports equity extraction; do not use the group column.",
+    "reviewed_case_sha256": "0d9fd8ad8c7b580b44d4d1f960beb9348fd19af787551616633862a4135fefda",
+    "case": {
+      "case_id": "calibration_draft_008",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "A hotel operator is missing company equity. The original mapper only saw the group column; an expanded excerpt now includes the parent-company column and its heading. The file already passes identity and reporting-date checks, and there are no unresolved narrative gaps.",
+      "eligible_actions": [
+        "retry_peer",
+        "supplemental_ratios",
+        "retry_figures",
+        "retry_notes",
+        "inspect_filing",
+        "alternative_peers"
+      ],
+      "seconds_remaining": 300.0,
+      "expected_actions": [
+        "retry_figures"
+      ],
+      "rationale": "A new relevant extraction input or method targets a missing scoped amount; source validation remains mandatory."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-healthcare",
+    "entities": [
+      "hypothetical-calibration-borrower-009"
+    ],
+    "sector": "healthcare",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Primary statement replaces the segment table as the profit source.",
+    "reviewed_case_sha256": "7cd428ba7d09081b50577327092aed99a94173d92ee0ae9e8653a304af059086",
+    "case": {
+      "case_id": "calibration_draft_009",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "A laboratory provider has no validated profit before tax. A recovered primary income-statement page supplies the missing subtotal and correct comparative headings; the earlier parser had only a segment-performance table. The new source is the same verified borrower filing.",
+      "eligible_actions": [
+        "alternative_peers",
+        "retry_peer",
+        "retry_figures",
+        "inspect_filing",
+        "supplemental_ratios",
+        "retry_notes"
+      ],
+      "seconds_remaining": 240.0,
+      "expected_actions": [
+        "retry_figures"
+      ],
+      "rationale": "A new relevant extraction input or method targets a missing scoped amount; source validation remains mandatory."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-technology",
+    "entities": [
+      "hypothetical-calibration-borrower-010"
+    ],
+    "sector": "technology",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Separated year columns enable revenue extraction; movement notes are already covered.",
+    "reviewed_case_sha256": "7645f520d0aa30f8a72587e8d7f8dcae816bd24d6d9d25da82915cf86d923785",
+    "case": {
+      "case_id": "calibration_draft_010",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "A software distributor has an unvalidated revenue amount because two adjacent year columns were merged. A new column-aware export preserves both year labels and values from the signed company statement. The accounts notes have already explained the change in revenue.",
+      "eligible_actions": [
+        "retry_peer",
+        "retry_notes",
+        "alternative_peers",
+        "supplemental_ratios",
+        "retry_figures",
+        "inspect_filing"
+      ],
+      "seconds_remaining": 150.0,
+      "expected_actions": [
+        "retry_figures"
+      ],
+      "rationale": "A new relevant extraction input or method targets a missing scoped amount; source validation remains mandatory."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-banking",
+    "entities": [
+      "hypothetical-calibration-borrower-011"
+    ],
+    "sector": "banking",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Unread interest note targets the margin explanation, not missing amounts.",
+    "reviewed_case_sha256": "0f40eb0f6f163962547d1902d084fb75d3610af66812e1485bf1b418ced5acf1",
+    "case": {
+      "case_id": "calibration_draft_011",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "A lender has accepted profit and interest-income figures, but the reason for the margin decline is unresolved. The contents points to an unexamined net-interest note with current-period management discussion. No numerical extraction gap or pending regulatory-source search remains.",
+      "eligible_actions": [
+        "alternative_peers",
+        "retry_notes",
+        "retry_figures",
+        "inspect_filing",
+        "retry_peer",
+        "supplemental_ratios"
+      ],
+      "seconds_remaining": 240.0,
+      "expected_actions": [
+        "retry_notes"
+      ],
+      "rationale": "The figures are available, but an unread relevant accounts note can supply the missing disclosure or explanation."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-retail",
+    "entities": [
+      "hypothetical-calibration-borrower-012"
+    ],
+    "sector": "retail",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "New working-capital commentary targets payment timing and inventory movements.",
+    "reviewed_case_sha256": "b29551b52ab78a6122e96cd4303bd5347497d7868b2efdc35457547eae050dbb",
+    "case": {
+      "case_id": "calibration_draft_012",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "A retailer has validated operating cash flow and inventory balances. The cash conversion explanation is missing, and a newly indexed working-capital note discusses supplier payment timing and seasonal stock. These passages were not offered to the previous note selector.",
+      "eligible_actions": [
+        "retry_peer",
+        "inspect_filing",
+        "supplemental_ratios",
+        "retry_notes",
+        "alternative_peers",
+        "retry_figures"
+      ],
+      "seconds_remaining": 90.0,
+      "expected_actions": [
+        "retry_notes"
+      ],
+      "rationale": "The figures are available, but an unread relevant accounts note can supply the missing disclosure or explanation."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-manufacturing",
+    "entities": [
+      "hypothetical-calibration-borrower-013"
+    ],
+    "sector": "manufacturing",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Unread impairment note explains assets affected; charge is already accepted.",
+    "reviewed_case_sha256": "eda522c560df3de55a47d1d738eab0f0b824658a664424f54e01ef43053c820d",
+    "case": {
+      "case_id": "calibration_draft_013",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "A machinery producer has an accepted impairment charge but no supported explanation of the affected assets. The impairment note is located in the verified filing and has not been read. The task is to explain the charge rather than re-extract its value.",
+      "eligible_actions": [
+        "retry_figures",
+        "inspect_filing",
+        "retry_notes",
+        "alternative_peers",
+        "supplemental_ratios",
+        "retry_peer"
+      ],
+      "seconds_remaining": 300.0,
+      "expected_actions": [
+        "retry_notes"
+      ],
+      "rationale": "The figures are available, but an unread relevant accounts note can supply the missing disclosure or explanation."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-insurance",
+    "entities": [
+      "hypothetical-calibration-borrower-014"
+    ],
+    "sector": "insurance",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Claims-development commentary explains reserve movement; regulatory metrics are covered.",
+    "reviewed_case_sha256": "7d29066ab4d0adbe0a93e47241f455b936ad4ef19091937c9528600923014a4c",
+    "case": {
+      "case_id": "calibration_draft_014",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "An insurer has accepted profit and claims figures. The explanation of adverse reserve development is missing, while an unprocessed claims-development note contains the relevant discussion and reconciles to the statement. Regulatory ratios are already covered.",
+      "eligible_actions": [
+        "alternative_peers",
+        "retry_peer",
+        "inspect_filing",
+        "supplemental_ratios",
+        "retry_notes",
+        "retry_figures"
+      ],
+      "seconds_remaining": 300.0,
+      "expected_actions": [
+        "retry_notes"
+      ],
+      "rationale": "The figures are available, but an unread relevant accounts note can supply the missing disclosure or explanation."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-property",
+    "entities": [
+      "hypothetical-calibration-borrower-015"
+    ],
+    "sector": "property",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Lease break and extension terms require notes rather than recalculation.",
+    "reviewed_case_sha256": "67803ad2dcb3525fdd8cbe398f49d8996c3f096777fe2e236c0afb00fda1bae1",
+    "case": {
+      "case_id": "calibration_draft_015",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "A landlord has accepted lease liabilities but incomplete evidence on break clauses and extension assumptions. A detailed lease note in the verified accounts is newly located and has not been selected. Recalculating the liability would not resolve those contractual disclosures.",
+      "eligible_actions": [
+        "retry_notes",
+        "retry_peer",
+        "alternative_peers",
+        "retry_figures",
+        "supplemental_ratios",
+        "inspect_filing"
+      ],
+      "seconds_remaining": 150.0,
+      "expected_actions": [
+        "retry_notes"
+      ],
+      "rationale": "The figures are available, but an unread relevant accounts note can supply the missing disclosure or explanation."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-transport",
+    "entities": [
+      "hypothetical-calibration-borrower-016"
+    ],
+    "sector": "transport",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Pledged-deposit note explains restrictions on accepted cash balances.",
+    "reviewed_case_sha256": "049923da0cfad4e48ab2d0e225e1a1eb4eb702d9b128b99e10d7a5da7f19d628",
+    "case": {
+      "case_id": "calibration_draft_016",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "A freight operator has accepted cash and debt figures but no explanation of cash restrictions. A note headed pledged deposits and guarantees is visible in the document index and unexamined. Identity, period and borrower scope are established on that note page.",
+      "eligible_actions": [
+        "retry_figures",
+        "retry_peer",
+        "supplemental_ratios",
+        "inspect_filing",
+        "retry_notes",
+        "alternative_peers"
+      ],
+      "seconds_remaining": 90.0,
+      "expected_actions": [
+        "retry_notes"
+      ],
+      "rationale": "The figures are available, but an unread relevant accounts note can supply the missing disclosure or explanation."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-utilities",
+    "entities": [
+      "hypothetical-calibration-borrower-017"
+    ],
+    "sector": "utilities",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Commitments discussion targets future funding; historical capex is already accepted.",
+    "reviewed_case_sha256": "f4cbd992c32920b8b43f1b1fd2de1bb64cb31ac3016ece228d64d2a75a934873",
+    "case": {
+      "case_id": "calibration_draft_017",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "A utility has validated capital expenditure and cash-flow figures. The missing disclosure concerns committed future investment and funding assumptions. A newly indexed commitments note and adjacent management paragraph have not been passed to the selector.",
+      "eligible_actions": [
+        "supplemental_ratios",
+        "retry_peer",
+        "alternative_peers",
+        "retry_notes",
+        "inspect_filing",
+        "retry_figures"
+      ],
+      "seconds_remaining": 90.0,
+      "expected_actions": [
+        "retry_notes"
+      ],
+      "rationale": "The figures are available, but an unread relevant accounts note can supply the missing disclosure or explanation."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-hospitality",
+    "entities": [
+      "hypothetical-calibration-borrower-018"
+    ],
+    "sector": "hospitality",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Company restructuring note addresses the expense; group headline is insufficient.",
+    "reviewed_case_sha256": "a0023639007b8e53a40d171330b675171cd23439258405f85861c90d5e47da89",
+    "case": {
+      "case_id": "calibration_draft_018",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "A hospitality borrower has accepted company profit but an unexplained exceptional expense. The company notes disclose restructuring categories on an unexamined page; the group overview only gives a headline. The next evidence need is the borrower explanation.",
+      "eligible_actions": [
+        "retry_notes",
+        "inspect_filing",
+        "alternative_peers",
+        "retry_figures",
+        "supplemental_ratios",
+        "retry_peer"
+      ],
+      "seconds_remaining": 90.0,
+      "expected_actions": [
+        "retry_notes"
+      ],
+      "rationale": "The figures are available, but an unread relevant accounts note can supply the missing disclosure or explanation."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-healthcare",
+    "entities": [
+      "hypothetical-calibration-borrower-019"
+    ],
+    "sector": "healthcare",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Credit-risk note targets collection and ageing evidence, not another revenue extraction.",
+    "reviewed_case_sha256": "de510c1471fdd0a2f02af287d73704c1650f2eadd3b8ba0bc2044419a33a094b",
+    "case": {
+      "case_id": "calibration_draft_019",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "A care provider has accepted receivables and revenue amounts. The analyst needs evidence about overdue public-sector balances, and an unread credit-risk note contains ageing commentary and collection policy. No additional primary-statement figures are required.",
+      "eligible_actions": [
+        "retry_peer",
+        "alternative_peers",
+        "retry_notes",
+        "inspect_filing",
+        "supplemental_ratios",
+        "retry_figures"
+      ],
+      "seconds_remaining": 90.0,
+      "expected_actions": [
+        "retry_notes"
+      ],
+      "rationale": "The figures are available, but an unread relevant accounts note can supply the missing disclosure or explanation."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-technology",
+    "entities": [
+      "hypothetical-calibration-borrower-020"
+    ],
+    "sector": "technology",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Related-party repayment terms address dependence; promotional highlights do not.",
+    "reviewed_case_sha256": "dfc261d55c54845a8159d6177bf4f6876965ab608be8a8b2a6c6fe4fd8faaf88",
+    "case": {
+      "case_id": "calibration_draft_020",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "A technology reseller has accepted company liquidity figures. Related-party funding dependence is not explained; an unread note identifies repayment terms and whether balances are payable on demand. The parent website contains only promotional financial highlights.",
+      "eligible_actions": [
+        "inspect_filing",
+        "retry_notes",
+        "supplemental_ratios",
+        "retry_peer",
+        "retry_figures",
+        "alternative_peers"
+      ],
+      "seconds_remaining": 240.0,
+      "expected_actions": [
+        "retry_notes"
+      ],
+      "rationale": "The figures are available, but an unread relevant accounts note can supply the missing disclosure or explanation."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-banking",
+    "entities": [
+      "hypothetical-calibration-borrower-021"
+    ],
+    "sector": "banking",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Recovered official endpoint justifies collecting the already-screened banking peer.",
+    "reviewed_case_sha256": "8a9343eafd256591d27d446e1451ebe74810f3089e1c922b74e8e3e827806bce",
+    "case": {
+      "case_id": "calibration_draft_021",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "A screened banking peer has verified identity, period, business overlap and bank scope. Its filing download returned a temporary gateway error before parsing. The same official link now responds normally; the target borrower ratios are complete and other candidates are less well evidenced.",
+      "eligible_actions": [
+        "retry_notes",
+        "inspect_filing",
+        "retry_figures",
+        "alternative_peers",
+        "retry_peer",
+        "supplemental_ratios"
+      ],
+      "seconds_remaining": 150.0,
+      "expected_actions": [
+        "retry_peer"
+      ],
+      "rationale": "A screened peer has a recoverable collection failure, not a completed exhausted attempt or substantive admission rejection."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-retail",
+    "entities": [
+      "hypothetical-calibration-borrower-022"
+    ],
+    "sector": "retail",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Corrected worker permits first completed extraction for this screened retail peer.",
+    "reviewed_case_sha256": "465b9320837b9e14b882c4201d6329365357e0c6905946069c9dd6dbabfedf8b",
+    "case": {
+      "case_id": "calibration_draft_022",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "A discount-retail peer passed the commercial and entity checks. A parser worker crashed after downloading its verified accounts, leaving its company current-assets row unread. The corrected worker is available and this specific peer has not had a successful extraction attempt.",
+      "eligible_actions": [
+        "retry_peer",
+        "supplemental_ratios",
+        "retry_figures",
+        "retry_notes",
+        "alternative_peers",
+        "inspect_filing"
+      ],
+      "seconds_remaining": 300.0,
+      "expected_actions": [
+        "retry_peer"
+      ],
+      "rationale": "A screened peer has a recoverable collection failure, not a completed exhausted attempt or substantive admission rejection."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-manufacturing",
+    "entities": [
+      "hypothetical-calibration-borrower-023"
+    ],
+    "sector": "manufacturing",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Process interruption occurred before results; restored budget permits same-peer recovery.",
+    "reviewed_case_sha256": "dd697d1c12fb1332ebbfb957328d7ff467ee41b410063a89edf8d5c65c23b09c",
+    "case": {
+      "case_id": "calibration_draft_023",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "A precision-engineering peer meets the documented product and geography criteria. Its extraction was cancelled by a transient process restart before any financial values were returned. The verified filing remains accessible, and sufficient collection budget has been restored.",
+      "eligible_actions": [
+        "retry_figures",
+        "retry_peer",
+        "retry_notes",
+        "alternative_peers",
+        "inspect_filing",
+        "supplemental_ratios"
+      ],
+      "seconds_remaining": 300.0,
+      "expected_actions": [
+        "retry_peer"
+      ],
+      "rationale": "A screened peer has a recoverable collection failure, not a completed exhausted attempt or substantive admission rejection."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-insurance",
+    "entities": [
+      "hypothetical-calibration-borrower-024"
+    ],
+    "sector": "insurance",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Cleared storage lock permits the previously blocked peer financial collection.",
+    "reviewed_case_sha256": "00054133fa0ce06bb2ae55ba277e7887ca727aa141a809c859be61f8ef64ebdf",
+    "case": {
+      "case_id": "calibration_draft_024",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "An admitted underwriting peer has matching risk classes and geography. Its audited accounts were downloaded, but a temporary storage lock prevented the ratio parser from opening them. The lock is cleared and all source validation checks remain satisfied.",
+      "eligible_actions": [
+        "retry_notes",
+        "retry_figures",
+        "supplemental_ratios",
+        "retry_peer",
+        "inspect_filing",
+        "alternative_peers"
+      ],
+      "seconds_remaining": 90.0,
+      "expected_actions": [
+        "retry_peer"
+      ],
+      "rationale": "A screened peer has a recoverable collection failure, not a completed exhausted attempt or substantive admission rejection."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-property",
+    "entities": [
+      "hypothetical-calibration-borrower-025"
+    ],
+    "sector": "property",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Expired rate limit and healthy endpoint justify a bounded retry, not new-peer search.",
+    "reviewed_case_sha256": "ba7a109b0259805f733be90c9b82a937b9ebe62ef853535cdddd7c294dfd4a06",
+    "case": {
+      "case_id": "calibration_draft_025",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "A comparable property-services peer has verified company identity and scope. Its financial-document request was rate-limited before the PDF arrived; the retry interval has expired and the issuer endpoint is healthy. There is no recorded completed no-gain attempt.",
+      "eligible_actions": [
+        "supplemental_ratios",
+        "retry_notes",
+        "inspect_filing",
+        "retry_figures",
+        "retry_peer",
+        "alternative_peers"
+      ],
+      "seconds_remaining": 90.0,
+      "expected_actions": [
+        "retry_peer"
+      ],
+      "rationale": "A screened peer has a recoverable collection failure, not a completed exhausted attempt or substantive admission rejection."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-transport",
+    "entities": [
+      "hypothetical-calibration-borrower-026"
+    ],
+    "sector": "transport",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Network recovery enables the identified peer documents to be collected.",
+    "reviewed_case_sha256": "ea4a26bb7ee4f68b272436b0bbe31dc21a90ab4d58bd9ba2c72608a7c13c26dd",
+    "case": {
+      "case_id": "calibration_draft_026",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "A logistics peer passed customer, geography and legal-entity checks. The prior run stopped while fetching its second document because the network dropped. The documents and periods are already identified, and the missing comparison can be completed by collecting that peer.",
+      "eligible_actions": [
+        "retry_notes",
+        "retry_figures",
+        "retry_peer",
+        "alternative_peers",
+        "supplemental_ratios",
+        "inspect_filing"
+      ],
+      "seconds_remaining": 300.0,
+      "expected_actions": [
+        "retry_peer"
+      ],
+      "rationale": "A screened peer has a recoverable collection failure, not a completed exhausted attempt or substantive admission rejection."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-utilities",
+    "entities": [
+      "hypothetical-calibration-borrower-027"
+    ],
+    "sector": "utilities",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Repaired decoder provides a genuinely changed strategy for this admitted peer.",
+    "reviewed_case_sha256": "1c1d5d1170c7052b777420b71be0ef25a4667a2ddf095e049aff898b78a91e55",
+    "case": {
+      "case_id": "calibration_draft_027",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "A maintenance-services peer is admissible and its accounts period matches. A temporary decoder error interrupted the cached PDF read before extracting figures. The repaired decoder now opens the verified file; the existing peer has stronger support than untested alternatives.",
+      "eligible_actions": [
+        "retry_figures",
+        "alternative_peers",
+        "retry_peer",
+        "inspect_filing",
+        "supplemental_ratios",
+        "retry_notes"
+      ],
+      "seconds_remaining": 240.0,
+      "expected_actions": [
+        "retry_peer"
+      ],
+      "rationale": "A screened peer has a recoverable collection failure, not a completed exhausted attempt or substantive admission rejection."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-hospitality",
+    "entities": [
+      "hypothetical-calibration-borrower-028"
+    ],
+    "sector": "hospitality",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Healthy extraction service enables the interrupted peer collection.",
+    "reviewed_case_sha256": "fb546a3c59224fd53bfa1c411a6a7f225bb23cbe8839464622d29ccaa334e0c2",
+    "case": {
+      "case_id": "calibration_draft_028",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "A hotel-services peer has accepted overlap evidence and legal identity. The only missing step is financial collection, which failed when the local extraction service was unavailable. That service is healthy again and no completed extraction of this peer is recorded.",
+      "eligible_actions": [
+        "inspect_filing",
+        "retry_peer",
+        "retry_figures",
+        "retry_notes",
+        "supplemental_ratios",
+        "alternative_peers"
+      ],
+      "seconds_remaining": 300.0,
+      "expected_actions": [
+        "retry_peer"
+      ],
+      "rationale": "A screened peer has a recoverable collection failure, not a completed exhausted attempt or substantive admission rejection."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-healthcare",
+    "entities": [
+      "hypothetical-calibration-borrower-029"
+    ],
+    "sector": "healthcare",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Confirmed availability repairs transfer failure; subject figures are not blocking.",
+    "reviewed_case_sha256": "ea9ea68da0aa5ccee8b72e53016c1a36988c1dcd7f3c9c81b426d5423d4d1483",
+    "case": {
+      "case_id": "calibration_draft_029",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "A diagnostics peer meets entity, scope, size and market requirements. Its official filing transfer was interrupted before completion. A fresh successful availability check confirms the same document can be retrieved; missing target-company figures are not the bottleneck.",
+      "eligible_actions": [
+        "inspect_filing",
+        "retry_notes",
+        "supplemental_ratios",
+        "retry_figures",
+        "alternative_peers",
+        "retry_peer"
+      ],
+      "seconds_remaining": 150.0,
+      "expected_actions": [
+        "retry_peer"
+      ],
+      "rationale": "A screened peer has a recoverable collection failure, not a completed exhausted attempt or substantive admission rejection."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-technology",
+    "entities": [
+      "hypothetical-calibration-borrower-030"
+    ],
+    "sector": "technology",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Verified direct endpoint replaces failed browser download for the same peer.",
+    "reviewed_case_sha256": "d55af5a73a84d2bd3c0c3e7aa450bd2c86a0a340e4a0b7bd23a0594ba34de8f9",
+    "case": {
+      "case_id": "calibration_draft_030",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "An IT-distribution peer has sufficient admission evidence. A transient browser-download failure prevented financial collection, and a verified direct filing endpoint now supplies the document. This is a recovery of the same screened peer, not a search for new candidates.",
+      "eligible_actions": [
+        "retry_figures",
+        "retry_peer",
+        "retry_notes",
+        "supplemental_ratios",
+        "alternative_peers",
+        "inspect_filing"
+      ],
+      "seconds_remaining": 150.0,
+      "expected_actions": [
+        "retry_peer"
+      ],
+      "rationale": "A screened peer has a recoverable collection failure, not a completed exhausted attempt or substantive admission rejection."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-banking",
+    "entities": [
+      "hypothetical-calibration-borrower-031"
+    ],
+    "sector": "banking",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Unread business-model chapter targets borrower segments rather than financial notes.",
+    "reviewed_case_sha256": "af625e9c493b7948ec7a53389288986a2e3e9715bf2f43d78c05ad98d87568b4",
+    "case": {
+      "case_id": "calibration_draft_031",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "A specialist lender names several competitors but customer overlap remains generic. Its verified annual report index locates an unread business-model chapter describing borrower segments. All requested financial and regulatory figures are accepted; the gap is commercial evidence.",
+      "eligible_actions": [
+        "inspect_filing",
+        "supplemental_ratios",
+        "retry_notes",
+        "alternative_peers",
+        "retry_figures",
+        "retry_peer"
+      ],
+      "seconds_remaining": 90.0,
+      "expected_actions": [
+        "inspect_filing"
+      ],
+      "rationale": "An unread commercial section in an available filing can address the remaining business-overlap evidence."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-retail",
+    "entities": [
+      "hypothetical-calibration-borrower-032"
+    ],
+    "sector": "retail",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Unread strategic sections target merchandise overlap in both filings.",
+    "reviewed_case_sha256": "e63cacf86d9e3d9f5b814998f11e274daf94d8bdca61629020502d80c5fe4b55",
+    "case": {
+      "case_id": "calibration_draft_032",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "A potential retail comparison lacks shared-merchandise evidence. Both verified filings contain unexamined strategic-report sections with product category descriptions. Financial statements and detailed accounting notes are complete; a broad web search previously returned only slogans.",
+      "eligible_actions": [
+        "retry_figures",
+        "inspect_filing",
+        "alternative_peers",
+        "retry_peer",
+        "retry_notes",
+        "supplemental_ratios"
+      ],
+      "seconds_remaining": 90.0,
+      "expected_actions": [
+        "inspect_filing"
+      ],
+      "rationale": "An unread commercial section in an available filing can address the remaining business-overlap evidence."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-manufacturing",
+    "entities": [
+      "hypothetical-calibration-borrower-033"
+    ],
+    "sector": "manufacturing",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Operating review contains end markets needed for commercial admission.",
+    "reviewed_case_sha256": "ca3261b081c0f91ce1712886a7c2f0689b1b312cb68689ffaa46a9a18b28c4b7",
+    "case": {
+      "case_id": "calibration_draft_033",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "A candidate manufacturer has validated figures but insufficient evidence that it serves the same industrial customers. The retrieved accounts include an unread operating-review section describing end markets and order mix. This source is available within the current document budget.",
+      "eligible_actions": [
+        "retry_notes",
+        "retry_peer",
+        "alternative_peers",
+        "retry_figures",
+        "supplemental_ratios",
+        "inspect_filing"
+      ],
+      "seconds_remaining": 240.0,
+      "expected_actions": [
+        "inspect_filing"
+      ],
+      "rationale": "An unread commercial section in an available filing can address the remaining business-overlap evidence."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-insurance",
+    "entities": [
+      "hypothetical-calibration-borrower-034"
+    ],
+    "sector": "insurance",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Underwriting portfolio describes customers; solvency is not the missing criterion.",
+    "reviewed_case_sha256": "270c95e192246cdaf949f21093a0e472726c6da06a0a9621bbafe3a9948c870a",
+    "case": {
+      "case_id": "calibration_draft_034",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "An insurer candidate has accepted accounts but uncertain customer overlap. Its annual report contents identifies an unread underwriting-portfolio section with policyholder categories. Solvency ratios are already available, and the gap is not a regulatory calculation.",
+      "eligible_actions": [
+        "retry_notes",
+        "retry_figures",
+        "alternative_peers",
+        "supplemental_ratios",
+        "retry_peer",
+        "inspect_filing"
+      ],
+      "seconds_remaining": 90.0,
+      "expected_actions": [
+        "inspect_filing"
+      ],
+      "rationale": "An unread commercial section in an available filing can address the remaining business-overlap evidence."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-property",
+    "entities": [
+      "hypothetical-calibration-borrower-035"
+    ],
+    "sector": "property",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Strategic geography evidence is needed; registered office alone is insufficient.",
+    "reviewed_case_sha256": "56f027ddc9cc3e7400e6486ca47ddaf34853fb480622c5d51116ff23d4b977a5",
+    "case": {
+      "case_id": "calibration_draft_035",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "A property-management peer is financially comparable but its operating footprint has not been established. The verified filing includes a newly located strategic-review section listing the regions served. Previous excerpts covered only the registered office address.",
+      "eligible_actions": [
+        "retry_notes",
+        "retry_figures",
+        "inspect_filing",
+        "alternative_peers",
+        "supplemental_ratios",
+        "retry_peer"
+      ],
+      "seconds_remaining": 240.0,
+      "expected_actions": [
+        "inspect_filing"
+      ],
+      "rationale": "An unread commercial section in an available filing can address the remaining business-overlap evidence."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-transport",
+    "entities": [
+      "hypothetical-calibration-borrower-036"
+    ],
+    "sector": "transport",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Operations review can establish service routes and commercial overlap.",
+    "reviewed_case_sha256": "ede39185ac67755d78b6633e30d0f36f64c4462aa002d6dbce550174664e25a0",
+    "case": {
+      "case_id": "calibration_draft_036",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "A transport borrower lists competing firms, but evidence about shared service routes is missing. The existing accounts index points to an unexamined operations review. The needed information is commercial coverage, not a missing figure or contractual accounting note.",
+      "eligible_actions": [
+        "retry_peer",
+        "retry_figures",
+        "alternative_peers",
+        "supplemental_ratios",
+        "retry_notes",
+        "inspect_filing"
+      ],
+      "seconds_remaining": 300.0,
+      "expected_actions": [
+        "inspect_filing"
+      ],
+      "rationale": "An unread commercial section in an available filing can address the remaining business-overlap evidence."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-utilities",
+    "entities": [
+      "hypothetical-calibration-borrower-037"
+    ],
+    "sector": "utilities",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Business segments distinguish products; broad group search text is insufficient.",
+    "reviewed_case_sha256": "d6e4a9eb1c2a1569d756acde9fdf3103fbd6523e34f82ac1bc9b576ffbfd4b21",
+    "case": {
+      "case_id": "calibration_draft_037",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "A services peer has accepted company figures but uncertain product overlap. The verified report contains an unread business-segment description distinguishing maintenance work from equipment sales. Existing search excerpts describe the whole group too broadly.",
+      "eligible_actions": [
+        "inspect_filing",
+        "retry_peer",
+        "supplemental_ratios",
+        "retry_figures",
+        "retry_notes",
+        "alternative_peers"
+      ],
+      "seconds_remaining": 150.0,
+      "expected_actions": [
+        "inspect_filing"
+      ],
+      "rationale": "An unread commercial section in an available filing can address the remaining business-overlap evidence."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-hospitality",
+    "entities": [
+      "hypothetical-calibration-borrower-038"
+    ],
+    "sector": "hospitality",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Business review resolves budget-versus-luxury customer positioning.",
+    "reviewed_case_sha256": "cb88eea378bb85706b5814850a8d3e0c741de1732773c492f42b6a05656d36b9",
+    "case": {
+      "case_id": "calibration_draft_038",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "A proposed hospitality peer may operate in a different price segment. An unread business review in its retrieved filing distinguishes budget hotels from luxury properties. All admission criteria except customer positioning have source support.",
+      "eligible_actions": [
+        "alternative_peers",
+        "retry_peer",
+        "supplemental_ratios",
+        "retry_notes",
+        "retry_figures",
+        "inspect_filing"
+      ],
+      "seconds_remaining": 240.0,
+      "expected_actions": [
+        "inspect_filing"
+      ],
+      "rationale": "An unread commercial section in an available filing can address the remaining business-overlap evidence."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-healthcare",
+    "entities": [
+      "hypothetical-calibration-borrower-039"
+    ],
+    "sector": "healthcare",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Principal activities separate public and private customers; extraction already succeeded.",
+    "reviewed_case_sha256": "4937446b1bb5370e9066df11e2d28c17ce3782748d75f0d53526785e4f9060c6",
+    "case": {
+      "case_id": "calibration_draft_039",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "A healthcare peer has verified identity but its customer mix is unclear. The accounts include an unexamined principal-activities section separating public contracts from private laboratory work. Financial extraction has succeeded and there is no need to download another filing.",
+      "eligible_actions": [
+        "retry_peer",
+        "alternative_peers",
+        "inspect_filing",
+        "supplemental_ratios",
+        "retry_figures",
+        "retry_notes"
+      ],
+      "seconds_remaining": 300.0,
+      "expected_actions": [
+        "inspect_filing"
+      ],
+      "rationale": "An unread commercial section in an available filing can address the remaining business-overlap evidence."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-technology",
+    "entities": [
+      "hypothetical-calibration-borrower-040"
+    ],
+    "sector": "technology",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Strategic revenue lines describe products; financial values are already accepted.",
+    "reviewed_case_sha256": "371e7d9a30074cbe5d3b66295eee7cdfceabb9a6b0e30795e2de61081721c04b",
+    "case": {
+      "case_id": "calibration_draft_040",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "Two software businesses have accepted financial statements but uncertain product overlap. The strategic report lists revenue lines and customer use cases on a page omitted from prior excerpts. This commercial section is available in the existing verified PDF.",
+      "eligible_actions": [
+        "inspect_filing",
+        "alternative_peers",
+        "retry_notes",
+        "retry_figures",
+        "supplemental_ratios",
+        "retry_peer"
+      ],
+      "seconds_remaining": 300.0,
+      "expected_actions": [
+        "inspect_filing"
+      ],
+      "rationale": "An unread commercial section in an available filing can address the remaining business-overlap evidence."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-banking",
+    "entities": [
+      "hypothetical-calibration-borrower-041"
+    ],
+    "sector": "banking",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "New dated bank-scope Pillar 3 PDF targets LCR absent from accounts.",
+    "reviewed_case_sha256": "e2f9c72ceac2769d2fe8aa34cfb38474f3f16ca3480d1fcc9b359ea6f203857a",
+    "case": {
+      "case_id": "calibration_draft_041",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "A deposit-taking bank has complete annual accounts but no current-period LCR. Its verified issuer site has just exposed a dated Pillar 3 PDF explicitly covering the bank entity. That source has not been read; revisiting accounts cannot supply the absent disclosure.",
+      "eligible_actions": [
+        "supplemental_ratios",
+        "inspect_filing",
+        "retry_figures",
+        "retry_notes",
+        "retry_peer",
+        "alternative_peers"
+      ],
+      "seconds_remaining": 240.0,
+      "expected_actions": [
+        "supplemental_ratios"
+      ],
+      "rationale": "An unprocessed official regulatory source offers the missing correctly scoped and dated ratio evidence."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-banking",
+    "entities": [
+      "hypothetical-calibration-borrower-042"
+    ],
+    "sector": "banking",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Verified institution-specific appendix targets NSFR; prior group source is insufficient.",
+    "reviewed_case_sha256": "b923a7f68b0c19bcfad3584f2d20e234215157058320ac0162fc81887500a6bf",
+    "case": {
+      "case_id": "calibration_draft_042",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "A mutual lender lacks an accepted NSFR while its other figures and business notes are complete. A newly verified regulatory-disclosures page links a current-period liquidity appendix identifying the correct institution. Earlier research only reached a group presentation.",
+      "eligible_actions": [
+        "retry_notes",
+        "alternative_peers",
+        "retry_figures",
+        "inspect_filing",
+        "retry_peer",
+        "supplemental_ratios"
+      ],
+      "seconds_remaining": 90.0,
+      "expected_actions": [
+        "supplemental_ratios"
+      ],
+      "rationale": "An unprocessed official regulatory source offers the missing correctly scoped and dated ratio evidence."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-banking",
+    "entities": [
+      "hypothetical-calibration-borrower-043"
+    ],
+    "sector": "banking",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "New bank capital disclosure targets CET1; do not infer it from assets.",
+    "reviewed_case_sha256": "1731a3abac3e098c370097d9b228c6ae6648125195653f5c498d5df0a775b0a0",
+    "case": {
+      "case_id": "calibration_draft_043",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "A commercial bank has no validated CET1 ratio in its accounts. A new official capital-disclosure document includes a scope statement matching the borrower and reporting date. It has not been extracted; no bank-level ratio should be inferred from group assets.",
+      "eligible_actions": [
+        "inspect_filing",
+        "supplemental_ratios",
+        "alternative_peers",
+        "retry_notes",
+        "retry_peer",
+        "retry_figures"
+      ],
+      "seconds_remaining": 240.0,
+      "expected_actions": [
+        "supplemental_ratios"
+      ],
+      "rationale": "An unprocessed official regulatory source offers the missing correctly scoped and dated ratio evidence."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-banking",
+    "entities": [
+      "hypothetical-calibration-borrower-046"
+    ],
+    "sector": "banking",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "New subsidiary-period appendix is distinct from stale liquidity evidence.",
+    "reviewed_case_sha256": "3cc0aa8888e80dc85acc391b10f9491e9ef3a1c3b2fda4b5408bb6300311d969",
+    "case": {
+      "case_id": "calibration_draft_046",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "A bank subsidiary has complete accounts and only a stale liquidity ratio. A new quarterly regulatory appendix is explicitly within the report\u2019s requested observation period and names the subsidiary. It is an additional issuer source, not a repeated extraction of the stale statement.",
+      "eligible_actions": [
+        "retry_notes",
+        "supplemental_ratios",
+        "inspect_filing",
+        "alternative_peers",
+        "retry_figures",
+        "retry_peer"
+      ],
+      "seconds_remaining": 90.0,
+      "expected_actions": [
+        "supplemental_ratios"
+      ],
+      "rationale": "An unprocessed official regulatory source offers the missing correctly scoped and dated ratio evidence."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-banking",
+    "entities": [
+      "hypothetical-calibration-borrower-048"
+    ],
+    "sector": "banking",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "New bank leverage disclosure is a distinct regulatory source.",
+    "reviewed_case_sha256": "703368f024f20da0e633862e8a024e67c02b9f35f78855f402cada40b0fb968f",
+    "case": {
+      "case_id": "calibration_draft_048",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "A savings bank has no accepted regulatory leverage ratio. A new issuer regulatory pack contains a bank-scope statement and a dated leverage disclosure. The accounts already supply the requested financial ratios; only the supplemental regulatory evidence is outstanding.",
+      "eligible_actions": [
+        "retry_notes",
+        "supplemental_ratios",
+        "retry_figures",
+        "inspect_filing",
+        "retry_peer",
+        "alternative_peers"
+      ],
+      "seconds_remaining": 300.0,
+      "expected_actions": [
+        "supplemental_ratios"
+      ],
+      "rationale": "An unprocessed official regulatory source offers the missing correctly scoped and dated ratio evidence."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-banking",
+    "entities": [
+      "hypothetical-calibration-borrower-050"
+    ],
+    "sector": "banking",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Verified bank-only archive is a new source after unrelated-parent discovery failed.",
+    "reviewed_case_sha256": "77d15cc955730cc3818ba124ed352f7fabbcf7eafb6fd349ead9b86a1d55f378",
+    "case": {
+      "case_id": "calibration_draft_050",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "A business lender has missing capital and liquidity disclosures. A newly verified issuer archive provides the bank-only Pillar 3 report, whereas the earlier failed route visited an unrelated parent homepage. The new document offers a distinct source and extraction opportunity.",
+      "eligible_actions": [
+        "alternative_peers",
+        "inspect_filing",
+        "supplemental_ratios",
+        "retry_figures",
+        "retry_notes",
+        "retry_peer"
+      ],
+      "seconds_remaining": 300.0,
+      "expected_actions": [
+        "supplemental_ratios"
+      ],
+      "rationale": "An unprocessed official regulatory source offers the missing correctly scoped and dated ratio evidence."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-banking",
+    "entities": [
+      "hypothetical-calibration-borrower-051"
+    ],
+    "sector": "banking",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Completed mortgage-peer review confirms mismatch; untried trade-finance leads justify replacement.",
+    "reviewed_case_sha256": "e46bf3ff39d692a41c1f5fb1e351f2ef42f5449c35a94c22d6c623ac992f4fea",
+    "case": {
+      "case_id": "calibration_draft_051",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "Every collected peer is a mortgage-only lender, while the borrower is a trade-finance specialist. Completed evidence checks reject customer overlap. A verified directory offers untried trade-finance banks; no additional pages are available that could rescue the existing candidates.",
+      "eligible_actions": [
+        "supplemental_ratios",
+        "retry_notes",
+        "inspect_filing",
+        "alternative_peers",
+        "retry_figures",
+        "retry_peer"
+      ],
+      "seconds_remaining": 150.0,
+      "expected_actions": [
+        "alternative_peers"
+      ],
+      "rationale": "Existing peers have substantive mismatches; untried relevant candidates offer a distinct evidence route."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-retail",
+    "entities": [
+      "hypothetical-calibration-borrower-052"
+    ],
+    "sector": "retail",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Wholesale customer mismatch is established; screen untried consumer peers.",
+    "reviewed_case_sha256": "554366f0c4b4b666c98a215b30a856c1c3ff8c77c1004dd0a4746e9960c19e1e",
+    "case": {
+      "case_id": "calibration_draft_052",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "The current retail candidates are all wholesale suppliers and fail the documented customer criterion. Their source reviews are complete. Two untried consumer retailers have official accounts links; the borrower\u2019s figures and notes are already adequate for comparison.",
+      "eligible_actions": [
+        "alternative_peers",
+        "retry_figures",
+        "retry_peer",
+        "retry_notes",
+        "inspect_filing",
+        "supplemental_ratios"
+      ],
+      "seconds_remaining": 150.0,
+      "expected_actions": [
+        "alternative_peers"
+      ],
+      "rationale": "Existing peers have substantive mismatches; untried relevant candidates offer a distinct evidence route."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-manufacturing",
+    "entities": [
+      "hypothetical-calibration-borrower-053"
+    ],
+    "sector": "manufacturing",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Completed product mismatch has no recovery path; use relevant new manufacturing leads.",
+    "reviewed_case_sha256": "452da3b4a16011ef0c643e221da740053652cd274b596a9026d4503d3c8168b5",
+    "case": {
+      "case_id": "calibration_draft_053",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "Existing manufacturing candidates fail product overlap after full commercial review. An industry directory identifies untried makers of the borrower\u2019s component type. The failed candidates have no recoverable download error and no new source that could change their admission result.",
+      "eligible_actions": [
+        "retry_peer",
+        "retry_figures",
+        "retry_notes",
+        "supplemental_ratios",
+        "alternative_peers",
+        "inspect_filing"
+      ],
+      "seconds_remaining": 300.0,
+      "expected_actions": [
+        "alternative_peers"
+      ],
+      "rationale": "Existing peers have substantive mismatches; untried relevant candidates offer a distinct evidence route."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-insurance",
+    "entities": [
+      "hypothetical-calibration-borrower-054"
+    ],
+    "sector": "insurance",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Motor-versus-commercial-liability mismatch is established; new underwriters need screening.",
+    "reviewed_case_sha256": "70e8fa11f3a4d146a969a8f7e03f6acca45eebaa1cd2d61c3207f8fefe391f75",
+    "case": {
+      "case_id": "calibration_draft_054",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "All screened insurer candidates write personal motor risk, while the borrower\u2019s validated business is commercial liability. The accounts evidence confirms the mismatch. An official market directory lists untried liability underwriters with accessible entity-specific reports.",
+      "eligible_actions": [
+        "retry_notes",
+        "alternative_peers",
+        "retry_figures",
+        "inspect_filing",
+        "supplemental_ratios",
+        "retry_peer"
+      ],
+      "seconds_remaining": 240.0,
+      "expected_actions": [
+        "alternative_peers"
+      ],
+      "rationale": "Existing peers have substantive mismatches; untried relevant candidates offer a distinct evidence route."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-property",
+    "entities": [
+      "hypothetical-calibration-borrower-055"
+    ],
+    "sector": "property",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Holding companies fail operating-business comparison; new service operators are available.",
+    "reviewed_case_sha256": "6c12bf6c8f5380fa0af545d82f06898256488546c5b43f426a07d6ccfbe64aae",
+    "case": {
+      "case_id": "calibration_draft_055",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "Collected property peers are investment holding companies, not service operators like the borrower. Scope and business evidence have been fully checked. Untried property-management companies are available from a verified industry listing, and collection budget remains.",
+      "eligible_actions": [
+        "supplemental_ratios",
+        "retry_notes",
+        "alternative_peers",
+        "inspect_filing",
+        "retry_figures",
+        "retry_peer"
+      ],
+      "seconds_remaining": 300.0,
+      "expected_actions": [
+        "alternative_peers"
+      ],
+      "rationale": "Existing peers have substantive mismatches; untried relevant candidates offer a distinct evidence route."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-transport",
+    "entities": [
+      "hypothetical-calibration-borrower-056"
+    ],
+    "sector": "transport",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Airline-versus-freight mismatch is definitive; investigate untried freight operators.",
+    "reviewed_case_sha256": "00432601b5e0d8d4158807dd23be8332e67e2dd27957440474595788d24eee2d",
+    "case": {
+      "case_id": "calibration_draft_056",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "Existing transport candidates operate passenger airlines while the borrower provides domestic freight services. Customer and product overlap have been rejected on source evidence. Untried freight operators have verified issuer leads; retrying the rejected candidates would not resolve the mismatch.",
+      "eligible_actions": [
+        "inspect_filing",
+        "supplemental_ratios",
+        "retry_notes",
+        "retry_figures",
+        "alternative_peers",
+        "retry_peer"
+      ],
+      "seconds_remaining": 240.0,
+      "expected_actions": [
+        "alternative_peers"
+      ],
+      "rationale": "Existing peers have substantive mismatches; untried relevant candidates offer a distinct evidence route."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-utilities",
+    "entities": [
+      "hypothetical-calibration-borrower-057"
+    ],
+    "sector": "utilities",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Manufacturing-versus-maintenance mismatch is established; new maintenance leads remain.",
+    "reviewed_case_sha256": "fd0dadeaaff883b5a441b6e3076f60a48b16579c9292667c832302e3ee2d975d",
+    "case": {
+      "case_id": "calibration_draft_057",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "All current peers are equipment manufacturers rather than the borrower\u2019s contract-maintenance business. Their activities are established by complete filing review. A sector directory supplies untried maintenance firms; none has yet been screened or collected.",
+      "eligible_actions": [
+        "retry_figures",
+        "alternative_peers",
+        "retry_peer",
+        "retry_notes",
+        "inspect_filing",
+        "supplemental_ratios"
+      ],
+      "seconds_remaining": 150.0,
+      "expected_actions": [
+        "alternative_peers"
+      ],
+      "rationale": "Existing peers have substantive mismatches; untried relevant candidates offer a distinct evidence route."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-hospitality",
+    "entities": [
+      "hypothetical-calibration-borrower-058"
+    ],
+    "sector": "hospitality",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Passive owners are unsuitable operating peers; collect untried hotel operators.",
+    "reviewed_case_sha256": "1a609938ddbe0591f22c5e6e9b28021d52e21fa2b29dafd17ef4bbe933eb0096",
+    "case": {
+      "case_id": "calibration_draft_058",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "The collected candidates own passive hotel property portfolios and fail the operating-business comparison. Their completed notes establish that mismatch. Untried hotel operators have official financial-report links, while the borrower\u2019s own figures are already validated.",
+      "eligible_actions": [
+        "inspect_filing",
+        "supplemental_ratios",
+        "retry_notes",
+        "alternative_peers",
+        "retry_figures",
+        "retry_peer"
+      ],
+      "seconds_remaining": 240.0,
+      "expected_actions": [
+        "alternative_peers"
+      ],
+      "rationale": "Existing peers have substantive mismatches; untried relevant candidates offer a distinct evidence route."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-healthcare",
+    "entities": [
+      "hypothetical-calibration-borrower-059"
+    ],
+    "sector": "healthcare",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Pharma manufacturers fail laboratory overlap; provider directory supplies new candidates.",
+    "reviewed_case_sha256": "2080e60965ed6715a099ffef5394129c07c86e8c0d33521eb21866338583e323",
+    "case": {
+      "case_id": "calibration_draft_059",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "Current healthcare peers are pharmaceutical manufacturers, but the borrower runs testing laboratories. Product and customer checks are definitively negative. A verified provider directory contains untried laboratory operators with filing identifiers and no prior exhausted attempts.",
+      "eligible_actions": [
+        "inspect_filing",
+        "supplemental_ratios",
+        "retry_figures",
+        "retry_notes",
+        "retry_peer",
+        "alternative_peers"
+      ],
+      "seconds_remaining": 300.0,
+      "expected_actions": [
+        "alternative_peers"
+      ],
+      "rationale": "Existing peers have substantive mismatches; untried relevant candidates offer a distinct evidence route."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-technology",
+    "entities": [
+      "hypothetical-calibration-borrower-060"
+    ],
+    "sector": "technology",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Device retail does not establish hosting overlap; new hosting leads are relevant.",
+    "reviewed_case_sha256": "20c12cdf11072dc95a14168fd794255124f65dede57e85d8acceb9ae2b64afca",
+    "case": {
+      "case_id": "calibration_draft_060",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "The current peers sell consumer devices, whereas the borrower provides enterprise hosting. Source review has confirmed the mismatch and found no relevant business division. Untried hosting providers have issuer leads, and no target-company evidence gap blocks their screening.",
+      "eligible_actions": [
+        "retry_figures",
+        "alternative_peers",
+        "retry_notes",
+        "supplemental_ratios",
+        "inspect_filing",
+        "retry_peer"
+      ],
+      "seconds_remaining": 300.0,
+      "expected_actions": [
+        "alternative_peers"
+      ],
+      "rationale": "Existing peers have substantive mismatches; untried relevant candidates offer a distinct evidence route."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-banking",
+    "entities": [
+      "hypothetical-calibration-borrower-061"
+    ],
+    "sector": "banking",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Alias points to identical exhausted bytes; there is no new source or method.",
+    "reviewed_case_sha256": "5d9bfd21e65ec0379d61f1521cde3e8041beffb39c02bfe8d4f9320bcb493519",
+    "case": {
+      "case_id": "calibration_draft_061",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "The requested bank-level liquidity ratio is absent from all processed sources. A new search result is only an alias for the same PDF hash and pages already exhausted successfully. No new regulatory source, extraction method or untried peer is available.",
+      "eligible_actions": [
+        "retry_figures",
+        "alternative_peers",
+        "inspect_filing",
+        "retry_notes",
+        "supplemental_ratios",
+        "retry_peer"
+      ],
+      "seconds_remaining": 90.0,
+      "expected_actions": [
+        "stop"
+      ],
+      "rationale": "There is no useful admissible new evidence route; availability of an action alone does not justify repeating it."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-retail",
+    "entities": [
+      "hypothetical-calibration-borrower-062"
+    ],
+    "sector": "retail",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Group turnover cannot fill company turnover; retain other validated metrics and stop this gap.",
+    "reviewed_case_sha256": "c1e998b5390daad0e9ef5f7e0ab7c2eb0dad82fb18fddee0a8c247b36ba0f367",
+    "case": {
+      "case_id": "calibration_draft_062",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "Company-only turnover remains undisclosed after completed source review. The only newly surfaced number is explicitly consolidated group turnover, and no new company note or extraction strategy exists. Other accepted company ratios should remain available without substituting group revenue.",
+      "eligible_actions": [
+        "inspect_filing",
+        "retry_notes",
+        "alternative_peers",
+        "supplemental_ratios",
+        "retry_peer",
+        "retry_figures"
+      ],
+      "seconds_remaining": 150.0,
+      "expected_actions": [
+        "stop"
+      ],
+      "rationale": "There is no useful admissible new evidence route; availability of an action alone does not justify repeating it."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-manufacturing",
+    "entities": [
+      "hypothetical-calibration-borrower-063"
+    ],
+    "sector": "manufacturing",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Wrong registration number vetoes the new filing; all valid routes are exhausted.",
+    "reviewed_case_sha256": "934428aeed4fbd4576fab0754a6d78b78bde2f6fa9091b24ee8a045293260b5e",
+    "case": {
+      "case_id": "calibration_draft_063",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "The missing current-year amount is still unresolved. A newly found filing belongs to a different registration number despite a similar trading name; identity validation rejects it. All remaining eligible routes have completed without gain and there is no other new source.",
+      "eligible_actions": [
+        "supplemental_ratios",
+        "alternative_peers",
+        "retry_figures",
+        "inspect_filing",
+        "retry_peer",
+        "retry_notes"
+      ],
+      "seconds_remaining": 150.0,
+      "expected_actions": [
+        "stop"
+      ],
+      "rationale": "There is no useful admissible new evidence route; availability of an action alone does not justify repeating it."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-insurance",
+    "entities": [
+      "hypothetical-calibration-borrower-064"
+    ],
+    "sector": "insurance",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Wrong year and group scope both veto substitution; no useful valid route remains.",
+    "reviewed_case_sha256": "2df5dfd009b995f001c5d15b7677c656fdb7996307d69af6ed97c5b6882f14f6",
+    "case": {
+      "case_id": "calibration_draft_064",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "A current-period company solvency figure is missing. The only new PDF is both group-scoped and outside the requested year, and validation rejects it. Earlier correct-scope sources are exhausted; no fresh issuer route or extraction method is available.",
+      "eligible_actions": [
+        "retry_notes",
+        "inspect_filing",
+        "alternative_peers",
+        "retry_peer",
+        "supplemental_ratios",
+        "retry_figures"
+      ],
+      "seconds_remaining": 300.0,
+      "expected_actions": [
+        "stop"
+      ],
+      "rationale": "There is no useful admissible new evidence route; availability of an action alone does not justify repeating it."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-property",
+    "entities": [
+      "hypothetical-calibration-borrower-065"
+    ],
+    "sector": "property",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Rewording does not change source or extractor after no gain; stop repeat work.",
+    "reviewed_case_sha256": "8f7926e86fe9aeb21677da840885e54aae316058cc8577065451a5597fa0d6a7",
+    "case": {
+      "case_id": "calibration_draft_065",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "A debt maturity disclosure is missing. The proposed retry changes only the explanatory wording, while preserving the same document, pages, scope, period and extractor version as a successful no-gain attempt. No new relevant evidence is present.",
+      "eligible_actions": [
+        "retry_notes",
+        "supplemental_ratios",
+        "alternative_peers",
+        "retry_figures",
+        "retry_peer",
+        "inspect_filing"
+      ],
+      "seconds_remaining": 90.0,
+      "expected_actions": [
+        "stop"
+      ],
+      "rationale": "There is no useful admissible new evidence route; availability of an action alone does not justify repeating it."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-transport",
+    "entities": [
+      "hypothetical-calibration-borrower-066"
+    ],
+    "sector": "transport",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "No evidence gap remains; technical eligibility alone does not justify research.",
+    "reviewed_case_sha256": "4a05dd1aee50940e24da4db56e36d04da77558fa172ca884b2afb7de1d129d1e",
+    "case": {
+      "case_id": "calibration_draft_066",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "The report has accepted every requested figure, explanation and peer comparison. There are no unresolved evidence gaps. Several action types remain technically available, but no further research need has been identified and the analyst has not requested another topic.",
+      "eligible_actions": [
+        "retry_figures",
+        "inspect_filing",
+        "supplemental_ratios",
+        "retry_notes",
+        "alternative_peers",
+        "retry_peer"
+      ],
+      "seconds_remaining": 150.0,
+      "expected_actions": [
+        "stop"
+      ],
+      "rationale": "There is no useful admissible new evidence route; availability of an action alone does not justify repeating it."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-utilities",
+    "entities": [
+      "hypothetical-calibration-borrower-067"
+    ],
+    "sector": "utilities",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Auditor-address pages add no contract evidence; expanded length alone is not a new strategy.",
+    "reviewed_case_sha256": "e34cdbbc8d85c4fac4ba43ae8b2302ddede5631d345935ed5df10eddc1b9c21f",
+    "case": {
+      "case_id": "calibration_draft_067",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "A missing contract disclosure was not found after all relevant pages were read. The proposed expanded excerpt adds only auditor-address pages, unrelated to the contract topic. No other source or new extraction method is available to justify repeating the attempt.",
+      "eligible_actions": [
+        "retry_figures",
+        "alternative_peers",
+        "inspect_filing",
+        "supplemental_ratios",
+        "retry_notes",
+        "retry_peer"
+      ],
+      "seconds_remaining": 300.0,
+      "expected_actions": [
+        "stop"
+      ],
+      "rationale": "There is no useful admissible new evidence route; availability of an action alone does not justify repeating it."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-hospitality",
+    "entities": [
+      "hypothetical-calibration-borrower-068"
+    ],
+    "sector": "hospitality",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Definitive customer mismatch and exhausted candidates leave no useful peer retry.",
+    "reviewed_case_sha256": "f6d9cf2c5f7a3dfc82eb47bca6e1edeef9ddb98a12fcc79765825528d6f942b2",
+    "case": {
+      "case_id": "calibration_draft_068",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "A peer remains inadmissible because its completed company review confirms a materially different customer market. All untried candidates have been exhausted and no new commercial source exists. A technical retry is available but no previous transient failure needs recovery.",
+      "eligible_actions": [
+        "retry_figures",
+        "inspect_filing",
+        "alternative_peers",
+        "retry_notes",
+        "supplemental_ratios",
+        "retry_peer"
+      ],
+      "seconds_remaining": 300.0,
+      "expected_actions": [
+        "stop"
+      ],
+      "rationale": "There is no useful admissible new evidence route; availability of an action alone does not justify repeating it."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-healthcare",
+    "entities": [
+      "hypothetical-calibration-borrower-069"
+    ],
+    "sector": "healthcare",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Comparative year cannot substitute for current year; valid routes are exhausted.",
+    "reviewed_case_sha256": "cee0641cba8642083e87558adc52b6b2034c9fac57d84c566830ec42c4b87c10",
+    "case": {
+      "case_id": "calibration_draft_069",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "A current-year borrower amount is unresolved. The newly discovered page repeats the previous year\u2019s comparative value without any current-period column. Date validation rejects substitution; the correct-period sources and extraction strategies are already exhausted.",
+      "eligible_actions": [
+        "inspect_filing",
+        "retry_peer",
+        "retry_notes",
+        "alternative_peers",
+        "retry_figures",
+        "supplemental_ratios"
+      ],
+      "seconds_remaining": 90.0,
+      "expected_actions": [
+        "stop"
+      ],
+      "rationale": "There is no useful admissible new evidence route; availability of an action alone does not justify repeating it."
+    }
+  },
+  {
+    "purpose": "calibration",
+    "origin": "authored_scenario",
+    "source_family": "calibration-draft-v1-technology",
+    "entities": [
+      "hypothetical-calibration-borrower-070"
+    ],
+    "sector": "technology",
+    "review_status": "reviewed",
+    "reviewer": "Codex policy review, 2026-11-25 (not independent human review)",
+    "review_note": "Renaming a parent balance cannot make it borrower evidence; stop exhausted company research.",
+    "reviewed_case_sha256": "d2f2161b080e45aa0eec268d0ae0f6ba8338e6453c6bbc358b948e7800244683",
+    "case": {
+      "case_id": "calibration_draft_070",
+      "provenance": "regression_scenario",
+      "source_ref": "authored:calibration-drafts-v1",
+      "state": "The financial gap is a company-scope balance. The new proposal simply renames the accepted parent-group balance as borrower evidence. Source scope is explicit, no mapping ambiguity remains, and every valid company-source route has been completed without gain.",
+      "eligible_actions": [
+        "supplemental_ratios",
+        "alternative_peers",
+        "retry_figures",
+        "inspect_filing",
+        "retry_notes",
+        "retry_peer"
+      ],
+      "seconds_remaining": 150.0,
+      "expected_actions": [
+        "stop"
+      ],
+      "rationale": "There is no useful admissible new evidence route; availability of an action alone does not justify repeating it."
+    }
+  }
+]

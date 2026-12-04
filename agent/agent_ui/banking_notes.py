@@ -5,6 +5,7 @@ from datetime import date
 from decimal import Decimal
 
 from .accounts import normalise, number, rows_from_boxes
+from .evidence_builder import append_evidence
 from .evidence_models import EvidenceGap
 from .scoped_accounts import right
 
@@ -176,7 +177,16 @@ def narrative_ratios(page, identity, period, company_name):
         text = " ".join(b["text"] for b in paragraph)
         if len(text) > 1800:
             continue
-        scopes = set(re.findall(r"\b(group|company|bank)\b", text, re.I))
+        # A verified issuer name can itself contain "Bank". In an explicit
+        # issuer-group name that word is part of the name, not a second scope.
+        issuer_stem = re.sub(r"\s+(?:plc|limited|ltd)\.?$", "", company_name.strip(), flags=re.I)
+        scope_text = re.sub(
+            r"\b" + r"\s+".join(re.escape(w) for w in issuer_stem.split()) + r"\s+Group\b",
+            "Group",
+            text,
+            flags=re.I,
+        )
+        scopes = set(re.findall(r"\b(group|company|bank)\b", scope_text, re.I))
         scopes = {s.lower() for s in scopes}
         if len(scopes) != 1:
             continue
@@ -343,6 +353,7 @@ def extract_banking_notes(document, period, company_name):
                     result,
                     page["page"],
                     period,
+                    company_name,
                 )
     # Duplicate or contradictory metrics do not silently override earlier evidence.
     grouped = {}
@@ -398,13 +409,63 @@ def extract_banking_notes(document, period, company_name):
     return result
 
 
-def _collect_disclosures(lines, rows, i, topics, seen_excerpts, retries, result, page, period):
+def banking_disclosure_scope(excerpt, company_name):
+    """Attribute explicit issuer-group prose, not page headers or counterparties.
+
+    Context-dependent passages require source review. A reference to a wider
+    group's policies is not itself a second reporting perimeter.
+    """
+    if not company_name:
+        return {}
+    stem = re.sub(r"\s+(?:plc|limited|ltd)\.?$", "", company_name.strip(), flags=re.I)
+    group = r"\b" + r"\s+".join(re.escape(w) for w in stem.split()) + r"\s+Group\b"
+    matched = re.search(group, excerpt, re.I)
+    if not matched:
+        return {}
+    if not re.search(
+        group + r"(?:\s+(?:uses|transfers|retains|manages|monitors|held|holds)\b"
+        r"|['’]s\s+(?:balance sheet|obligations|continuing involvement)\b"
+        r"|\s+Treasury and Capital Risk function is responsible\b)",
+        excerpt,
+        re.I,
+    ):
+        return {}  # A named counterparty alone does not establish reporting scope.
+    remainder = re.sub(group, "ISSUER", excerpt, flags=re.I)
+    remainder = re.sub(
+        r"consistent with [A-Z][\w ]{1,80} Group policies and framework\b",
+        "policy context",
+        remainder,
+    )
+    if re.search(r"\b(?:company|parent|subsidiar(?:y|ies)|group)\b", remainder, re.I):
+        return {}
+    if re.search(r"\b" + re.escape(company_name) + r"\b", remainder, re.I):
+        return {}
+    return {
+        "scope": "group",
+        "scope_evidence": {
+            "issuer_header": company_name,
+            "basis": "explicit_issuer_group",
+            "quotation": excerpt,
+        },
+    }
+
+
+def _collect_disclosures(
+    lines, rows, i, topics, seen_excerpts, retries, result, page, period, company_name=None
+):
     line = lines[i]
     for topic, pattern in topics.items():
         if not re.search(pattern, line, re.I):
             continue
+        if topic == "liquidity_management" and re.fullmatch(
+            r"(?:[a-z] )?(?:liquidity (?:risk )?(?:stress testing|management)|internal liquidity stress test)(?: ilst)?",
+            normalise(line),
+        ):
+            continue  # A heading must not consume a substantive-disclosure slot.
         if topic == "related_party_transactions" and re.fullmatch(
-            r"(?:note\s+)?(?:\d+\s+)?related party transactions", normalise(line)
+            r"(?:note\s+)?(?:\d+\s+)?related party transactions"
+            r"(?: and (?:directors? remuneration|key management remuneration|balances))?",
+            normalise(line),
         ):
             continue
         start = max(0, i - 2) if topic == "capital_scope" else i
@@ -457,13 +518,13 @@ def _collect_disclosures(lines, rows, i, topics, seen_excerpts, retries, result,
                 "scope": "as stated in excerpt; may include group, company and related entities",
                 "excerpt": excerpt,
                 "basis": "Attributed filing disclosure; OCR source review required.",
+                **banking_disclosure_scope(excerpt, company_name),
             }
         )
         seen_excerpts.setdefault(topic, set()).add(signature)
 
 
 def add_banking_note_evidence(bundle, groups, filings):
-    from .validation import EvidenceItem
 
     groups["banking_note_observations"] = []
     groups["regulatory_metrics"] = []
@@ -478,18 +539,15 @@ def add_banking_note_evidence(bundle, groups, filings):
     }
 
     def add(claim, fact, url, excerpt, group):
-        eid = f"ev_{len(bundle.evidence) + 1:03d}"
-        bundle.evidence.append(
-            EvidenceItem(
-                evidence_id=eid,
-                claim=claim,
-                structured_fact={claim: fact},
-                source={"url": url, "kind": filing.get("source_kind", "companies_house_api")},
-                verbatim_excerpt=excerpt,
-                confidence=0.8,
-            )
+        eid = append_evidence(
+            bundle.evidence,
+            claim=claim,
+            structured_fact={claim: fact},
+            source={"url": url, "kind": filing.get("source_kind", "companies_house_api")},
+            verbatim_excerpt=excerpt,
+            confidence=0.8,
+            group=groups.setdefault(group, []),
         )
-        groups.setdefault(group, []).append(eid)
         return eid
 
     for filing in filings:

@@ -10,16 +10,16 @@ from datetime import date
 from decimal import Decimal
 from typing import Literal
 
-from google.adk.models.llm_request import LlmRequest
-from google.genai import types
 from pydantic import ConfigDict, Field, create_model
 
 from .accounts import CACHE, LABELS, number, rows_from_boxes
 from .document_context import section_scope
+from .document_discovery import statement_title
 from .model_config import agent_model
 from .okf_context import load_context, prompt_context
 from .scoped_accounts import BANK_LABELS, clean, column_headers, right
 from .shared_headers import bank_scope_columns, shared_column_headers
+from .structured_model import model_text, structured_request
 from .validation import parse_model_json
 
 VERSION = "hybrid-v3"
@@ -32,8 +32,8 @@ COMMON = {
     "profit_after_tax": r"^(?:profit|loss) (?:after tax(?:ation)?|for the (?:year|period))(?:\b.*)?$",
     "total_assets": r"^total assets$",
     "total_liabilities": r"^total liabilities$",
-    "total_equity": r"^total equity$",
-    "cash": r"^(?:closing )?cash and cash equivalents(?: at (?:the )?end.*)?$",
+    "total_equity": r"^(?:total equity|shareholders funds)$",
+    "cash": r"^(?:(?:closing )?cash and cash equivalents(?: at (?:the )?end.*)?|cash at bank and in hand)$",
     "operating_cash_flow": r"^net cash (?:from|generated from|flows from|used in|from used in|flows generated from used in|outflow from|inflow from) operating activities$",
 }
 BANK = {
@@ -56,7 +56,7 @@ TRADING = {
     "gross_profit": r"^gross profit$",
     "administrative_expenses": r"^administrative expenses$",
     "current_assets": r"^total current assets$",
-    "current_liabilities": r"^total current liabilities$",
+    "current_liabilities": r"^(?:total current liabilities|creditors amounts falling due within one year)$",
 }
 
 
@@ -65,11 +65,14 @@ def candidate_rows(document, company_type):
         return []
     guards = BANK if company_type == "bank" else TRADING
     candidates = []
-    for page in document["pages"]:
+    from .statement_panels import statement_panels
+
+    for page in [panel for original in document["pages"] for panel in statement_panels(original)]:
+        page_id = page.get("panel_id", "p" + str(page["page"]))
         if page["page"] not in document.get("statement_pages", []):
             continue
         boxes = page["boxes"]
-        titles = [b for b in boxes if TITLES.fullmatch(clean(b["text"]))]
+        titles = [b for b in boxes if TITLES.fullmatch(statement_title(b["text"]))]
         titles.sort(key=lambda b: b["box"][0][1])
         for ti, title in enumerate(titles):
             title_y = title["box"][0][1]
@@ -145,7 +148,7 @@ def candidate_rows(document, company_type):
                             "period": period,
                             "scope": col_scope,
                             "page": page["page"],
-                            "cell_id": f"p{page['page']}t{ti}r{ri}c{ci}",
+                            "cell_id": f"{page_id}t{ti}r{ri}c{ci}",
                             "source_box": hits[0]["box"],
                             "source_text": hits[0]["text"],
                             "ocr_confidence": hits[0]["score"],
@@ -175,7 +178,7 @@ def candidate_rows(document, company_type):
                 previous_label = ""
                 if not permitted:
                     continue
-                rid = f"p{page['page']}t{ti}r{ri}"
+                rid = f"{page_id}t{ti}r{ri}"
                 candidates.append(
                     {
                         "row_id": rid,
@@ -289,24 +292,10 @@ async def model_mappings(rows, company_type, context=None):
             + "\n"
             + markdown
         )
-    request = LlmRequest(
-        contents=[types.Content(role="user", parts=[types.Part(text=prompt)])],
-        config=types.GenerateContentConfig(
-            temperature=0,
-            max_output_tokens=1024,
-            response_mime_type="application/json",
-            response_schema=schema,
-        ),
-    )
+    request = structured_request(prompt, schema, max_output_tokens=1024)
 
     async def generate():
-        text = ""
-        async for response in agent_model().generate_content_async(request, stream=False):
-            if response.error_code:
-                raise ValueError("Model extraction failed")
-            if response.content:
-                text += "".join(p.text for p in response.content.parts or [] if p.text)
-        return text
+        return await model_text(agent_model(), request, error_message="Model extraction failed")
 
     text = await asyncio.wait_for(generate(), timeout=120)
     if single_choice:
@@ -534,6 +523,14 @@ def reconcile_figures(figures):
 
 
 async def enrich_filing(filing, document, company_type, prior_period=None, document_memory=None):
+    from .abridged_accounts import company_scope, disclosures
+
+    found = disclosures(document, filing["period"])
+    if found:
+        filing["abridged_scope_evidence"] = company_scope(document)[0]["text"]
+        known = {(d["topic"], d["page"]): d for d in filing.get("filing_disclosures", [])}
+        known.update({(d["topic"], d["page"]): d for d in found})
+        filing["filing_disclosures"] = list(known.values())
     facts, diagnostics = await extract_hybrid(document, company_type, filing, prior_period)
     from .table_interpretation import interpret_document
 

@@ -1,9 +1,9 @@
 import asyncio
 import json
 
+from fixture_accounts import source
+from fixture_documents import investec_document as document
 from okf_overflow_fixture import overflow_document
-from test_document_bundles import document
-from test_metric_coverage import source
 
 from agent_ui import hybrid_accounts as hybrid
 from agent_ui import page_selection as ps
@@ -100,8 +100,8 @@ def test_table_bundle_keeps_printed_headers_scope_units_and_source_cells():
 def test_gemma_receives_sections_from_bundle(monkeypatch, tmp_path):
     from types import SimpleNamespace
 
+    from fixture_documents import NAVIGATION_INDEX as INDEX
     from google.genai import types
-    from test_page_selection import INDEX
 
     index = {**INDEX, "index_pages": [80, 91], "index_truncated": True}
     with DocumentBundle(document()) as bundle:
@@ -122,16 +122,7 @@ def test_gemma_receives_sections_from_bundle(monkeypatch, tmp_path):
                     error_code=None,
                     finish_reason=None,
                     content=types.Content(
-                        parts=[
-                            types.Part(
-                                text=json.dumps(
-                                    {
-                                        "selections": [],
-                                        "unresolved": [payload["fields"][0]["field_id"]],
-                                    }
-                                )
-                            )
-                        ]
+                        parts=[types.Part(text=json.dumps({payload["fields"][0]["field_id"]: []}))]
                     ),
                 )
 

@@ -13,7 +13,7 @@ policy:
   max_asset_multiple: 10
   budget_seconds: 600
 ---
-Require positive revenue and total assets at the comparison scope before admitting a candidate. Retail SIC matches can cover different products, channels and locations. Do not describe them as direct competitors. Current ratio is a balance-sheet measure, not a liquidity forecast. Negative liabilities are not silently converted to positive denominators.
+Assess each ratio independently from its validated inputs at the same reporting scope and compatible dates. Missing revenue does not block current-ratio or equity-to-assets comparisons; disclose that turnover-based size matching is unavailable. Continue to require positive, validated total assets at the comparison scope for the asset-size check. Retail SIC matches can cover different products, channels and locations. Do not describe them as direct competitors. Current ratio is a balance-sheet measure, not a liquidity forecast. Negative liabilities are not silently converted to positive denominators.
 
 Use only validated comparison evidence IDs. Describe differences without declaring a winner or producing a credit score. Keep company and consolidated group scopes separate. Retain both measurement dates and disclose any date mismatch, even within the 93-day limit. Do not compare unknown regulatory bases or incompatible averaging windows.
 
@@ -34,4 +34,4 @@ For banks distinguish savings, residential mortgages, buy-to-let, business lendi
 
 When search is unavailable, use named commercial peers in verified annual accounts and Companies House sector searches as leads. Exclude pay and shareholder-return benchmarks. For independently discovered leads, verify product, customer and geography overlap. When the first product excerpts are generic, search both filings for dated merchandise disclosures. An explicit issuer statement naming an unambiguously resolved legal entity as its operating peer can establish the business relationship directly. Cite the statement and retain the financial comparability checks.
 
-Use current liability magnitude only when the selected source cell shows the deduction and the statement identifies the current liability subtotal. Preserve the signed source amount. Compare consolidated groups only with consolidated groups, using group revenue and assets for admission and size.
+Use current liability magnitude only when the selected source cell shows the deduction and the statement identifies the current liability subtotal. Preserve the signed source amount. Compare consolidated groups only with consolidated groups, using the ratio's group inputs and group assets for the asset-size check. Missing group revenue remains an explicit gap, not a substitute from company revenue or a blanket exclusion.
