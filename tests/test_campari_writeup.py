@@ -2,14 +2,14 @@ import pytest
 from fixture_credit import COMPANY, FACILITY, assessment, bm_evidence, row
 
 from agent_ui.campari import AREAS, render_campari
-from agent_ui.credit_memo import EvidenceReview
+from agent_ui.credit_memo_inputs import EvidenceReview
 
 
 @pytest.mark.parametrize("variant", ["company", "group", "unreviewed", "excluded", "invalid"])
 def test_bank_means_introduction_matches_validated_reviewed_company_metrics(variant):
     from agent_ui.campari_writeup import include_sector_findings
     from agent_ui.credit_knowledge import build_knowledge
-    from agent_ui.credit_memo import reviewed_facts
+    from agent_ui.credit_memo_evidence import reviewed_facts
     from agent_ui.memo_context import MemoContext, apply_sections, build_packages, default_selection
 
     rows = []

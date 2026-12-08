@@ -1,0 +1,28 @@
+{
+  "case_id": "network-train-015",
+  "split": "train",
+  "provenance": "synthetic",
+  "input": {
+    "state": {
+      "question": "Intercompany revenue elimination",
+      "evidence_state": "The same group includes two verified companies. The question is whether specified internal trading was eliminated in consolidated reporting. An accounting policy note has been identified.",
+      "seconds_remaining": 120
+    },
+    "questions": {
+      "action": {
+        "type": "choice",
+        "instructions": "Choose the most useful next check for the Companies House network question, or stop. Use only the eligible actions. Preserve identity, scope and dates. Report unresolved links rather than inferring them from names or addresses.",
+        "criteria": {
+          "stop": "Stop and report the supported answer or unresolved limitation when no eligible check would improve it.",
+          "filing_note": "Read the identified filing or accounts note for the specified entity, period and relationship.",
+          "charge_document": "Inspect the specific Companies House charge record or instrument for its status, parties or terms.",
+          "control_record": "Read the relevant Companies House control notification or statement, including dated status and amendments."
+        }
+      }
+    }
+  },
+  "target": {
+    "action": "filing_note",
+    "rationale": "Review the consolidation policy rather than inferring accounting treatment from the relationship."
+  }
+}

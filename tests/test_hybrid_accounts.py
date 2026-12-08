@@ -124,7 +124,7 @@ def test_model_failure_preserves_known_labels(monkeypatch):
 def test_native_pdf_discovery_preserves_page_geometry(tmp_path, monkeypatch, page_count):
     from reportlab.pdfgen import canvas
 
-    from agent_ui import accounts
+    from agent_ui import filing_reader
 
     path = tmp_path / "native.pdf"
     pdf = canvas.Canvas(str(path))
@@ -161,13 +161,13 @@ def test_native_pdf_discovery_preserves_page_geometry(tmp_path, monkeypatch, pag
         )
         pdf.showPage()
     pdf.save()
-    monkeypatch.setattr(accounts, "CACHE", tmp_path / "cache")
+    monkeypatch.setattr(filing_reader, "CACHE", tmp_path / "cache")
 
     def no_ocr(*args):
         raise AssertionError("Native text must not require OCR")
 
-    monkeypatch.setattr(accounts, "_engine", no_ocr)
-    doc = accounts.read_statement_pages(path)
+    monkeypatch.setattr(filing_reader, "_engine", no_ocr)
+    doc = filing_reader.read_statement_pages(path)
     assert doc["discovery_status"] == "located"
     assert doc["page_count"] == page_count
     assert len(doc["pages"]) <= 18  # Long documents do not trigger a whole-PDF scan.
@@ -182,7 +182,7 @@ def test_high_resolution_retry_reuses_verified_discovery(tmp_path, monkeypatch):
 
     from reportlab.pdfgen import canvas
 
-    from agent_ui import accounts, document_discovery
+    from agent_ui import document_discovery, filing_reader
 
     path = tmp_path / "retry.pdf"
     pdf = canvas.Canvas(str(path))
@@ -210,20 +210,20 @@ def test_high_resolution_retry_reuses_verified_discovery(tmp_path, monkeypatch):
         },
     }
     (cache / (digest + "-ocr-v5.json")).write_text(json.dumps(baseline), encoding="utf-8")
-    monkeypatch.setattr(accounts, "CACHE", cache)
+    monkeypatch.setattr(filing_reader, "CACHE", cache)
     calls = []
 
     def ocr(picture, **settings):
         calls.append(picture.size)
         return SimpleNamespace(txts=[], boxes=[], scores=[])
 
-    monkeypatch.setattr(accounts, "_engine", ocr)
+    monkeypatch.setattr(filing_reader, "_engine", ocr)
 
     def no_rediscovery(*args):
         raise AssertionError("Retry must not repeat the cold heading scan")
 
     monkeypatch.setattr(document_discovery, "discover", no_rediscovery)
-    result = accounts.read_statement_pages(path, high_resolution=True)
+    result = filing_reader.read_statement_pages(path, high_resolution=True)
     assert result["statement_pages"] == [20]
     assert result["pages"][0] == original
     assert result["discovery"]["reused_for_high_resolution"]

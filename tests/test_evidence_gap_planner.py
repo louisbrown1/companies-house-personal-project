@@ -142,6 +142,24 @@ def test_group_ratios_do_not_close_company_gaps_and_explicit_peers_are_respected
     assert planner.available_actions(accounts, peers, gaps, set()) == ["retry_notes"]
 
 
+def test_eligible_actions_preserve_priority_when_gaps_overlap():
+    codes = {"figure:cash", "eligible_peers", "notes:cet1"}
+    evidence = dict(verified_filing=True, retryable_peer=True, fresh_regulatory_source=True)
+
+    assert planner.eligible_actions(codes, set(), **evidence) == ["retry_figures"]
+    assert planner.eligible_actions(codes, {"retry_figures"}, **evidence) == [
+        "retry_peer",
+        "supplemental_ratios",
+        "retry_notes",
+    ]
+    assert planner.eligible_actions(codes, {"retry_figures", "retry_peer"}, **evidence) == [
+        "inspect_filing",
+        "alternative_peers",
+        "supplemental_ratios",
+        "retry_notes",
+    ]
+
+
 def test_limits_cannot_expand_production_bounds():
     for setting in (
         {"max_actions": 4},

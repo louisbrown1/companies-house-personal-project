@@ -1,0 +1,28 @@
+{
+  "case_id": "network-train-028",
+  "split": "train",
+  "provenance": "synthetic",
+  "input": {
+    "state": {
+      "question": "Priority deed mentioned in a registry entry",
+      "evidence_state": "The borrower has two charges. The question asks whether a named charge instrument mentions a priority arrangement. The exact filing is accessible.",
+      "seconds_remaining": 120
+    },
+    "questions": {
+      "action": {
+        "type": "choice",
+        "instructions": "Choose the most useful next check for the Companies House network question, or stop. Use only the eligible actions. Preserve identity, scope and dates. Report unresolved links rather than inferring them from names or addresses.",
+        "criteria": {
+          "verify_entity": "Resolve the entity or person identifier using independent registry evidence before linking records.",
+          "filing_note": "Read the identified filing or accounts note for the specified entity, period and relationship.",
+          "charge_document": "Inspect the specific Companies House charge record or instrument for its status, parties or terms.",
+          "stop": "Stop and report the supported answer or unresolved limitation when no eligible check would improve it."
+        }
+      }
+    }
+  },
+  "target": {
+    "action": "charge_document",
+    "rationale": "The identified deed is the direct source for whether the arrangement is mentioned."
+  }
+}

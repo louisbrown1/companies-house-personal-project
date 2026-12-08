@@ -3,7 +3,7 @@ from decimal import Decimal
 import pytest
 from fixture_credit import FACILITY, assessment, row
 
-from agent_ui.credit_memo import EvidenceReview
+from agent_ui.credit_memo_inputs import EvidenceReview
 
 
 def balance(assets="751870", liabilities="775052"):

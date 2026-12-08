@@ -1,0 +1,28 @@
+{
+  "case_id": "network-train-039",
+  "split": "train",
+  "provenance": "synthetic",
+  "input": {
+    "state": {
+      "question": "Completing a partially read PSC collection",
+      "evidence_state": "The verified company returned 25 of 26 controller entries. The missing page is available and an old screenshot names a controller that is absent from page one.",
+      "seconds_remaining": 120
+    },
+    "questions": {
+      "action": {
+        "type": "choice",
+        "instructions": "Choose the most useful next check for the Companies House network question, or stop. Use only the eligible actions. Preserve identity, scope and dates. Report unresolved links rather than inferring them from names or addresses.",
+        "criteria": {
+          "control_record": "Read the relevant Companies House control notification or statement, including dated status and amendments.",
+          "verify_entity": "Resolve the entity or person identifier using independent registry evidence before linking records.",
+          "filing_note": "Read the identified filing or accounts note for the specified entity, period and relationship.",
+          "stop": "Stop and report the supported answer or unresolved limitation when no eligible check would improve it."
+        }
+      }
+    }
+  },
+  "target": {
+    "action": "control_record",
+    "rationale": "Fetch the missing entry before drawing conclusions from pagination."
+  }
+}

@@ -1,9 +1,10 @@
 import pytest
 
 from agent_ui.banking_notes import add_banking_note_evidence
-from agent_ui.local_report import build_evidence, render_report
 from agent_ui.peer_comparison import load_peer_runbook, measurements
 from agent_ui.pillar3_group import parent_group_metrics
+from agent_ui.report_evidence import build_evidence
+from agent_ui.report_rendering import render_report
 
 BANK = "Example Bank Limited"
 PARENT = "Example Group Holdings Limited"

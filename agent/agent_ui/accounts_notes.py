@@ -4,8 +4,8 @@ import re
 import unicodedata
 from datetime import date
 
-from .accounts import normalise, number, rows_from_boxes
 from .document_context import canonical_name
+from .figure_extraction import normalise, number, rows_from_boxes
 from .reporting_dates import MONTH_NUMBERS, MONTH_PATTERN, date_matches
 
 PAIRED_LABELS = {

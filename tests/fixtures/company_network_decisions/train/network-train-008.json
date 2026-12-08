@@ -1,0 +1,28 @@
+{
+  "case_id": "network-train-008",
+  "split": "train",
+  "provenance": "synthetic",
+  "input": {
+    "state": {
+      "question": "Director's right to appoint the board",
+      "evidence_state": "The only search snippet calls the person a director. The verified company has a known PSC notification for that individual with unread categories.",
+      "seconds_remaining": 120
+    },
+    "questions": {
+      "action": {
+        "type": "choice",
+        "instructions": "Choose the most useful next check for the Companies House network question, or stop. Use only the eligible actions. Preserve identity, scope and dates. Report unresolved links rather than inferring them from names or addresses.",
+        "criteria": {
+          "filing_note": "Read the identified filing or accounts note for the specified entity, period and relationship.",
+          "officer_appointments": "Follow the confirmed Companies House officer ID and inspect the relevant appointments and dates.",
+          "control_record": "Read the relevant Companies House control notification or statement, including dated status and amendments.",
+          "stop": "Stop and report the supported answer or unresolved limitation when no eligible check would improve it."
+        }
+      }
+    }
+  },
+  "target": {
+    "action": "control_record",
+    "rationale": "A control notification can document appointment rights while an appointment alone cannot."
+  }
+}

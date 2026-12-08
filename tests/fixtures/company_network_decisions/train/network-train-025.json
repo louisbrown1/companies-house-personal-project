@@ -1,0 +1,28 @@
+{
+  "case_id": "network-train-025",
+  "split": "train",
+  "provenance": "synthetic",
+  "input": {
+    "state": {
+      "question": "Identifying the nature of trust control",
+      "evidence_state": "The registry verifies the person and links a PSC notification. The question is whether the record describes control over a trust or direct company voting rights.",
+      "seconds_remaining": 120
+    },
+    "questions": {
+      "action": {
+        "type": "choice",
+        "instructions": "Choose the most useful next check for the Companies House network question, or stop. Use only the eligible actions. Preserve identity, scope and dates. Report unresolved links rather than inferring them from names or addresses.",
+        "criteria": {
+          "control_record": "Read the relevant Companies House control notification or statement, including dated status and amendments.",
+          "charge_document": "Inspect the specific Companies House charge record or instrument for its status, parties or terms.",
+          "stop": "Stop and report the supported answer or unresolved limitation when no eligible check would improve it.",
+          "officer_appointments": "Follow the confirmed Companies House officer ID and inspect the relevant appointments and dates."
+        }
+      }
+    }
+  },
+  "target": {
+    "action": "control_record",
+    "rationale": "Only the notification can provide the registered nature-of-control category here."
+  }
+}

@@ -132,6 +132,25 @@ async def test_model_error_discards_partial_response_without_retry(error_type):
 
 
 @pytest.mark.asyncio
+async def test_report_harness_counts_each_model_request_even_when_it_fails():
+    from agent_ui.report_harness import ReportHarness, report_harness
+
+    audit = ReportHarness("vega_control")
+    token = report_harness.set(audit)
+    try:
+        assert await model_text(Model(response("ok")), object(), error_message="Failed") == "ok"
+        with pytest.raises(ValueError, match="Failed"):
+            await model_text(
+                Model(SimpleNamespace(error_code="FAILED", content=None)),
+                object(),
+                error_message="Failed",
+            )
+        assert audit.model_calls == 2
+    finally:
+        report_harness.reset(token)
+
+
+@pytest.mark.asyncio
 async def test_model_request_respects_caller_deadline_and_cancellation():
     stopped = asyncio.Event()
 

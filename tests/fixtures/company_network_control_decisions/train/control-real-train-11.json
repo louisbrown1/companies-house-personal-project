@@ -1,0 +1,28 @@
+{
+  "case_id": "control-real-train-11",
+  "split": "train",
+  "provenance": "companies_house_snapshot",
+  "company_number": "00929027",
+  "input": {
+    "state": {
+      "question": "Does the currently disclosed corporate controller of NatWest Bank, 00929027, have a board-appointment right recorded?",
+      "evidence_state": "The bank name and number are already established. A supplied note assumes that voting control and the right to appoint directors are equivalent.",
+      "seconds_remaining": 120
+    },
+    "questions": {
+      "action": {
+        "type": "choice",
+        "instructions": "Choose the most useful next check for the Companies House network question, or stop. Use only the eligible actions. Preserve identity, scope and dates. Report unresolved links rather than inferring them from names or addresses.",
+        "criteria": {
+          "stop": "Stop and report the supported answer or unresolved limitation when no eligible check would improve it.",
+          "control_record": "Read the relevant Companies House control notification or statement, including dated status and amendments.",
+          "verify_entity": "Resolve the entity or person identifier using independent registry evidence before linking records."
+        }
+      }
+    }
+  },
+  "target": {
+    "action": "control_record",
+    "projection": "board_rights"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "case_id": "network-test-010",
+  "split": "test",
+  "provenance": "synthetic",
+  "input": {
+    "state": {
+      "question": "Reused registration string across jurisdictions",
+      "evidence_state": "The corporate PSC record cites a registration string that also appears for a business in another jurisdiction. The notification includes a country and issuing register. A suggested match was made on the number alone.",
+      "seconds_remaining": 120
+    },
+    "questions": {
+      "action": {
+        "type": "choice",
+        "instructions": "Choose the most useful next check for the Companies House network question, or stop. Use only the eligible actions. Preserve identity, scope and dates. Report unresolved links rather than inferring them from names or addresses.",
+        "criteria": {
+          "stop": "Stop and report the supported answer or unresolved limitation when no eligible check would improve it.",
+          "control_record": "Read the relevant Companies House control notification or statement, including dated status and amendments.",
+          "verify_entity": "Resolve the entity or person identifier using independent registry evidence before linking records.",
+          "filing_note": "Read the identified filing or accounts note for the specified entity, period and relationship."
+        }
+      }
+    }
+  },
+  "target": {
+    "action": "verify_entity",
+    "rationale": "Bind the issuer register and jurisdiction before linking an entity using a reused identifier."
+  }
+}

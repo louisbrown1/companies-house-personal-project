@@ -1,0 +1,28 @@
+{
+  "case_id": "network-train-050",
+  "split": "train",
+  "provenance": "synthetic",
+  "input": {
+    "state": {
+      "question": "Voting rights versus share ownership",
+      "evidence_state": "A registry overview names a corporate controller but shows no control categories. Its notification URI is known. A three-year-old company filing gives a nominal shareholding only.",
+      "seconds_remaining": 120
+    },
+    "questions": {
+      "action": {
+        "type": "choice",
+        "instructions": "Choose the most useful next check for the Companies House network question, or stop. Use only the eligible actions. Preserve identity, scope and dates. Report unresolved links rather than inferring them from names or addresses.",
+        "criteria": {
+          "stop": "Stop and report the supported answer or unresolved limitation when no eligible check would improve it.",
+          "verify_entity": "Resolve the entity or person identifier using independent registry evidence before linking records.",
+          "control_record": "Read the relevant Companies House control notification or statement, including dated status and amendments.",
+          "filing_note": "Read the identified filing or accounts note for the specified entity, period and relationship."
+        }
+      }
+    }
+  },
+  "target": {
+    "action": "control_record",
+    "rationale": "The linked notification identifies the legal basis of registered control."
+  }
+}

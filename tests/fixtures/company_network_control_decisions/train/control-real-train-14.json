@@ -1,0 +1,28 @@
+{
+  "case_id": "control-real-train-14",
+  "split": "train",
+  "provenance": "companies_house_snapshot",
+  "company_number": "05390593",
+  "input": {
+    "state": {
+      "question": "When was the current corporate control notification for Paragon Bank, 05390593, recorded as notified?",
+      "evidence_state": "The borrower identity and the controller candidate are fixed. The review needs the notification date rather than the borrower's incorporation date.",
+      "seconds_remaining": 120
+    },
+    "questions": {
+      "action": {
+        "type": "choice",
+        "instructions": "Choose the most useful next check for the Companies House network question, or stop. Use only the eligible actions. Preserve identity, scope and dates. Report unresolved links rather than inferring them from names or addresses.",
+        "criteria": {
+          "control_record": "Read the relevant Companies House control notification or statement, including dated status and amendments.",
+          "stop": "Stop and report the supported answer or unresolved limitation when no eligible check would improve it.",
+          "verify_entity": "Resolve the entity or person identifier using independent registry evidence before linking records."
+        }
+      }
+    }
+  },
+  "target": {
+    "action": "control_record",
+    "projection": "notification"
+  }
+}

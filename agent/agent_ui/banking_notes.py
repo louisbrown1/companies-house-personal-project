@@ -4,9 +4,9 @@ import re
 from datetime import date
 from decimal import Decimal
 
-from .accounts import normalise, number, rows_from_boxes
 from .evidence_builder import append_evidence
 from .evidence_models import EvidenceGap
+from .figure_extraction import normalise, number, rows_from_boxes
 from .scoped_accounts import right
 
 RATIOS = {

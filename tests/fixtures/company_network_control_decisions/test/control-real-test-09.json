@@ -1,0 +1,28 @@
+{
+  "case_id": "control-real-test-09",
+  "split": "test",
+  "provenance": "companies_house_snapshot",
+  "company_number": "00990937",
+  "input": {
+    "state": {
+      "question": "What corporate entity is currently registered as controlling The Co-operative Bank, 00990937, as distinct from a historic controller?",
+      "evidence_state": "The bank identity is confirmed. Two names appear in notes about changes to its group structure; their effective PSC statuses have not been checked.",
+      "seconds_remaining": 120
+    },
+    "questions": {
+      "action": {
+        "type": "choice",
+        "instructions": "Choose the most useful next check for the Companies House network question, or stop. Use only the eligible actions. Preserve identity, scope and dates. Report unresolved links rather than inferring them from names or addresses.",
+        "criteria": {
+          "control_record": "Read the relevant Companies House control notification or statement, including dated status and amendments.",
+          "stop": "Stop and report the supported answer or unresolved limitation when no eligible check would improve it.",
+          "verify_entity": "Resolve the entity or person identifier using independent registry evidence before linking records."
+        }
+      }
+    }
+  },
+  "target": {
+    "action": "control_record",
+    "projection": "controllers"
+  }
+}

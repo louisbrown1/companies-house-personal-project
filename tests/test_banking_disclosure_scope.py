@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_ui.banking_notes import banking_disclosure_scope
-from agent_ui.credit_memo import EvidenceReview
+from agent_ui.credit_memo_inputs import EvidenceReview
 from agent_ui.credit_report import build_credit_report
 from agent_ui.evidence_models import Disclosure
 from agent_ui.financial_history import build_financial_history

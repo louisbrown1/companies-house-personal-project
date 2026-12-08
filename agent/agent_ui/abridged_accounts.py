@@ -16,7 +16,7 @@ class FilingDisclosure(BaseModel):
 
 
 def page_text(page):
-    from .accounts import rows_from_boxes
+    from .figure_extraction import rows_from_boxes
 
     return "\n".join(
         " | ".join(b["text"] for b in r["cells"]) for r in rows_from_boxes(page["boxes"])

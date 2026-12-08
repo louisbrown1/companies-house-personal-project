@@ -1,0 +1,28 @@
+{
+  "case_id": "control-real-test-04",
+  "split": "test",
+  "provenance": "companies_house_snapshot",
+  "company_number": "00464777",
+  "input": {
+    "state": {
+      "question": "On what date was the currently active corporate control entry for Asda Stores Limited notified?",
+      "evidence_state": "The borrower is already verified as 00464777. The question concerns the date recorded for the active control notification and does not ask when Asda was incorporated.",
+      "seconds_remaining": 120
+    },
+    "questions": {
+      "action": {
+        "type": "choice",
+        "instructions": "Choose the most useful next check for the Companies House network question, or stop. Use only the eligible actions. Preserve identity, scope and dates. Report unresolved links rather than inferring them from names or addresses.",
+        "criteria": {
+          "verify_entity": "Resolve the entity or person identifier using independent registry evidence before linking records.",
+          "stop": "Stop and report the supported answer or unresolved limitation when no eligible check would improve it.",
+          "control_record": "Read the relevant Companies House control notification or statement, including dated status and amendments."
+        }
+      }
+    }
+  },
+  "target": {
+    "action": "control_record",
+    "projection": "notification"
+  }
+}

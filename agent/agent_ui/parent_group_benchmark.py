@@ -16,7 +16,7 @@ from urllib.parse import urlsplit
 import httpx
 from pydantic import Field, HttpUrl, computed_field, model_validator
 
-from . import accounts
+from . import filing_reader
 from .document_navigation import cached_pages
 from .peer_models import PeerMeasurement, PeerModel
 from .pillar3 import MAX_PDF_BYTES, fetch_public
@@ -365,7 +365,7 @@ async def collect_parent_benchmark(
             raise ValueError("Parent benchmark time budget exhausted")
         async with asyncio.timeout(budget):
             key = hashlib.sha256(str(source.url).encode()).hexdigest()
-            path = accounts.CACHE / (key + "-parent-ixbrl.xhtml")
+            path = filing_reader.CACHE / (key + "-parent-ixbrl.xhtml")
             if path.exists() and path.stat().st_size <= MAX_PDF_BYTES:
                 data = path.read_bytes()
             else:

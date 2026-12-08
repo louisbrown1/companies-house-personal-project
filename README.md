@@ -1115,12 +1115,31 @@ singleton routing when the requested precision band cannot be established.
 The 25 November pilot did not establish its 95% precision target; retain Gemma
 review and obtain fresh independently reviewed live cases before promotion.
 
+### Live report harness
+
+Set `REPORT_HARNESS_MODE=observe` to record a single approved-company report
+run, or `REPORT_HARNESS_MODE=vega` to record the run and request Vega advice at
+eligible planner decisions. Both modes use the standard report route from the
+registry pack through source acquisition, validation, planning, report
+generation and publication. The default is `off`. The offline evaluator
+remains available for paired comparisons.
+
+Use `REPORT_HARNESS_MODE=vega_control` to run with the Vega profile's
+planner deadline and Gemma time allowance while suppressing Vega requests.
+
+Successful reports include a `harness` audit in the generation and report
+status APIs. It records elapsed time, submitted structured model calls, registry call counts, research usage,
+evidence row count, planner steps, and Vega and Gemma decisions where
+available. Each report has its own audit and keeps its normal deadline. The
+`observe` mode follows the existing process Vega setting.
+
 ### Optional local Vega adviser
 
-Set `VEGA_PLANNER_MODE=advisor` and
-`VEGA_ADVISOR_URL=http://127.0.0.1:9380` in the local environment. The default is
-`off`. Start the verified fitted head in its isolated environment before starting
-the website API:
+Set `REPORT_HARNESS_MODE=vega` for the harness profile, or
+`VEGA_PLANNER_MODE=advisor` to request advice independently of the harness.
+Set `VEGA_ADVISOR_URL=http://127.0.0.1:9380` in the local environment. Start
+the verified fitted head in its isolated environment before starting the
+website API:
 
 ```powershell
 $env:PYTHONPATH = "agent"
@@ -1137,7 +1156,9 @@ or training occurs during requests.
 The planner converts typed gaps into concise text while preserving company,
 scope, period, target pages and previous outcomes. It asks Vega only after its
 existing budget, eligibility and exhausted-evidence gates. Vega has at most three
-seconds within the existing twenty-second decision budget. Gemma independently
+seconds within the ordinary twenty-second decision budget. The `vega` harness
+profile allows up to 15 seconds for Vega and 150 seconds for Gemma within
+the existing planner and report deadlines. Gemma independently
 reviews any valid proposal and makes the final choice. Failure, busy status,
 invalid output or timeout falls back to Gemma alone; caller cancellation still
 propagates. Suggestions never bypass evidence validation or approve credit.
@@ -1148,7 +1169,8 @@ Research decision review table joins that record to validated evidence gains,
 no-gain outcomes and failures. A stopping decision remains visible even when no
 action ran. These are observational measurements, not a causal comparison against
 Gemma alone. Existing stored reports are unchanged; generate a new report to see
-the table. Disable the feature by setting the mode to `off` and restarting the API.
+the table. Disable advice by selecting a harness mode other than `vega`, setting
+`VEGA_PLANNER_MODE=off`, and restarting the API.
 
 Follow-ups retain existing accepted evidence and pass new findings through the
 same identity, scope, period, business-overlap, size and calculation checks.

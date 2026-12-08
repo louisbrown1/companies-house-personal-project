@@ -5,7 +5,7 @@ from datetime import date
 import pytest
 
 from agent_ui import registry_relationships as registry
-from agent_ui.credit_memo import EvidenceReview
+from agent_ui.credit_memo_inputs import EvidenceReview
 from agent_ui.evidence_graph import EvidenceGraph
 
 NUMBER = "01234567"

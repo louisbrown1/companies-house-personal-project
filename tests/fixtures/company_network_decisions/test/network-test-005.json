@@ -1,0 +1,28 @@
+{
+  "case_id": "network-test-005",
+  "split": "test",
+  "provenance": "synthetic",
+  "input": {
+    "state": {
+      "question": "Appointment ended on a boundary date",
+      "evidence_state": "The officer's ID is independently confirmed across the borrower and the target. A report says one role ended in April and the borrower appointment began in April. The review needs to know if they overlapped on any day.",
+      "seconds_remaining": 120
+    },
+    "questions": {
+      "action": {
+        "type": "choice",
+        "instructions": "Choose the most useful next check for the Companies House network question, or stop. Use only the eligible actions. Preserve identity, scope and dates. Report unresolved links rather than inferring them from names or addresses.",
+        "criteria": {
+          "stop": "Stop and report the supported answer or unresolved limitation when no eligible check would improve it.",
+          "officer_appointments": "Follow the confirmed Companies House officer ID and inspect the relevant appointments and dates.",
+          "control_record": "Read the relevant Companies House control notification or statement, including dated status and amendments.",
+          "verify_entity": "Resolve the entity or person identifier using independent registry evidence before linking records."
+        }
+      }
+    }
+  },
+  "target": {
+    "action": "officer_appointments",
+    "rationale": "Dated appointment records resolve a same-month overlap question."
+  }
+}

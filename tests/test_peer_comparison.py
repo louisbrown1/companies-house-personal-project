@@ -1,3 +1,4 @@
+import asyncio
 from copy import deepcopy
 from datetime import date
 from decimal import Decimal
@@ -305,14 +306,18 @@ def test_invalid_explicit_peer_configuration_rejected(numbers):
 @pytest.mark.asyncio
 @pytest.mark.parametrize("include_notes", [True, False])
 @pytest.mark.parametrize("sector", ["bank", "trading"])
+@pytest.mark.parametrize("identity_conflict", [False, True])
 async def test_accounts_can_skip_note_search_without_skipping_identity_or_figures(
-    monkeypatch, tmp_path, include_notes, sector
+    monkeypatch, tmp_path, include_notes, sector, identity_conflict
 ):
     from agent_ui import accounts as extractor
     from agent_ui import (
         banking_notes,
         document_context,
+        filing_reader,
+        filing_statements,
         hybrid_accounts,
+        metric_coverage,
         page_selection,
         scoped_accounts,
         table_interpretation,
@@ -320,7 +325,12 @@ async def test_accounts_can_skip_note_search_without_skipping_identity_or_figure
 
     monkeypatch.setenv("DOCUMENT_MEMORY_ENABLED", "0")
     calls = []
-    document = {"sha256": "test", "pages": [], "page_count": 1}
+    document = {
+        "sha256": "test",
+        "pages": [],
+        "page_count": 1,
+        "discovery": {"fallback_truncated": True},
+    }
     figures = {
         name: {}
         for name in [
@@ -348,10 +358,19 @@ async def test_accounts_can_skip_note_search_without_skipping_identity_or_figure
             ]
         }
 
-    async def download(*args):
+    async def download(url):
+        assert url == "https://example.com/document"
         return tmp_path / "source.pdf"
 
+    def read(path, *, peer_scan=False):
+        assert path == tmp_path / "source.pdf"
+        assert peer_scan is (sector == "trading" and not include_notes)
+        return document
+
     def bind(doc, *args):
+        if doc.get("refined"):
+            calls.append("retry_identity")
+            return {**doc, "identity": {"verified": False}}
         calls.append("identity")
         return {**doc, "identity": {"verified": True}}
 
@@ -362,23 +381,47 @@ async def test_accounts_can_skip_note_search_without_skipping_identity_or_figure
         calls.append("notes")
         return document, {"selected_pages": []}
 
-    monkeypatch.setattr(extractor, "download_document", download)
-    monkeypatch.setattr(extractor, "read_statement_pages", lambda *args, **kwargs: document)
+    def refine(path, doc, pages):
+        assert pages == [7]
+        calls.append("retry_ocr")
+        return {**doc, "refined": True}
+
+    monkeypatch.setattr(filing_reader, "download_document", download)
+    monkeypatch.setattr(filing_reader, "read_statement_pages", read)
     monkeypatch.setattr(document_context, "bind_document", bind)
     monkeypatch.setattr(table_interpretation, "prepare_context", lambda path, doc: doc)
     monkeypatch.setattr(hybrid_accounts, "enrich_filing", enrich)
     monkeypatch.setattr(scoped_accounts, "extract_scoped_figures", lambda *args: (figures, []))
-    monkeypatch.setattr(extractor, "extract_figures", lambda *args: (figures, []))
+    monkeypatch.setattr(filing_statements, "extract_figures", lambda *args: (figures, []))
     monkeypatch.setattr(page_selection, "select_note_pages", select)
     monkeypatch.setattr(
         banking_notes, "extract_banking_notes", lambda *args: {"metrics": [], "retry_pages": []}
     )
+    if identity_conflict:
+        monkeypatch.setattr(metric_coverage, "retry_statement_pages", lambda *args: [7])
+        monkeypatch.setattr(filing_reader, "refine_note_pages", refine)
     result = await extractor.collect_accounts(
         "12345678", "Example", registry, sector, include_notes=include_notes
     )
     assert calls[:2] == ["identity", "validated_mapping"]
-    assert ("notes" in calls) is include_notes
-    assert result["filings"][0]["figures"] == figures
+    assert ("notes" in calls) is (include_notes and not identity_conflict)
+    filing = result["filings"][0]
+    assert filing["sha256"] == "test"
+    assert filing["document_discovery"] == {
+        "statement_pages": [],
+        "verified_sections": [],
+        "fallback_truncated": True,
+    }
+    if identity_conflict:
+        assert calls == ["identity", "validated_mapping", "retry_ocr", "retry_identity"]
+        assert not any(filing[key] for key in ("figures", "group_figures", "metric_coverage"))
+        assert filing["document_identity"] == filing["refined_document_identity"]
+        assert (
+            "2025-03-31: higher-resolution source identity/period conflicts; financial extraction withheld."
+            in result["gaps"]
+        )
+    else:
+        assert filing["figures"] == figures
 
 
 @pytest.mark.asyncio
@@ -538,9 +581,13 @@ def test_retail_current_ratio_uses_times_not_percentage_points():
     assert current.difference_unit == "times"
 
 
-def test_peer_evidence_survives_full_report_citation_validation():
-    from agent_ui.local_report import build_evidence, render_report
+@pytest.mark.asyncio
+@pytest.mark.parametrize("selection_fails", [False, True])
+async def test_peer_evidence_survives_full_report_citation_validation(monkeypatch, selection_fails):
+    from agent_ui import report_highlights, report_peer_evidence
     from agent_ui.peer_models import PeerIdentity, PeerReport
+    from agent_ui.report_evidence import build_evidence
+    from agent_ui.report_rendering import render_report
 
     bundle, groups = build_evidence(
         {
@@ -550,7 +597,12 @@ def test_peer_evidence_survives_full_report_citation_validation():
         None,
         {},
     )
-    comparisons, _ = peers.compare_measurements(measures(), measures("87654321"), policy())
+    numbers = ("87654321", "87654322", "87654323")
+    comparisons = [
+        comparison
+        for number in numbers
+        for comparison in peers.compare_measurements(measures(), measures(number), policy())[0]
+    ]
     result = PeerReport(
         sector="bank",
         runbook_sha256="test",
@@ -558,14 +610,35 @@ def test_peer_evidence_survives_full_report_citation_validation():
         comparisons=comparisons,
         peers=[
             PeerIdentity(
-                company_number="87654321",
+                company_number=number,
                 company_name="Peer",
                 sic_codes=["64191"],
                 registry_url="https://example.com/registry",
             )
+            for number in numbers
         ],
     )
-    peers.add_peer_evidence(bundle, groups, result)
+    selected = []
+
+    async def select(candidates, guidance):
+        assert guidance == "Fixture peer guidance"
+        assert all(item.claim == "peer_comparison" for item in candidates.evidence)
+        selected.extend(item.evidence_id for item in candidates.evidence)
+        if selection_fails:
+            raise RuntimeError("Peer highlights unavailable")
+        return selected[:1]
+
+    monkeypatch.setattr(report_highlights, "select_highlights", select)
+    await report_peer_evidence.build_report_peer_evidence(
+        bundle,
+        groups,
+        result,
+        "Fixture peer guidance",
+        deadline=asyncio.get_running_loop().time() + 30,
+    )
+    assert len(groups["peer_comparisons"]) > 4
+    assert selected == groups["peer_comparisons"][:4]
+    assert groups.get("peer_highlights", []) == ([] if selection_fails else selected[:1])
     rendered = render_report(bundle, groups, [])
     assert "Financial peer comparison" in rendered
     assert rendered.index("## Financial peer comparison") < rendered.index(
@@ -573,6 +646,7 @@ def test_peer_evidence_survives_full_report_citation_validation():
     )
     assert "| Peer \u00b7" in rendered
     assert "subject minus peer" in rendered
+    assert ("Peer highlight selection failed" in rendered) is selection_fails
     for eid in groups["peer_comparisons"]:
         assert f"- {eid} -> https://example.com/accounts.pdf" in rendered
 
@@ -1061,7 +1135,7 @@ def test_bm_parent_disclosure_does_not_create_borrower_group_figures():
     import json
     from pathlib import Path
 
-    from agent_ui.accounts import extract_figures
+    from agent_ui.filing_statements import extract_figures
     from agent_ui.scoped_accounts import extract_scoped_figures
 
     with gzip.open(

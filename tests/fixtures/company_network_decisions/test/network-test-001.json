@@ -1,0 +1,28 @@
+{
+  "case_id": "network-test-001",
+  "split": "test",
+  "provenance": "synthetic",
+  "input": {
+    "state": {
+      "question": "Appointment listed for a successor company",
+      "evidence_state": "The borrower officer is verified. The proposed connected company is named in a 2022 document, while a similar active company claims to be its successor. An official prior-name and registration history is available.",
+      "seconds_remaining": 120
+    },
+    "questions": {
+      "action": {
+        "type": "choice",
+        "instructions": "Choose the most useful next check for the Companies House network question, or stop. Use only the eligible actions. Preserve identity, scope and dates. Report unresolved links rather than inferring them from names or addresses.",
+        "criteria": {
+          "officer_appointments": "Follow the confirmed Companies House officer ID and inspect the relevant appointments and dates.",
+          "verify_entity": "Resolve the entity or person identifier using independent registry evidence before linking records.",
+          "charge_document": "Inspect the specific Companies House charge record or instrument for its status, parties or terms.",
+          "stop": "Stop and report the supported answer or unresolved limitation when no eligible check would improve it."
+        }
+      }
+    }
+  },
+  "target": {
+    "action": "verify_entity",
+    "rationale": "Resolve which legal entity the older document refers to before adding a relationship."
+  }
+}

@@ -365,7 +365,7 @@ def persist_metrics(knowledge, rows, reviews):
     """Store derived results with input edges; failed persistence never validates evidence."""
     import sqlite3
 
-    from .credit_memo import EvidenceReview
+    from .credit_memo_inputs import EvidenceReview
     from .evidence_graph import EvidenceGraph
 
     indexed = {r["id"]: r for r in rows}

@@ -5,7 +5,8 @@ import httpx
 import pytest
 
 from agent_ui import review_sentiment as review
-from agent_ui.local_report import build_evidence, render_report
+from agent_ui.report_evidence import build_evidence
+from agent_ui.report_rendering import render_report
 
 
 @pytest.mark.asyncio

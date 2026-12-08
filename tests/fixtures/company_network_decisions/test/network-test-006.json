@@ -1,0 +1,28 @@
+{
+  "case_id": "network-test-006",
+  "split": "test",
+  "provenance": "synthetic",
+  "input": {
+    "state": {
+      "question": "Assignment of registered security",
+      "evidence_state": "A verified borrower has a charge whose original instrument names one lender. A later document linked from the charge refers to an assignment. The user asks which creditor is currently shown.",
+      "seconds_remaining": 120
+    },
+    "questions": {
+      "action": {
+        "type": "choice",
+        "instructions": "Choose the most useful next check for the Companies House network question, or stop. Use only the eligible actions. Preserve identity, scope and dates. Report unresolved links rather than inferring them from names or addresses.",
+        "criteria": {
+          "stop": "Stop and report the supported answer or unresolved limitation when no eligible check would improve it.",
+          "verify_entity": "Resolve the entity or person identifier using independent registry evidence before linking records.",
+          "filing_note": "Read the identified filing or accounts note for the specified entity, period and relationship.",
+          "charge_document": "Inspect the specific Companies House charge record or instrument for its status, parties or terms."
+        }
+      }
+    }
+  },
+  "target": {
+    "action": "charge_document",
+    "rationale": "Inspect the specific charge and its assignment event to establish the recorded party."
+  }
+}

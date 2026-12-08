@@ -11,7 +11,7 @@ from decimal import Decimal
 from pathlib import Path
 from time import perf_counter
 
-from .credit_memo import EvidenceReview
+from .credit_memo_inputs import EvidenceReview
 from .financial_history import build_financial_history
 from .financial_movements import explain_movements
 

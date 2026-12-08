@@ -9,7 +9,8 @@ import pytest
 from fixture_credit import COMPANY, FACILITY
 
 from agent_ui.credit_knowledge import build_knowledge, persist_metrics
-from agent_ui.credit_memo import EvidenceReview, collect_review_facts
+from agent_ui.credit_memo_evidence import collect_review_facts
+from agent_ui.credit_memo_inputs import EvidenceReview
 from agent_ui.evidence_builder import append_evidence
 from agent_ui.evidence_graph import EvidenceGraph
 from agent_ui.regulatory_evidence import reviewed_observation

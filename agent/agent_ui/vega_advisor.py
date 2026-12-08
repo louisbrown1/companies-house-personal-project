@@ -10,6 +10,7 @@ import httpx
 from pydantic import BaseModel, ConfigDict
 
 from .decision_evaluation import Action
+from .report_harness import VEGA_REPORT_ADVICE_SECONDS, report_harness, vega_report_active
 
 
 class VegaAdvice(BaseModel):
@@ -65,7 +66,11 @@ def evidence_state(gaps, previous):
 
 
 async def get_advice(actions, gaps, remaining, previous):
-    if os.getenv("VEGA_PLANNER_MODE", "off") != "advisor":
+    harness = report_harness.get()
+    if harness is not None and harness.mode == "vega_control":
+        return VegaAdvice(status="disabled")
+    live_harness = vega_report_active()
+    if os.getenv("VEGA_PLANNER_MODE", "off") != "advisor" and not live_harness:
         return VegaAdvice(status="disabled")
     url = os.getenv("VEGA_ADVISOR_URL", "http://127.0.0.1:9380").rstrip("/")
     parsed = urlsplit(url)
@@ -79,10 +84,11 @@ async def get_advice(actions, gaps, remaining, previous):
     if not actions or remaining < 30:
         return VegaAdvice(status="disabled")
     state = evidence_state(gaps, previous)
+    timeout = VEGA_REPORT_ADVICE_SECONDS if live_harness else 3
     try:
-        async with asyncio.timeout(3):
+        async with asyncio.timeout(timeout):
             async with httpx.AsyncClient(
-                timeout=2.8, trust_env=False, follow_redirects=False
+                timeout=timeout - 0.2, trust_env=False, follow_redirects=False
             ) as client:
                 response = await client.post(
                     url + "/decision",

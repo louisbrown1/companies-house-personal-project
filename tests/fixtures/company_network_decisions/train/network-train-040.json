@@ -1,0 +1,28 @@
+{
+  "case_id": "network-train-040",
+  "split": "train",
+  "provenance": "synthetic",
+  "input": {
+    "state": {
+      "question": "Search result displays former appointment as active",
+      "evidence_state": "The officer ID and both company numbers are confirmed. A cached result and a current profile summary disagree about a past appointment's end date.",
+      "seconds_remaining": 120
+    },
+    "questions": {
+      "action": {
+        "type": "choice",
+        "instructions": "Choose the most useful next check for the Companies House network question, or stop. Use only the eligible actions. Preserve identity, scope and dates. Report unresolved links rather than inferring them from names or addresses.",
+        "criteria": {
+          "stop": "Stop and report the supported answer or unresolved limitation when no eligible check would improve it.",
+          "verify_entity": "Resolve the entity or person identifier using independent registry evidence before linking records.",
+          "charge_document": "Inspect the specific Companies House charge record or instrument for its status, parties or terms.",
+          "officer_appointments": "Follow the confirmed Companies House officer ID and inspect the relevant appointments and dates."
+        }
+      }
+    }
+  },
+  "target": {
+    "action": "officer_appointments",
+    "rationale": "Read the authoritative linked appointment dates."
+  }
+}

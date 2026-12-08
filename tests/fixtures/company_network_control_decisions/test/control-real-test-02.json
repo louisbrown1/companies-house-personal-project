@@ -1,0 +1,28 @@
+{
+  "case_id": "control-real-test-02",
+  "split": "test",
+  "provenance": "companies_house_snapshot",
+  "company_number": "02816429",
+  "input": {
+    "state": {
+      "question": "What is the incorporation date attached to the UK registration 02816429?",
+      "evidence_state": "A timeline confuses the start of the international group with the UK company's creation. Only the UK legal entity's date is required.",
+      "seconds_remaining": 120
+    },
+    "questions": {
+      "action": {
+        "type": "choice",
+        "instructions": "Choose the most useful next check for the Companies House network question, or stop. Use only the eligible actions. Preserve identity, scope and dates. Report unresolved links rather than inferring them from names or addresses.",
+        "criteria": {
+          "stop": "Stop and report the supported answer or unresolved limitation when no eligible check would improve it.",
+          "verify_entity": "Resolve the entity or person identifier using independent registry evidence before linking records.",
+          "control_record": "Read the relevant Companies House control notification or statement, including dated status and amendments."
+        }
+      }
+    }
+  },
+  "target": {
+    "action": "verify_entity",
+    "projection": "created"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "case_id": "network-train-030",
+  "split": "train",
+  "provenance": "synthetic",
+  "input": {
+    "state": {
+      "question": "Partial officer appointments collection",
+      "evidence_state": "The borrower director's verified appointments collection stops after its first page. The target company's appointment may be in the remaining results.",
+      "seconds_remaining": 120
+    },
+    "questions": {
+      "action": {
+        "type": "choice",
+        "instructions": "Choose the most useful next check for the Companies House network question, or stop. Use only the eligible actions. Preserve identity, scope and dates. Report unresolved links rather than inferring them from names or addresses.",
+        "criteria": {
+          "verify_entity": "Resolve the entity or person identifier using independent registry evidence before linking records.",
+          "stop": "Stop and report the supported answer or unresolved limitation when no eligible check would improve it.",
+          "control_record": "Read the relevant Companies House control notification or statement, including dated status and amendments.",
+          "officer_appointments": "Follow the confirmed Companies House officer ID and inspect the relevant appointments and dates."
+        }
+      }
+    }
+  },
+  "target": {
+    "action": "officer_appointments",
+    "rationale": "Fetch the remaining appointment page before declaring the target absent."
+  }
+}

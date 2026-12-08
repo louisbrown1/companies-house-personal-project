@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+import os
 import threading
 import time
 from concurrent.futures import TimeoutError as FutureTimeout
@@ -9,7 +10,34 @@ from contextlib import asynccontextmanager, contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 
-from .research_requests import progress_sink
+from .research_requests import progress_sink, report_progress
+
+
+def allocate_filing_seconds(deadline=None):
+    """Cap the filing allowance while reserving two minutes to finish the report."""
+    seconds = max(0.01, float(os.getenv("ACCOUNTS_FILING_BUDGET_SEC", "480")))
+    if deadline is not None:
+        seconds = min(seconds, deadline - asyncio.get_running_loop().time() - 120)
+    return seconds
+
+
+async def report_filing_start(filing, company_name, position, total, seconds, report_gaps):
+    """Report whether the filing is starting or was skipped for the completion reserve."""
+    period = filing["period"]
+    if seconds <= 0:
+        filing["coverage_status"] = "not_started_budget"
+        report_gaps.append(
+            f"{period}: filing not started; report completion reserve reached. Earlier validated evidence retained."
+        )
+        await report_progress(
+            f"{company_name} {period}: skipped older history to finish the report."
+        )
+        return False
+
+    await report_progress(
+        f"{company_name} {period}: starting filing {position}/{total} (budget {seconds:.0f}s)."
+    )
+    return True
 
 
 class FilingStopped(BaseException):

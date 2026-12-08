@@ -1,0 +1,28 @@
+{
+  "case_id": "network-train-018",
+  "split": "train",
+  "provenance": "synthetic",
+  "input": {
+    "state": {
+      "question": "Branch confused with a UK subsidiary",
+      "evidence_state": "A search result is a UK establishment while another is a UK limited company. The source document names a borrower with legal form and registry identifier.",
+      "seconds_remaining": 120
+    },
+    "questions": {
+      "action": {
+        "type": "choice",
+        "instructions": "Choose the most useful next check for the Companies House network question, or stop. Use only the eligible actions. Preserve identity, scope and dates. Report unresolved links rather than inferring them from names or addresses.",
+        "criteria": {
+          "verify_entity": "Resolve the entity or person identifier using independent registry evidence before linking records.",
+          "charge_document": "Inspect the specific Companies House charge record or instrument for its status, parties or terms.",
+          "stop": "Stop and report the supported answer or unresolved limitation when no eligible check would improve it.",
+          "filing_note": "Read the identified filing or accounts note for the specified entity, period and relationship."
+        }
+      }
+    }
+  },
+  "target": {
+    "action": "verify_entity",
+    "rationale": "Use legal form and identifier to resolve the borrower before linking entities."
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "case_id": "network-train-023",
+  "split": "train",
+  "provenance": "synthetic",
+  "input": {
+    "state": {
+      "question": "Statement before identifying a controller",
+      "evidence_state": "No persons are listed in a completed PSC collection. A separate PSC statement is linked and unread. Company identity is verified.",
+      "seconds_remaining": 120
+    },
+    "questions": {
+      "action": {
+        "type": "choice",
+        "instructions": "Choose the most useful next check for the Companies House network question, or stop. Use only the eligible actions. Preserve identity, scope and dates. Report unresolved links rather than inferring them from names or addresses.",
+        "criteria": {
+          "control_record": "Read the relevant Companies House control notification or statement, including dated status and amendments.",
+          "officer_appointments": "Follow the confirmed Companies House officer ID and inspect the relevant appointments and dates.",
+          "verify_entity": "Resolve the entity or person identifier using independent registry evidence before linking records.",
+          "stop": "Stop and report the supported answer or unresolved limitation when no eligible check would improve it."
+        }
+      }
+    }
+  },
+  "target": {
+    "action": "control_record",
+    "rationale": "The statement can explain the empty collection without treating it as evidence of no controller."
+  }
+}

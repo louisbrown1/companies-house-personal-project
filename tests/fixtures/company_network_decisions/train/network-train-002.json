@@ -1,0 +1,28 @@
+{
+  "case_id": "network-train-002",
+  "split": "train",
+  "provenance": "synthetic",
+  "input": {
+    "state": {
+      "question": "Conflicting PSC summary and amendment",
+      "evidence_state": "A saved summary describes direct share control. The same entity has a later registry control amendment whose contents have not been read.",
+      "seconds_remaining": 120
+    },
+    "questions": {
+      "action": {
+        "type": "choice",
+        "instructions": "Choose the most useful next check for the Companies House network question, or stop. Use only the eligible actions. Preserve identity, scope and dates. Report unresolved links rather than inferring them from names or addresses.",
+        "criteria": {
+          "charge_document": "Inspect the specific Companies House charge record or instrument for its status, parties or terms.",
+          "control_record": "Read the relevant Companies House control notification or statement, including dated status and amendments.",
+          "filing_note": "Read the identified filing or accounts note for the specified entity, period and relationship.",
+          "stop": "Stop and report the supported answer or unresolved limitation when no eligible check would improve it."
+        }
+      }
+    }
+  },
+  "target": {
+    "action": "control_record",
+    "rationale": "The later amendment can establish whether the previous nature of control changed."
+  }
+}

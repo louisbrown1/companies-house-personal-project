@@ -1,7 +1,7 @@
 from fixture_credit import assessment, bm_evidence
 from fixture_credit import biography_record as record
 
-from agent_ui.credit_memo import EvidenceReview
+from agent_ui.credit_memo_inputs import EvidenceReview
 from agent_ui.management_assessment import management_paragraphs
 from agent_ui.management_biographies import biography_rows
 

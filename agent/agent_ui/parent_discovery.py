@@ -8,7 +8,7 @@ from typing import Literal
 
 from pydantic import Field
 
-from . import accounts
+from . import filing_reader
 from .accounts import collect_accounts
 from .document_context import canonical_name
 from .document_navigation import cached_pages
@@ -58,7 +58,7 @@ def disclosed_parent(filing, number, name):
     found = []
     retained = []
     for suffix in ("-ocr-v5.json", "-peer-statements-v1.json"):
-        path = accounts.CACHE / (filing["sha256"] + suffix)
+        path = filing_reader.CACHE / (filing["sha256"] + suffix)
         if path.exists():
             document = json.loads(path.read_text(encoding="utf-8"))
             if document.get("sha256") == filing["sha256"]:

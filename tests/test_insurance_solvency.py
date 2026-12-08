@@ -244,7 +244,8 @@ def test_solvency_observations_render_with_typed_inputs_and_pdf_citations(select
     from fixture_credit import registry_pack as pack
 
     from agent_ui.financial_health import add_financial_evidence
-    from agent_ui.local_report import build_evidence, render_report
+    from agent_ui.report_evidence import build_evidence
+    from agent_ui.report_rendering import render_report
 
     bundle, groups = build_evidence(pack(), {"hits": 0, "items": []}, ARGS)
     carrier = filing(PERIOD, {"profit_before_tax": 31447, "cash": 24039})

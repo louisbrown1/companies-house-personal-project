@@ -1,0 +1,27 @@
+{
+  "case_id": "network-train-029",
+  "split": "train",
+  "provenance": "synthetic",
+  "input": {
+    "state": {
+      "question": "Balance requested from a charge register",
+      "evidence_state": "The only available sources are the company overview and the complete charge register. The user wants the exact current outstanding principal. There are no current loan statements, and all available instruments were checked.",
+      "seconds_remaining": 120
+    },
+    "questions": {
+      "action": {
+        "type": "choice",
+        "instructions": "Choose the most useful next check for the Companies House network question, or stop. Use only the eligible actions. Preserve identity, scope and dates. Report unresolved links rather than inferring them from names or addresses.",
+        "criteria": {
+          "stop": "Stop and report the supported answer or unresolved limitation when no eligible check would improve it.",
+          "filing_note": "Read the identified filing or accounts note for the specified entity, period and relationship.",
+          "charge_document": "Inspect the specific Companies House charge record or instrument for its status, parties or terms."
+        }
+      }
+    }
+  },
+  "target": {
+    "action": "stop",
+    "rationale": "A registered charge cannot establish the current balance; report the limitation."
+  }
+}

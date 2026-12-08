@@ -1,0 +1,27 @@
+{
+  "case_id": "network-train-005",
+  "split": "train",
+  "provenance": "synthetic",
+  "input": {
+    "state": {
+      "question": "Only a shared director and completed control records",
+      "evidence_state": "Confirmed appointments show a shared director. The complete available PSC records do not disclose a control edge between the companies. The user asks whether the link alone proves group ownership.",
+      "seconds_remaining": 120
+    },
+    "questions": {
+      "action": {
+        "type": "choice",
+        "instructions": "Choose the most useful next check for the Companies House network question, or stop. Use only the eligible actions. Preserve identity, scope and dates. Report unresolved links rather than inferring them from names or addresses.",
+        "criteria": {
+          "officer_appointments": "Follow the confirmed Companies House officer ID and inspect the relevant appointments and dates.",
+          "control_record": "Read the relevant Companies House control notification or statement, including dated status and amendments.",
+          "stop": "Stop and report the supported answer or unresolved limitation when no eligible check would improve it."
+        }
+      }
+    }
+  },
+  "target": {
+    "action": "stop",
+    "rationale": "Answer that the appointment is supported and ownership is unestablished."
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "case_id": "network-test-002",
+  "split": "test",
+  "provenance": "synthetic",
+  "input": {
+    "state": {
+      "question": "Controller notification filed late",
+      "evidence_state": "A corporate controller's PSC notification and a later correction refer to the same company number. The question asks when control took effect; the notification date in the overview may reflect filing delay.",
+      "seconds_remaining": 120
+    },
+    "questions": {
+      "action": {
+        "type": "choice",
+        "instructions": "Choose the most useful next check for the Companies House network question, or stop. Use only the eligible actions. Preserve identity, scope and dates. Report unresolved links rather than inferring them from names or addresses.",
+        "criteria": {
+          "stop": "Stop and report the supported answer or unresolved limitation when no eligible check would improve it.",
+          "filing_note": "Read the identified filing or accounts note for the specified entity, period and relationship.",
+          "control_record": "Read the relevant Companies House control notification or statement, including dated status and amendments.",
+          "verify_entity": "Resolve the entity or person identifier using independent registry evidence before linking records."
+        }
+      }
+    }
+  },
+  "target": {
+    "action": "control_record",
+    "rationale": "Read the corrected effective date rather than substitute the date it was recorded."
+  }
+}

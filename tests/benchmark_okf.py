@@ -18,7 +18,7 @@ from fixture_accounts import extract, score, source
 from fixture_documents import investec_document as document
 from okf_overflow_fixture import overflow_document
 
-from agent_ui import accounts
+from agent_ui import filing_reader
 from agent_ui import hybrid_accounts as hybrid
 from agent_ui.table_interpretation import interpret_document
 
@@ -91,7 +91,7 @@ async def bank(doc):
 
 async def run(version):
     with TemporaryDirectory(prefix="okf-benchmark-") as cache:
-        accounts.CACHE = hybrid.CACHE = Path(cache)
+        filing_reader.CACHE = hybrid.CACHE = Path(cache)
         for case in ("ms", "investec", "overflow"):
             start = monotonic()
             if case == "ms":

@@ -146,7 +146,8 @@ def test_visual_scope_review_renders_in_memo_without_ocr_header(monkeypatch):
 
     from fixture_credit import COMPANY, FACILITY, bm_evidence
 
-    from agent_ui.credit_memo import EvidenceReview, draft_memo
+    from agent_ui.credit_memo import draft_memo
+    from agent_ui.credit_memo_inputs import EvidenceReview
 
     monkeypatch.setenv("MODEL_PROVIDER", "gemini")
     workspace, record = fixture()

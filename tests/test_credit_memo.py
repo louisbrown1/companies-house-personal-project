@@ -7,14 +7,10 @@ import pytest
 from fixture_credit import COMPANY, FACILITY, bm_evidence, bm_reviews
 from pydantic import ValidationError
 
-from agent_ui.credit_memo import (
-    EvidenceReview,
-    FacilityRequest,
-    collect_review_facts,
-    draft_memo,
-    liquidity_observation,
-    reviewed_facts,
-)
+from agent_ui.credit_memo import draft_memo
+from agent_ui.credit_memo_evidence import collect_review_facts, reviewed_facts
+from agent_ui.credit_memo_inputs import EvidenceReview, FacilityRequest
+from agent_ui.credit_memo_rendering import liquidity_observation
 from agent_ui.hybrid_accounts import candidate_rows
 from agent_ui.validation import EvidenceBundle
 
@@ -146,7 +142,7 @@ def test_barclays_same_amount_requires_source_page_scope():
 
 
 def test_memo_highlights_are_compact_latest_borrower_facts_without_losing_units():
-    from agent_ui.credit_memo import memo_highlight_candidates
+    from agent_ui.credit_memo_highlights import memo_highlight_candidates
 
     base = {
         "id": "ev_001",

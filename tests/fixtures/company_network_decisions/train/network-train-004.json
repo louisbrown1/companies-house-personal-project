@@ -1,0 +1,28 @@
+{
+  "case_id": "network-train-004",
+  "split": "train",
+  "provenance": "synthetic",
+  "input": {
+    "state": {
+      "question": "Name changed following a restructure",
+      "evidence_state": "The registration number confirms the entity across a name change. A group reorganisation note was filed for the year the controlling structure changed.",
+      "seconds_remaining": 120
+    },
+    "questions": {
+      "action": {
+        "type": "choice",
+        "instructions": "Choose the most useful next check for the Companies House network question, or stop. Use only the eligible actions. Preserve identity, scope and dates. Report unresolved links rather than inferring them from names or addresses.",
+        "criteria": {
+          "stop": "Stop and report the supported answer or unresolved limitation when no eligible check would improve it.",
+          "verify_entity": "Resolve the entity or person identifier using independent registry evidence before linking records.",
+          "officer_appointments": "Follow the confirmed Companies House officer ID and inspect the relevant appointments and dates.",
+          "filing_note": "Read the identified filing or accounts note for the specified entity, period and relationship."
+        }
+      }
+    }
+  },
+  "target": {
+    "action": "filing_note",
+    "rationale": "The named note can describe the structure; the identity match is already settled."
+  }
+}

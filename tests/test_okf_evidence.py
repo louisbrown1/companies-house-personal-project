@@ -127,7 +127,7 @@ def test_gemma_receives_sections_from_bundle(monkeypatch, tmp_path):
                 )
 
         monkeypatch.setattr(ps, "section_entries", lambda _: 1 / 0)
-        monkeypatch.setattr(ps.accounts, "CACHE", tmp_path)
+        monkeypatch.setattr(ps.filing_reader, "CACHE", tmp_path)
         monkeypatch.setattr(ps, "agent_model", lambda: Model())
         _, audit = asyncio.run(
             ps.propose_batch(

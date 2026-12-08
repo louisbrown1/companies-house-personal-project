@@ -7,7 +7,7 @@ from time import monotonic
 import pytest
 from fixture_accounts import CASES, extract, score, source
 
-from agent_ui import accounts
+from agent_ui import filing_history, filing_reader
 from agent_ui.metric_coverage import coverage, retry_statement_pages
 from agent_ui.scoped_accounts import extract_scoped_figures
 from agent_ui.table_interpretation import interpret_document
@@ -47,7 +47,7 @@ def test_fresh_and_cached_benchmark(tmp_path, monkeypatch):
     load_dotenv()
     monkeypatch.setenv("MODEL_PROVIDER", "gemma")
     monkeypatch.setenv("DOCUMENT_TABLE_PLAN_CACHE", "1")
-    monkeypatch.setattr(accounts, "CACHE", tmp_path)
+    monkeypatch.setattr(filing_reader, "CACHE", tmp_path)
     results = []
     for mode in ["fresh", "warm"]:
         for case, (_, period, expected) in CASES.items():
@@ -253,7 +253,7 @@ def test_filing_without_contents_indexes_company_policy_heading(monkeypatch, tmp
     from agent_ui import document_navigation as nav
 
     doc = source("ms")
-    monkeypatch.setattr(accounts, "CACHE", tmp_path)
+    monkeypatch.setattr(filing_reader, "CACHE", tmp_path)
     monkeypatch.setattr(
         nav,
         "read_pages",
@@ -354,10 +354,12 @@ def test_insurer_history_reuses_only_complete_same_scope_comparatives():
             for metric in required
         },
     }
-    assert accounts.comparative_history_complete(filing, "2024-12-31", "insurance_carrier")
-    assert not accounts.comparative_history_complete(filing, "2024-12-31", "trading")
+    assert filing_history.comparative_history_complete(filing, "2024-12-31", "insurance_carrier")
+    assert not filing_history.comparative_history_complete(filing, "2024-12-31", "trading")
     filing["comparatives"]["cash"]["scope"] = "group"
-    assert not accounts.comparative_history_complete(filing, "2024-12-31", "insurance_carrier")
+    assert not filing_history.comparative_history_complete(
+        filing, "2024-12-31", "insurance_carrier"
+    )
 
 
 def test_peer_snapshot_keeps_company_and_group_figures_separate():

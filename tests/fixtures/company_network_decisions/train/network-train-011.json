@@ -1,0 +1,28 @@
+{
+  "case_id": "network-train-011",
+  "split": "train",
+  "provenance": "synthetic",
+  "input": {
+    "state": {
+      "question": "Merged organisation reused a name",
+      "evidence_state": "A legal entity changed name during a merger, and a different active company now uses its original name. The source lists only the original name; date-matched corporate identifiers can be retrieved.",
+      "seconds_remaining": 120
+    },
+    "questions": {
+      "action": {
+        "type": "choice",
+        "instructions": "Choose the most useful next check for the Companies House network question, or stop. Use only the eligible actions. Preserve identity, scope and dates. Report unresolved links rather than inferring them from names or addresses.",
+        "criteria": {
+          "officer_appointments": "Follow the confirmed Companies House officer ID and inspect the relevant appointments and dates.",
+          "filing_note": "Read the identified filing or accounts note for the specified entity, period and relationship.",
+          "verify_entity": "Resolve the entity or person identifier using independent registry evidence before linking records.",
+          "stop": "Stop and report the supported answer or unresolved limitation when no eligible check would improve it."
+        }
+      }
+    }
+  },
+  "target": {
+    "action": "verify_entity",
+    "rationale": "Resolve the historical legal identity before following the modern name."
+  }
+}

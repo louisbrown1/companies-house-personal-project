@@ -111,7 +111,7 @@ def test_performance_and_risk_chapters_are_navigation_candidates():
 def test_statement_cash_flow_is_indexed_outside_notes(monkeypatch, tmp_path):
     from agent_ui import document_navigation as nav
 
-    monkeypatch.setattr(nav.accounts, "CACHE", tmp_path)
+    monkeypatch.setattr(nav.filing_reader, "CACHE", tmp_path)
     document = {
         "sha256": "test",
         "page_count": 90,
@@ -150,7 +150,7 @@ def test_nested_risk_contents_narrows_scan_without_truncating_notes(monkeypatch,
     from agent_ui import document_navigation as nav
     from agent_ui.document_discovery import contents_entries
 
-    monkeypatch.setattr(nav.accounts, "CACHE", tmp_path)
+    monkeypatch.setattr(nav.filing_reader, "CACHE", tmp_path)
     document = {
         "sha256": "nested",
         "page_count": 200,
@@ -216,7 +216,7 @@ def test_followup_uses_extraction_feedback_and_cleanup(monkeypatch, tmp_path):
     doc = bind_document(raw, "INVESTEC BANK PLC", "00489604", "2026-03-31")
     index = {**INDEX, "sha256": "indexhash", "index_pages": [80, 91], "index_truncated": False}
     monkeypatch.setattr(ps, "build_index", lambda *args: index)
-    monkeypatch.setattr(ps.accounts, "CACHE", tmp_path)
+    monkeypatch.setattr(ps.filing_reader, "CACHE", tmp_path)
     monkeypatch.setattr(
         ps, "read_pages", lambda path, document, pages: [{"page": p, "boxes": []} for p in pages]
     )
@@ -339,7 +339,7 @@ def stub_model(monkeypatch, tmp_path, respond):
                 content=types.Content(parts=[types.Part(text=text)]),
             )
 
-    monkeypatch.setattr(ps.accounts, "CACHE", tmp_path)
+    monkeypatch.setattr(ps.filing_reader, "CACHE", tmp_path)
     monkeypatch.setattr(ps, "agent_model", lambda: Model())
     return calls
 
@@ -694,7 +694,7 @@ def test_repeated_review_headings_continue_section_and_contents_are_not_destinat
 ):
     from agent_ui import document_navigation as nav
 
-    monkeypatch.setattr(nav.accounts, "CACHE", tmp_path)
+    monkeypatch.setattr(nav.filing_reader, "CACHE", tmp_path)
     doc = {
         "sha256": "continuation",
         "page_count": 40,

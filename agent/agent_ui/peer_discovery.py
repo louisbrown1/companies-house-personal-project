@@ -243,9 +243,9 @@ def matching_facets(subject, candidate):
     return sorted(shared), missing
 
 
-async def ask_model(schema, prompt, *, max_output_tokens=500):
+async def ask_model(schema, prompt, *, max_output_tokens=500, timeout_seconds=65):
     request = structured_request(prompt, schema, max_output_tokens=max_output_tokens)
-    async with asyncio.timeout(65):
+    async with asyncio.timeout(timeout_seconds):
         text = await model_text(agent_model(), request, error_message="Peer discovery model failed")
     return schema.model_validate(parse_model_json(text))
 

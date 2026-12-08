@@ -1,0 +1,27 @@
+{
+  "case_id": "network-train-032",
+  "split": "train",
+  "provenance": "synthetic",
+  "input": {
+    "state": {
+      "question": "No new source after a no-gain check",
+      "evidence_state": "The named accounting note has been read twice from the same document and contains no parent support undertaking. No additional document or changed method is available.",
+      "seconds_remaining": 120
+    },
+    "questions": {
+      "action": {
+        "type": "choice",
+        "instructions": "Choose the most useful next check for the Companies House network question, or stop. Use only the eligible actions. Preserve identity, scope and dates. Report unresolved links rather than inferring them from names or addresses.",
+        "criteria": {
+          "stop": "Stop and report the supported answer or unresolved limitation when no eligible check would improve it.",
+          "control_record": "Read the relevant Companies House control notification or statement, including dated status and amendments.",
+          "filing_note": "Read the identified filing or accounts note for the specified entity, period and relationship."
+        }
+      }
+    }
+  },
+  "target": {
+    "action": "stop",
+    "rationale": "Repeating the same read offers no new evidence."
+  }
+}

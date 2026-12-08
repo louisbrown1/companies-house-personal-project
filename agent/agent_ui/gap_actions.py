@@ -9,7 +9,7 @@ from typing import Literal
 
 from pydantic import ConfigDict, Field, create_model
 
-from . import accounts as reader
+from . import filing_reader as reader
 from .account_fields import AccountingField, fields_for
 from .document_bundle import DocumentBundle
 from .document_context import bind_document

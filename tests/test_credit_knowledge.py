@@ -7,7 +7,8 @@ import pytest
 from fixture_credit import COMPANY, row
 
 from agent_ui import credit_knowledge as knowledge
-from agent_ui.credit_memo import EvidenceReview, reviewed_facts
+from agent_ui.credit_memo_evidence import reviewed_facts
+from agent_ui.credit_memo_inputs import EvidenceReview
 
 
 def fact(eid, metric, value, scope="company"):

@@ -6,7 +6,7 @@ import pytest
 from fixture_credit import COMPANY, FACILITY, assessment, comparative, row
 
 from agent_ui import memo_context as context
-from agent_ui.credit_memo import EvidenceReview
+from agent_ui.credit_memo_inputs import EvidenceReview
 from agent_ui.credit_report import amount_text
 from agent_ui.structured_model import ModelResponse
 

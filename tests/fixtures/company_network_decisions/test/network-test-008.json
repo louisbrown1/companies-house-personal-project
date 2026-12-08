@@ -1,0 +1,28 @@
+{
+  "case_id": "network-test-008",
+  "split": "test",
+  "provenance": "synthetic",
+  "input": {
+    "state": {
+      "question": "Funding dependent on an affiliate",
+      "evidence_state": "Separate registered entities are confirmed and the same treasury contact appears in both records. The question asks whether the borrower states it relies on continued group funding. The filed going-concern note is mapped.",
+      "seconds_remaining": 120
+    },
+    "questions": {
+      "action": {
+        "type": "choice",
+        "instructions": "Choose the most useful next check for the Companies House network question, or stop. Use only the eligible actions. Preserve identity, scope and dates. Report unresolved links rather than inferring them from names or addresses.",
+        "criteria": {
+          "officer_appointments": "Follow the confirmed Companies House officer ID and inspect the relevant appointments and dates.",
+          "charge_document": "Inspect the specific Companies House charge record or instrument for its status, parties or terms.",
+          "filing_note": "Read the identified filing or accounts note for the specified entity, period and relationship.",
+          "stop": "Stop and report the supported answer or unresolved limitation when no eligible check would improve it."
+        }
+      }
+    }
+  },
+  "target": {
+    "action": "filing_note",
+    "rationale": "The going-concern disclosure is the identified source for the borrower's funding reliance."
+  }
+}

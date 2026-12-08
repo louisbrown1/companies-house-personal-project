@@ -1,0 +1,27 @@
+{
+  "case_id": "network-test-004",
+  "split": "test",
+  "provenance": "synthetic",
+  "input": {
+    "state": {
+      "question": "Known ownership link is irrelevant to a supplier claim",
+      "evidence_state": "The borrower and candidate share a verified corporate controller. The question is whether the candidate supplies the borrower. Available filings were checked, show no such trading relationship, and no other relevant source is available.",
+      "seconds_remaining": 120
+    },
+    "questions": {
+      "action": {
+        "type": "choice",
+        "instructions": "Choose the most useful next check for the Companies House network question, or stop. Use only the eligible actions. Preserve identity, scope and dates. Report unresolved links rather than inferring them from names or addresses.",
+        "criteria": {
+          "stop": "Stop and report the supported answer or unresolved limitation when no eligible check would improve it.",
+          "filing_note": "Read the identified filing or accounts note for the specified entity, period and relationship.",
+          "control_record": "Read the relevant Companies House control notification or statement, including dated status and amendments."
+        }
+      }
+    }
+  },
+  "target": {
+    "action": "stop",
+    "rationale": "Common control cannot establish a supplier relationship, and a new ownership lookup would not resolve it."
+  }
+}

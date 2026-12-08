@@ -1,0 +1,28 @@
+{
+  "case_id": "network-train-035",
+  "split": "train",
+  "provenance": "synthetic",
+  "input": {
+    "state": {
+      "question": "Immediate and ultimate parents",
+      "evidence_state": "The verified borrower has one corporate PSC. The question is which legal entity is the immediate parent and which prepares the largest consolidated accounts. The current accounts index lists a parent undertaking note.",
+      "seconds_remaining": 120
+    },
+    "questions": {
+      "action": {
+        "type": "choice",
+        "instructions": "Choose the most useful next check for the Companies House network question, or stop. Use only the eligible actions. Preserve identity, scope and dates. Report unresolved links rather than inferring them from names or addresses.",
+        "criteria": {
+          "stop": "Stop and report the supported answer or unresolved limitation when no eligible check would improve it.",
+          "officer_appointments": "Follow the confirmed Companies House officer ID and inspect the relevant appointments and dates.",
+          "filing_note": "Read the identified filing or accounts note for the specified entity, period and relationship.",
+          "control_record": "Read the relevant Companies House control notification or statement, including dated status and amendments."
+        }
+      }
+    }
+  },
+  "target": {
+    "action": "filing_note",
+    "rationale": "The named accounts note distinguishes immediate parentage from the broader consolidation perimeter."
+  }
+}

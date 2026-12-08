@@ -2,7 +2,8 @@ import httpx
 import pytest
 
 from agent_ui import web_search as web
-from agent_ui.local_report import add_web_evidence, build_evidence, render_report
+from agent_ui.report_evidence import add_web_evidence, build_evidence
+from agent_ui.report_rendering import render_report
 
 
 @pytest.mark.asyncio

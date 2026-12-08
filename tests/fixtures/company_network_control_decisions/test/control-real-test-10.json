@@ -1,0 +1,28 @@
+{
+  "case_id": "control-real-test-10",
+  "split": "test",
+  "provenance": "companies_house_snapshot",
+  "company_number": "03792250",
+  "input": {
+    "state": {
+      "question": "What voting-rights bands are registered for the active corporate or legal-person controllers of Sonali Bangladesh (UK) Limited?",
+      "evidence_state": "Company 03792250 is already matched. A state institution and a bank appear in the relationship summary, without their distinct voting bands.",
+      "seconds_remaining": 120
+    },
+    "questions": {
+      "action": {
+        "type": "choice",
+        "instructions": "Choose the most useful next check for the Companies House network question, or stop. Use only the eligible actions. Preserve identity, scope and dates. Report unresolved links rather than inferring them from names or addresses.",
+        "criteria": {
+          "verify_entity": "Resolve the entity or person identifier using independent registry evidence before linking records.",
+          "control_record": "Read the relevant Companies House control notification or statement, including dated status and amendments.",
+          "stop": "Stop and report the supported answer or unresolved limitation when no eligible check would improve it."
+        }
+      }
+    }
+  },
+  "target": {
+    "action": "control_record",
+    "projection": "voting"
+  }
+}

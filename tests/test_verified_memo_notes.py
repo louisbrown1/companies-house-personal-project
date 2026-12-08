@@ -1,6 +1,6 @@
 from fixture_credit import assessment, bm_evidence
 
-from agent_ui.credit_memo import EvidenceReview
+from agent_ui.credit_memo_inputs import EvidenceReview
 
 
 def test_verified_lease_terms_reach_repayment_without_becoming_forecast_cash():

@@ -170,6 +170,37 @@ def revenue_note_pages(plan, index, scopes):
     return selected, decisions + companions
 
 
+async def enrich_statement_figures(
+    path,
+    filing,
+    document,
+    number,
+    company_name,
+    company_type,
+    prior,
+    memory,
+    *,
+    peer_scan=False,
+    targets=None,
+):
+    """Enrich the initial figures before selecting any coverage retries."""
+    from .hybrid_accounts import enrich_filing
+
+    await enrich_filing(filing, document, company_type, prior, memory)
+    return await retry_coverage(
+        path,
+        filing,
+        document,
+        number,
+        company_name,
+        company_type,
+        prior,
+        memory,
+        peer_scan=peer_scan,
+        targets=targets,
+    )
+
+
 async def retry_coverage(
     path,
     filing,
@@ -187,10 +218,10 @@ async def retry_coverage(
     import logging
 
     from .account_fields import AccountingField
-    from .accounts import refine_note_pages
     from .document_bundle import DocumentBundle
     from .document_context import bind_document
     from .document_navigation import build_index, read_pages
+    from .filing_reader import refine_note_pages
     from .hybrid_accounts import enrich_filing
     from .okf_context import load_context
     from .page_selection import RUNBOOKS, propose_plan
@@ -282,7 +313,7 @@ async def retry_coverage(
 
 
 def apply_revenue_notes(filing, pages, missing):
-    from .accounts import normalise, number, rows_from_boxes
+    from .figure_extraction import normalise, number, rows_from_boxes
     from .scoped_accounts import column_headers, right
 
     for record in missing:

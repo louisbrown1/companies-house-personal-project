@@ -3,7 +3,7 @@ from fixture_credit import biography_record as record
 from fixture_credit import management_pack as pack
 
 from agent_ui.campari import CampariReview, render_campari
-from agent_ui.credit_memo import EvidenceReview
+from agent_ui.credit_memo_inputs import EvidenceReview
 from agent_ui.management_biographies import biography_rows
 from agent_ui.management_evidence import registry_rows
 

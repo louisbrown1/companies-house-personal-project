@@ -1,0 +1,29 @@
+{
+  "case_id": "control-real-train-06",
+  "split": "train",
+  "provenance": "companies_house_snapshot",
+  "company_number": "00502851",
+  "input": {
+    "state": {
+      "question": "Does registration 00502851 connect the historic name Greggs Bakeries Limited to today's legal entity?",
+      "evidence_state": "A supplier file uses the old name, and a dated record gives the number. The question is identity continuity regardless of the shareholder history.",
+      "seconds_remaining": 120
+    },
+    "questions": {
+      "action": {
+        "type": "choice",
+        "instructions": "Choose the most useful next check for the Companies House network question, or stop. Use only the eligible actions. Preserve identity, scope and dates. Report unresolved links rather than inferring them from names or addresses.",
+        "criteria": {
+          "stop": "Stop and report the supported answer or unresolved limitation when no eligible check would improve it.",
+          "verify_entity": "Resolve the entity or person identifier using independent registry evidence before linking records.",
+          "control_record": "Read the relevant Companies House control notification or statement, including dated status and amendments."
+        }
+      }
+    }
+  },
+  "target": {
+    "action": "verify_entity",
+    "projection": "former_name",
+    "former_name": "GREGGS BAKERIES LIMITED"
+  }
+}

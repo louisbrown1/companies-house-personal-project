@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_ui import accounts
+from agent_ui import filing_reader
 from agent_ui.document_context import bind_document
 from agent_ui.table_interpretation import build_tables, validate_plan
 
@@ -73,8 +73,8 @@ def test_saved_ocr_reparses_contents_ranges_without_reading_pdf(monkeypatch, tmp
     doc["sha256"] = digest
     doc["discovery"]["contents"] = []
     (tmp_path / f"{digest}-ocr-v5.json").write_text(json.dumps(doc), encoding="utf-8")
-    monkeypatch.setattr(accounts, "CACHE", tmp_path)
-    result = accounts.read_statement_pages(path)
+    monkeypatch.setattr(filing_reader, "CACHE", tmp_path)
+    result = filing_reader.read_statement_pages(path)
     assert any(
         e["printed_page"] == 14 and "auditor" in e["title"] for e in result["discovery"]["contents"]
     )

@@ -3,7 +3,7 @@ from copy import deepcopy
 import pytest
 from fixture_credit import build, comparative, row
 
-from agent_ui.credit_memo import EvidenceReview
+from agent_ui.credit_memo_inputs import EvidenceReview
 from agent_ui.evidence_graph import EvidenceGraph, GraphNode
 from agent_ui.financial_movements import explain_movements
 

@@ -1,0 +1,28 @@
+{
+  "case_id": "control-real-train-03",
+  "split": "train",
+  "provenance": "companies_house_snapshot",
+  "company_number": "00541132",
+  "input": {
+    "state": {
+      "question": "What is the exact legal name and company type carried by registration number 00541132?",
+      "evidence_state": "An analyst's note says Secure Trust Bank and speculates about ownership. Before linking the note, the question is limited to the exact UK registered entity and legal form.",
+      "seconds_remaining": 120
+    },
+    "questions": {
+      "action": {
+        "type": "choice",
+        "instructions": "Choose the most useful next check for the Companies House network question, or stop. Use only the eligible actions. Preserve identity, scope and dates. Report unresolved links rather than inferring them from names or addresses.",
+        "criteria": {
+          "verify_entity": "Resolve the entity or person identifier using independent registry evidence before linking records.",
+          "stop": "Stop and report the supported answer or unresolved limitation when no eligible check would improve it.",
+          "control_record": "Read the relevant Companies House control notification or statement, including dated status and amendments."
+        }
+      }
+    }
+  },
+  "target": {
+    "action": "verify_entity",
+    "projection": "name_type"
+  }
+}

@@ -2,7 +2,7 @@
 
 import re
 
-from .accounts import normalise, rows_from_boxes
+from .figure_extraction import normalise, rows_from_boxes
 from .reporting_dates import standalone_date
 
 STATEMENT_TITLE = re.compile(

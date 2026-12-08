@@ -177,7 +177,7 @@ async def test_failed_parent_source_preserves_borrower_data(case, monkeypatch, t
         raise ValueError("Invalid source")
 
     monkeypatch.setattr(parent, "fetch_public", fail)
-    monkeypatch.setattr(parent.accounts, "CACHE", tmp_path)
+    monkeypatch.setattr(parent.filing_reader, "CACHE", tmp_path)
     result = await parent.collect_parent_benchmark(
         "01357507",
         "B&M",
@@ -195,7 +195,7 @@ async def test_parent_download_is_cached_but_identity_revalidated(case, monkeypa
     config = tmp_path / "sources.json"
     config.write_text(json.dumps({"01357507": source.model_dump(mode="json")}), encoding="utf-8")
     monkeypatch.setenv("PARENT_GROUP_SOURCES_FILE", str(config))
-    monkeypatch.setattr(parent.accounts, "CACHE", tmp_path)
+    monkeypatch.setattr(parent.filing_reader, "CACHE", tmp_path)
     calls = []
 
     async def download(client, url, host, *, max_bytes):

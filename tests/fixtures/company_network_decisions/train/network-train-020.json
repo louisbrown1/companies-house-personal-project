@@ -1,0 +1,28 @@
+{
+  "case_id": "network-train-020",
+  "split": "train",
+  "provenance": "synthetic",
+  "input": {
+    "state": {
+      "question": "Active director on two boards",
+      "evidence_state": "An exact officer ID is tied to the borrower. A second company appears in a text search and the active-period overlap is unknown.",
+      "seconds_remaining": 120
+    },
+    "questions": {
+      "action": {
+        "type": "choice",
+        "instructions": "Choose the most useful next check for the Companies House network question, or stop. Use only the eligible actions. Preserve identity, scope and dates. Report unresolved links rather than inferring them from names or addresses.",
+        "criteria": {
+          "filing_note": "Read the identified filing or accounts note for the specified entity, period and relationship.",
+          "stop": "Stop and report the supported answer or unresolved limitation when no eligible check would improve it.",
+          "officer_appointments": "Follow the confirmed Companies House officer ID and inspect the relevant appointments and dates.",
+          "verify_entity": "Resolve the entity or person identifier using independent registry evidence before linking records."
+        }
+      }
+    }
+  },
+  "target": {
+    "action": "officer_appointments",
+    "rationale": "A verified officer ID leads directly to the appointment and its dates."
+  }
+}

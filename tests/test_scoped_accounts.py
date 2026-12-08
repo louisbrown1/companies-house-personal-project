@@ -3,7 +3,8 @@ import json
 from pathlib import Path
 
 from agent_ui.financial_health import add_financial_evidence
-from agent_ui.local_report import build_evidence, render_report
+from agent_ui.report_evidence import build_evidence
+from agent_ui.report_rendering import render_report
 from agent_ui.scoped_accounts import extract_scoped_figures
 
 

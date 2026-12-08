@@ -5,7 +5,7 @@ import json
 import re
 from pathlib import Path
 
-from . import accounts
+from . import figure_extraction, filing_reader
 
 VERSION = "navigation-v12"
 MAX_INDEX_PAGES = 200
@@ -15,7 +15,7 @@ MAX_RETRIEVAL_PAGES = 60
 def cached_pages(document):
     from .ocr_orientation import PageOrientation
 
-    orientation = PageOrientation(accounts.CACHE, document["sha256"])
+    orientation = PageOrientation(filing_reader.CACHE, document["sha256"])
     pages = {p["page"]: p for p in document["pages"]}
     for suffix in (
         "-notes-v1.json",
@@ -25,13 +25,13 @@ def cached_pages(document):
         "-bank-notes-v2.json",
         "-bank-notes-v3.json",
     ):
-        path = accounts.CACHE / (document["sha256"] + suffix)
+        path = filing_reader.CACHE / (document["sha256"] + suffix)
         if path.exists():
             stored = json.loads(path.read_text(encoding="utf-8"))
             if orientation.compatible(stored):
                 for page in stored["pages"]:
                     pages.setdefault(page["page"], page)
-    for path in accounts.CACHE.glob(document["sha256"] + "-selected-*-v1.json"):
+    for path in filing_reader.CACHE.glob(document["sha256"] + "-selected-*-v1.json"):
         page = json.loads(path.read_text(encoding="utf-8"))
         if orientation.compatible(page):
             pages.setdefault(page["page"], page)
@@ -75,26 +75,25 @@ def note_ranges(entries, page_count, offset):
 def read_pages(path, document, page_numbers, *, headers_only=False):
     """Headers for navigation are never passed to extraction as complete pages."""
     import pypdfium2 as pdfium
-    from rapidocr import RapidOCR
 
     from .ocr_orientation import PageOrientation
 
-    orientation = PageOrientation(accounts.CACHE, document["sha256"])
+    orientation = PageOrientation(filing_reader.CACHE, document["sha256"])
     requested = sorted(set(page_numbers))
     limit = MAX_INDEX_PAGES if headers_only else MAX_RETRIEVAL_PAGES
     if len(requested) > limit or any(n < 1 or n > document["page_count"] for n in requested):
         raise ValueError("Page request exceeds navigation/retrieval budget")
     existing = cached_pages(document)
     result = []
-    with accounts.cancellable_ocr_lock(accounts.OCR_LOCK):
+    with filing_reader.cancellable_ocr_lock(filing_reader.OCR_LOCK):
         with pdfium.PdfDocument(path) as pdf:
             for n in requested:
-                accounts.check_filing()
+                filing_reader.check_filing()
                 if n in existing:
                     result.append(existing[n])
                     continue
-                full = accounts.load_page_checkpoint(
-                    accounts.CACHE
+                full = filing_reader.load_page_checkpoint(
+                    filing_reader.CACHE
                     / f"{document['sha256']}-page-checkpoint-v1-normal-full{'-oriented-v3' if orientation.corrected else ''}-{n}.json",
                     document["sha256"],
                     len(pdf),
@@ -105,7 +104,7 @@ def read_pages(path, document, page_numbers, *, headers_only=False):
                     result.append({"page": n, "boxes": full})
                     continue
                 cache = (
-                    accounts.CACHE
+                    filing_reader.CACHE
                     / f"{document['sha256']}-{'heading' if headers_only else 'selected'}-{n}-{'v3' if headers_only else 'v1'}.json"
                 )
                 if cache.exists():
@@ -113,24 +112,17 @@ def read_pages(path, document, page_numbers, *, headers_only=False):
                     if orientation.compatible(saved):
                         result.append(saved)
                         continue
-                accounts.page_progress(
+                filing_reader.page_progress(
                     n,
                     len(pdf),
                     "reading note headings" if headers_only else "reading selected notes",
                 )
                 page = pdf[n - 1]
                 try:
-                    if accounts._engine is None:
-                        accounts._engine = RapidOCR(
-                            params={
-                                "EngineConfig.onnxruntime.intra_op_num_threads": 4,
-                                "EngineConfig.onnxruntime.inter_op_num_threads": 1,
-                            }
-                        )
                     ocr, angle = orientation.read(
                         page,
                         n,
-                        accounts._engine,
+                        filing_reader.ocr_engine(),
                         2,
                         fraction=0.72 if headers_only else None,
                     )
@@ -154,7 +146,7 @@ def read_pages(path, document, page_numbers, *, headers_only=False):
                     json.dump(item, temp)
                     temporary = Path(temp.name)
                 temporary.replace(cache)
-                accounts.check_filing()
+                filing_reader.check_filing()
                 result.append(item)
     return result
 
@@ -163,7 +155,7 @@ def heading_candidates(page):
     result = []
     boxes = list(page["boxes"])
     # Some layouts put the note number in a separate OCR box from its heading.
-    for row in accounts.rows_from_boxes(page["boxes"]):
+    for row in figure_extraction.rows_from_boxes(page["boxes"]):
         cells = row["cells"]
         if (
             len(cells) == 2
@@ -205,7 +197,7 @@ def heading_candidates(page):
 
 
 def build_index(path, document):
-    cache = accounts.CACHE / f"{document['sha256']}-{VERSION}.json"
+    cache = filing_reader.CACHE / f"{document['sha256']}-{VERSION}.json"
     if cache.exists():
         return json.loads(cache.read_text(encoding="utf-8"))
     pages = cached_pages(document)
@@ -261,7 +253,7 @@ def build_index(path, document):
             for p in document["pages"]
             if p["page"] in declared
             and any(
-                accounts.STATEMENT.fullmatch(b["text"].strip())
+                figure_extraction.STATEMENT.fullmatch(b["text"].strip())
                 or re.fullmatch(
                     r"(?:(?:company|consolidated|group) )?(?:income statement|balance sheets?|statement of (?:financial position|cash flows|changes in equity|comprehensive income))",
                     b["text"].strip(),
@@ -304,7 +296,9 @@ def build_index(path, document):
     # Repeated continuation headings belong to one section, not fresh discoveries.
     unique = {}
     for heading in headings:
-        key = accounts.normalise(re.sub(r"\(?continued\)?", "", heading["title"], flags=re.I))
+        key = figure_extraction.normalise(
+            re.sub(r"\(?continued\)?", "", heading["title"], flags=re.I)
+        )
         if re.search(r"\bcontinued\)?$", heading["title"], re.I):
             continue
         unique.setdefault((heading["page"], key), heading)
@@ -314,7 +308,7 @@ def build_index(path, document):
     previous = {}
     continued = []
     for heading in headings:
-        key = (accounts.normalise(heading["title"]), heading.get("scope_hint"))
+        key = (figure_extraction.normalise(heading["title"]), heading.get("scope_hint"))
         prior = previous.get(key)
         previous[key] = heading["page"]
         if prior != heading["page"] - 1:

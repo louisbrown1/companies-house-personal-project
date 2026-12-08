@@ -2,7 +2,7 @@
 
 import re
 
-from . import accounts
+from . import figure_extraction, filing_reader
 
 RELATION = re.compile(
     r"\b(?:competitors?|competes? with|competition from|(?:operating |commercial )?peers?|peer (?:group|companies|set)|market rivals?)\b",
@@ -124,9 +124,12 @@ def disclosure_passages(path, document):
     merchandise = {}
     geography = {}
     insurance = []
-    with accounts.cancellable_ocr_lock(accounts.OCR_LOCK), pdfium.PdfDocument(path) as pdf:
-        for index in range(min(len(pdf), accounts.MAX_PAGES)):
-            accounts.check_filing()
+    with (
+        filing_reader.cancellable_ocr_lock(filing_reader.OCR_LOCK),
+        pdfium.PdfDocument(path) as pdf,
+    ):
+        for index in range(min(len(pdf), filing_reader.MAX_PAGES)):
+            filing_reader.check_filing()
             page = pdf[index]
             try:
                 layer = page.get_textpage()
@@ -140,7 +143,7 @@ def disclosure_passages(path, document):
                 boxes = ocr.get(index + 1, {}).get("boxes", [])
                 text = " ".join(
                     b["text"]
-                    for r in accounts.rows_from_boxes(boxes)
+                    for r in figure_extraction.rows_from_boxes(boxes)
                     for b in r["cells"]
                     if b.get("score", 1) >= 0.8
                 )
@@ -218,11 +221,14 @@ def screen_activity_document(path, identity, period):
     from .document_navigation import read_pages
 
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
-    with accounts.cancellable_ocr_lock(accounts.OCR_LOCK), pdfium.PdfDocument(path) as pdf:
+    with (
+        filing_reader.cancellable_ocr_lock(filing_reader.OCR_LOCK),
+        pdfium.PdfDocument(path) as pdf,
+    ):
         count = len(pdf)
-    if not 0 < count <= accounts.MAX_PAGES:
+    if not 0 < count <= filing_reader.MAX_PAGES:
         raise ValueError("Unsupported document length")
-    baseline = accounts.CACHE / (digest + "-ocr-v5.json")
+    baseline = filing_reader.CACHE / (digest + "-ocr-v5.json")
     document = json.loads(baseline.read_text(encoding="utf-8")) if baseline.exists() else {}
     document.update(
         sha256=digest,
@@ -239,14 +245,17 @@ def screen_activity_document(path, identity, period):
 
     def read_target_pages(numbers):
         missing = []
-        with accounts.cancellable_ocr_lock(accounts.OCR_LOCK), pdfium.PdfDocument(path) as pdf:
+        with (
+            filing_reader.cancellable_ocr_lock(filing_reader.OCR_LOCK),
+            pdfium.PdfDocument(path) as pdf,
+        ):
             for n in numbers:
-                accounts.check_filing()
+                filing_reader.check_filing()
                 if n in pages:
                     continue
                 page = pdf[n - 1]
                 try:
-                    boxes = accounts.native_page_boxes(page)
+                    boxes = filing_reader.native_page_boxes(page)
                 finally:
                     page.close()
                 if boxes:
@@ -269,7 +278,7 @@ def screen_activity_document(path, identity, period):
     ):
         # Reuse financial extraction's contents navigation and bounded heading scan.
         # A year on the cover does not establish the period of a dated statement.
-        statements = accounts.read_statement_pages(path, peer_scan=True)
+        statements = filing_reader.read_statement_pages(path, peer_scan=True)
         pages.update({page["page"]: page for page in statements["pages"]})
         document.update(
             pages=list(pages.values()),
@@ -326,7 +335,7 @@ async def screen_filing(identity, item):
         f"{identity.company_name} {period} peer screening",
         max(0.01, float(os.getenv("ACCOUNTS_FILING_BUDGET_SEC", "480"))),
     ):
-        path = await accounts.download_document(item["links"]["document_metadata"])
+        path = await filing_reader.download_document(item["links"]["document_metadata"])
         verified, passages = await asyncio.to_thread(
             screen_activity_document, path, identity, period
         )

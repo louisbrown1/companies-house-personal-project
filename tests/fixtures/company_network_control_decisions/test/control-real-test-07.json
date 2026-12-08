@@ -1,0 +1,28 @@
+{
+  "case_id": "control-real-test-07",
+  "split": "test",
+  "provenance": "companies_house_snapshot",
+  "company_number": "00214436",
+  "input": {
+    "state": {
+      "question": "Which corporate body and share-control band are recorded for Marks and Spencer P.L.C., company 00214436?",
+      "evidence_state": "The legal company number has been confirmed. The review has a holding-company name from a press item, with no verified control threshold.",
+      "seconds_remaining": 120
+    },
+    "questions": {
+      "action": {
+        "type": "choice",
+        "instructions": "Choose the most useful next check for the Companies House network question, or stop. Use only the eligible actions. Preserve identity, scope and dates. Report unresolved links rather than inferring them from names or addresses.",
+        "criteria": {
+          "control_record": "Read the relevant Companies House control notification or statement, including dated status and amendments.",
+          "stop": "Stop and report the supported answer or unresolved limitation when no eligible check would improve it.",
+          "verify_entity": "Resolve the entity or person identifier using independent registry evidence before linking records."
+        }
+      }
+    }
+  },
+  "target": {
+    "action": "control_record",
+    "projection": "shares"
+  }
+}

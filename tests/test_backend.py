@@ -6,7 +6,10 @@ import pytest
 from fastapi.testclient import TestClient
 
 import ch_mcp_server as registry
+from agent_ui import api_sessions
 from agent_ui import app as ui
+from agent_ui.company_router import ApproveCompanyRequest, ResolveCompanyRequest
+from agent_ui.report_router import GenerateReportRequest
 from agent_ui.state import StateConflict, StateStore
 
 SID = "test-session-12345678"
@@ -17,8 +20,8 @@ B = {"company_number": "87654321", "title": "Company B"}
 @pytest.fixture
 def setup(tmp_path, monkeypatch):
     store = StateStore("sqlite:///" + str(tmp_path / "state.db"))
-    monkeypatch.setattr(ui, "store", store)
-    monkeypatch.setattr(ui, "AGENT_UI_TOKEN", None)
+    monkeypatch.setattr(api_sessions, "store", store)
+    monkeypatch.setattr(api_sessions, "AGENT_UI_TOKEN", None)
 
     async def resolve(query):
         return {"candidates": [A, B]}
@@ -56,6 +59,87 @@ def test_approval_requires_resolution_and_ignores_client_name(setup):
         )
         result = approve(client)
         assert result.json()["approved_company"]["company_name"] == "Company A"
+
+
+@pytest.mark.parametrize("mode", ["off", "observe", "vega", "vega_control"])
+def test_live_report_harness_records_workflow_and_scopes_vega(setup, monkeypatch, mode):
+    from agent_ui import workflow
+    from agent_ui.evidence_gap_planner import Gap, PlannerAudit, PlannerStep
+    from agent_ui.report_harness import bounded_comparison_active, record_planner
+    from agent_ui.vega_advisor import AdvisorDecision, get_advice
+
+    monkeypatch.setenv("REPORT_HARNESS_MODE", mode)
+    monkeypatch.setenv("VEGA_PLANNER_MODE", "advisor" if mode == "vega_control" else "off")
+    monkeypatch.setenv("VEGA_ADVISOR_URL", "http://127.0.0.1:9380")
+    monkeypatch.setenv("REPORT_TIMEOUT_SEC", "1")
+    posted = []
+
+    async def registry_tool(name, args):
+        assert name == "underwriting_pack"
+        return {
+            "company_number": args["company_number"],
+            "profile": {"company_number": args["company_number"], "company_name": "Company A"},
+        }
+
+    async def post(self, url, **kwargs):
+        posted.append(url)
+        return httpx.Response(
+            200,
+            request=httpx.Request("POST", url),
+            json={"status": "ok", "action": "stop", "policy": "test-head"},
+        )
+
+    async def report(*args, **kwargs):
+        assert bounded_comparison_active() == (mode in {"vega", "vega_control"})
+        gap = Gap(code="notes:leases", description="Lease note missing")
+        advice = await get_advice(["retry_notes"], [gap], 100, [])
+        record_planner(
+            PlannerAudit(
+                stop_reason="no_gaps",
+                initial_gaps=[gap],
+                steps=[
+                    PlannerStep(
+                        action="retry_notes",
+                        reason="Read the lease note",
+                        before=[gap],
+                        after=[],
+                        status="progress",
+                        detail={"new_evidence": 1},
+                    )
+                ],
+                vega_decisions=[
+                    AdvisorDecision(advice=advice, gemma_action="retry_notes", step_index=0)
+                ],
+            )
+        )
+        return "Generated report"
+
+    monkeypatch.setattr(ui, "call_registry_tool", registry_tool)
+    monkeypatch.setattr(workflow, "generate_local_report", report)
+    monkeypatch.setattr(httpx.AsyncClient, "post", post)
+    with TestClient(ui.app) as client:
+        assert approve(client).status_code == 200
+        result = client.post("/api/generate-report", json={"session_id": SID})
+        assert result.status_code == 200, result.text
+        record = result.json()
+        assert "Generated report" in record["response"]
+        assert bool(posted) == (mode == "vega")
+        if mode == "off":
+            assert "harness" not in record
+        else:
+            audit = record["harness"]
+            assert audit["mode"] == mode
+            assert audit["registry_calls"] == {"underwriting_pack": 1}
+            decision = audit["planner"]["vega_decisions"][0]
+            assert decision["gemma_action"] == "retry_notes"
+            assert decision["advice"]["status"] == ("ok" if mode == "vega" else "disabled")
+            if mode == "vega":
+                assert decision["advice"]["action"] == "stop"
+            outcome = audit["planner"]["effectiveness"]["actions"][decision["step_index"]]
+            assert outcome["changes"]["closed"] == ["notes:leases"]
+            assert outcome["additional_evidence"] == 1
+            saved = client.get("/api/report-status", params={"session_id": SID}).json()["report"]
+            assert saved["harness"] == audit
 
 
 def test_memo_review_is_bound_to_report_and_revisions(setup, monkeypatch):
@@ -138,7 +222,7 @@ def test_sessions_belong_to_browser(setup):
 @pytest.mark.parametrize("fail", [False, True])
 async def test_background_report_returns_immediately_and_persists_outcome(setup, monkeypatch, fail):
     request = SimpleNamespace(state=SimpleNamespace(owner="owner"), headers={})
-    await ui.save_state(
+    await api_sessions.save_state(
         SID,
         request,
         None,
@@ -158,20 +242,22 @@ async def test_background_report_returns_immediately_and_persists_outcome(setup,
         return "completed after submission disconnected"
 
     monkeypatch.setattr(ui, "run_agent_turn_with_retries", run)
-    response = await ui.generate_report(
-        ui.GenerateReportRequest(session_id=SID, background=True), request
+    response = await ui.report_routes.generate_report(
+        GenerateReportRequest(session_id=SID, background=True), request
     )
     assert response.status_code == 202
     await asyncio.wait_for(milestone.wait(), 5)
-    status = await ui.report_status(request, SID)
+    status = await ui.report_routes.report_status(request, SID)
     assert status["status"] == "running" and status["progress"] == "Checking filed accounts."
     with pytest.raises(ui.HTTPException) as exc:
-        await ui.generate_report(ui.GenerateReportRequest(session_id=SID, background=True), request)
+        await ui.report_routes.generate_report(
+            GenerateReportRequest(session_id=SID, background=True), request
+        )
     assert exc.value.status_code == 409
-    tasks = list(ui.report_tasks)
+    tasks = list(ui.report_routes.report_tasks)
     finish.set()
     await asyncio.gather(*tasks)
-    status = await ui.report_status(request, SID)
+    status = await ui.report_routes.report_status(request, SID)
     assert status["status"] == ("failed" if fail else "completed")
     if fail:
         assert "time limit" in status["error"]
@@ -182,7 +268,7 @@ async def test_background_report_returns_immediately_and_persists_outcome(setup,
 @pytest.mark.asyncio
 async def test_background_report_cannot_restore_reset_session(setup, monkeypatch):
     request = SimpleNamespace(state=SimpleNamespace(owner="owner"), headers={})
-    await ui.save_state(
+    await api_sessions.save_state(
         SID,
         request,
         None,
@@ -195,16 +281,18 @@ async def test_background_report_cannot_restore_reset_session(setup, monkeypatch
         return "stale report"
 
     monkeypatch.setattr(ui, "run_agent_turn_with_retries", run)
-    await ui.generate_report(ui.GenerateReportRequest(session_id=SID, background=True), request)
-    tasks = list(ui.report_tasks)
+    await ui.report_routes.generate_report(
+        GenerateReportRequest(session_id=SID, background=True), request
+    )
+    tasks = list(ui.report_routes.report_tasks)
     await ui.reset_session(ui.SessionRequest(session_id=SID), request)
     finish.set()
     await asyncio.gather(*tasks)
-    assert (await ui.report_status(request, SID))["status"] == "idle"
+    assert (await ui.report_routes.report_status(request, SID))["status"] == "idle"
 
 
 def test_token_and_pdf(setup, monkeypatch):
-    monkeypatch.setattr(ui, "AGENT_UI_TOKEN", "test-token")
+    monkeypatch.setattr(api_sessions, "AGENT_UI_TOKEN", "test-token")
 
     async def run(*args):
         return "Report body"
@@ -230,7 +318,7 @@ def test_token_and_pdf(setup, monkeypatch):
 @pytest.mark.parametrize("action", ["approve", "reset", "resolve"])
 async def test_in_flight_report_cannot_overwrite_changed_session(setup, monkeypatch, action):
     request = SimpleNamespace(state=SimpleNamespace(owner="owner"), headers={})
-    await ui.save_state(
+    await api_sessions.save_state(
         SID,
         request,
         None,
@@ -246,26 +334,26 @@ async def test_in_flight_report_cannot_overwrite_changed_session(setup, monkeypa
 
     monkeypatch.setattr(ui, "run_agent_turn_with_retries", run)
     task = asyncio.create_task(
-        ui.generate_report(ui.GenerateReportRequest(session_id=SID), request)
+        ui.report_routes.generate_report(GenerateReportRequest(session_id=SID), request)
     )
     await started.wait()
     with pytest.raises(ui.HTTPException) as exc:
-        await ui.generate_report(ui.GenerateReportRequest(session_id=SID), request)
+        await ui.report_routes.generate_report(GenerateReportRequest(session_id=SID), request)
     assert exc.value.status_code == 409
     if action == "approve":
-        await ui.approve_company_endpoint(
-            ui.ApproveCompanyRequest(session_id=SID, company_number=B["company_number"]), request
+        await ui.company_routes.approve_company_endpoint(
+            ApproveCompanyRequest(session_id=SID, company_number=B["company_number"]), request
         )
     elif action == "reset":
         await ui.reset_session(ui.SessionRequest(session_id=SID), request)
     else:
-        await ui.resolve_company_endpoint(
-            ui.ResolveCompanyRequest(session_id=SID, query="B"), request
+        await ui.company_routes.resolve_company_endpoint(
+            ResolveCompanyRequest(session_id=SID, query="B"), request
         )
     finish.set()
     with pytest.raises(StateConflict):
         await task
-    assert not (await ui.session_state(SID, request)).get("report")
+    assert not (await api_sessions.session_state(SID, request)).get("report")
 
 
 def test_state_survives_new_store_and_rejects_stale_writes(tmp_path):
@@ -405,22 +493,24 @@ async def test_late_search_cannot_replace_newer_search(setup, monkeypatch):
 
     monkeypatch.setattr(ui, "resolve_company_via_mcp", resolve)
     task = asyncio.create_task(
-        ui.resolve_company_endpoint(ui.ResolveCompanyRequest(session_id=SID, query="old"), request)
+        ui.company_routes.resolve_company_endpoint(
+            ResolveCompanyRequest(session_id=SID, query="old"), request
+        )
     )
     await started.wait()
-    await ui.resolve_company_endpoint(
-        ui.ResolveCompanyRequest(session_id=SID, query="new"), request
+    await ui.company_routes.resolve_company_endpoint(
+        ResolveCompanyRequest(session_id=SID, query="new"), request
     )
     finish.set()
     with pytest.raises(StateConflict):
         await task
-    assert (await ui.session_state(SID, request))["candidates"] == [B]
+    assert (await api_sessions.session_state(SID, request))["candidates"] == [B]
 
 
 @pytest.mark.asyncio
 async def test_failed_generation_releases_reservation_without_leaking_details(setup, monkeypatch):
     request = SimpleNamespace(state=SimpleNamespace(owner="owner"), headers={})
-    await ui.save_state(
+    await api_sessions.save_state(
         SID,
         request,
         None,
@@ -434,9 +524,9 @@ async def test_failed_generation_releases_reservation_without_leaking_details(se
     monkeypatch.setattr(ui, "run_agent_turn_with_retries", run)
     monkeypatch.setattr(ui, "DEBUG_ERRORS", False)
     with pytest.raises(ui.HTTPException) as exc:
-        await ui.generate_report(ui.GenerateReportRequest(session_id=SID), request)
+        await ui.report_routes.generate_report(GenerateReportRequest(session_id=SID), request)
     assert "sensitive" not in str(exc.value.detail)
-    assert not (await ui.session_state(SID, request))["running"]
+    assert not (await api_sessions.session_state(SID, request))["running"]
 
 
 def test_deadline_is_reported_as_timeout():
@@ -458,37 +548,57 @@ def test_session_expiry(tmp_path, monkeypatch):
 async def test_registry_refresh_requires_current_report_and_leaves_new_evidence_unreviewed(
     setup, monkeypatch
 ):
-    from types import SimpleNamespace
-
     from fixture_credit import FACILITY
     from test_registry_relationships import pack
 
+    from agent_ui import credit_memo_router
+
     company = {"company_number": "01234567", "company_name": "Example"}
-    request = SimpleNamespace(state=SimpleNamespace(owner="owner"), headers={})
+    owner = "a" * 64
+    request = SimpleNamespace(state=SimpleNamespace(owner=owner))
     record = {
         "generated_at": "2026-11-26",
         "approved_company": company,
         "memo_workspace": {"rows": [], "reviews": {}, "revision": 0},
     }
-    await ui.save_state(SID, request, None, approved=company, report=record)
+    await api_sessions.save_state(SID, request, None, approved=company, report=record)
 
     async def registry_call(name, args):
         if name == "underwriting_pack":
             return pack()
         return {"items": [], "total_results": 0}
 
-    monkeypatch.setattr(ui, "call_registry_tool", registry_call)
-    payload = ui.MemoRequest(
-        session_id=SID,
-        generated_at="2026-11-26",
-        revision=0,
-        facility=FACILITY,
-        reviews={},
-        refresh_registry=True,
-    )
-    updated = await ui.credit_memo(payload, request)
-    assert updated["revision"] == 1 and updated["reviews"] == {} and updated["draft"] is None
-    assert any(r.get("metric") == "registry_control" for r in updated["rows"])
-    with pytest.raises(ui.HTTPException) as exc:
-        await ui.credit_memo(payload, request)
-    assert exc.value.status_code == 409
+    payload = {
+        "session_id": SID,
+        "generated_at": "2026-11-26",
+        "revision": 0,
+        "facility": FACILITY.model_dump(mode="json"),
+        "reviews": {},
+        "refresh_registry": True,
+    }
+
+    async def mismatched_registry(name, args):
+        assert name == "underwriting_pack"
+        assert args == {"company_number": company["company_number"], "include_details": False}
+        return {**pack(), "company_number": "87654321"}
+
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=ui.app),
+        base_url="http://test",
+        cookies={"uw_owner": owner},
+    ) as client:
+        monkeypatch.setattr(credit_memo_router, "call_registry_tool", mismatched_registry)
+        response = await client.post("/api/credit-memo", json=payload)
+        assert response.status_code == 422
+        assert response.json()["detail"] == "Registry identity mismatch"
+        state = await api_sessions.session_state(SID, request)
+        assert state["report"]["memo_workspace"] == record["memo_workspace"]
+
+        monkeypatch.setattr(credit_memo_router, "call_registry_tool", registry_call)
+        response = await client.post("/api/credit-memo", json=payload)
+        assert response.status_code == 200
+        updated = response.json()
+        assert updated["revision"] == 1 and updated["reviews"] == {} and updated["draft"] is None
+        assert any(r.get("metric") == "registry_control" for r in updated["rows"])
+        response = await client.post("/api/credit-memo", json=payload)
+        assert response.status_code == 409

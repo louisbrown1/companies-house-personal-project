@@ -1,0 +1,29 @@
+{
+  "case_id": "control-real-test-08",
+  "split": "test",
+  "provenance": "companies_house_snapshot",
+  "company_number": "01664812",
+  "input": {
+    "state": {
+      "question": "Was Woolworth Holdings PLC a previous registered name for the company now called Kingfisher PLC, 01664812?",
+      "evidence_state": "An archived document and a current register lead share the company number. Determine whether the older name is on the same entity's legal history, irrespective of ownership.",
+      "seconds_remaining": 120
+    },
+    "questions": {
+      "action": {
+        "type": "choice",
+        "instructions": "Choose the most useful next check for the Companies House network question, or stop. Use only the eligible actions. Preserve identity, scope and dates. Report unresolved links rather than inferring them from names or addresses.",
+        "criteria": {
+          "verify_entity": "Resolve the entity or person identifier using independent registry evidence before linking records.",
+          "stop": "Stop and report the supported answer or unresolved limitation when no eligible check would improve it.",
+          "control_record": "Read the relevant Companies House control notification or statement, including dated status and amendments."
+        }
+      }
+    }
+  },
+  "target": {
+    "action": "verify_entity",
+    "projection": "former_name",
+    "former_name": "WOOLWORTH HOLDINGS PLC"
+  }
+}

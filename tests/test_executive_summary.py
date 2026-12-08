@@ -1,5 +1,6 @@
 from agent_ui.executive_summary import render_executive_summary
-from agent_ui.local_report import build_evidence, render_report
+from agent_ui.report_evidence import build_evidence
+from agent_ui.report_rendering import render_report
 from agent_ui.validation import EvidenceItem
 
 

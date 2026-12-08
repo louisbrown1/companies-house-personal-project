@@ -1,0 +1,28 @@
+{
+  "case_id": "control-real-train-16",
+  "split": "train",
+  "provenance": "companies_house_snapshot",
+  "company_number": "00195626",
+  "input": {
+    "state": {
+      "question": "Which legal entity is currently entered as controlling Close Brothers Limited, 00195626?",
+      "evidence_state": "The exact legal borrower and company number are fixed. The file mentions a listed parent and an intermediate holding company. The current registrations have not been linked to the borrower.",
+      "seconds_remaining": 120
+    },
+    "questions": {
+      "action": {
+        "type": "choice",
+        "instructions": "Choose the most useful next check for the Companies House network question, or stop. Use only the eligible actions. Preserve identity, scope and dates. Report unresolved links rather than inferring them from names or addresses.",
+        "criteria": {
+          "verify_entity": "Resolve the entity or person identifier using independent registry evidence before linking records.",
+          "control_record": "Read the relevant Companies House control notification or statement, including dated status and amendments.",
+          "stop": "Stop and report the supported answer or unresolved limitation when no eligible check would improve it."
+        }
+      }
+    }
+  },
+  "target": {
+    "action": "control_record",
+    "projection": "controllers"
+  }
+}

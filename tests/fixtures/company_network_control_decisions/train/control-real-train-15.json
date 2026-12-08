@@ -1,0 +1,29 @@
+{
+  "case_id": "control-real-train-15",
+  "split": "train",
+  "provenance": "companies_house_snapshot",
+  "company_number": "00955491",
+  "input": {
+    "state": {
+      "question": "Is the former Harrods Bank Limited name attached to the same company number as Tandem Bank Limited, 00955491?",
+      "evidence_state": "A legacy reference provides the old legal name and number. Its name history is unresolved; who controls the current bank is outside this question.",
+      "seconds_remaining": 120
+    },
+    "questions": {
+      "action": {
+        "type": "choice",
+        "instructions": "Choose the most useful next check for the Companies House network question, or stop. Use only the eligible actions. Preserve identity, scope and dates. Report unresolved links rather than inferring them from names or addresses.",
+        "criteria": {
+          "verify_entity": "Resolve the entity or person identifier using independent registry evidence before linking records.",
+          "control_record": "Read the relevant Companies House control notification or statement, including dated status and amendments.",
+          "stop": "Stop and report the supported answer or unresolved limitation when no eligible check would improve it."
+        }
+      }
+    }
+  },
+  "target": {
+    "action": "verify_entity",
+    "projection": "former_name",
+    "former_name": "HARRODS BANK LIMITED"
+  }
+}

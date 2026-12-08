@@ -1,0 +1,27 @@
+{
+  "case_id": "network-train-049",
+  "split": "train",
+  "provenance": "synthetic",
+  "input": {
+    "state": {
+      "question": "PSC status confidential and no alternative source",
+      "evidence_state": "The registry record is restricted. The accessible filings were read and contain no identifying details, and the policy prohibits using personal-data search outside the registry evidence.",
+      "seconds_remaining": 120
+    },
+    "questions": {
+      "action": {
+        "type": "choice",
+        "instructions": "Choose the most useful next check for the Companies House network question, or stop. Use only the eligible actions. Preserve identity, scope and dates. Report unresolved links rather than inferring them from names or addresses.",
+        "criteria": {
+          "stop": "Stop and report the supported answer or unresolved limitation when no eligible check would improve it.",
+          "verify_entity": "Resolve the entity or person identifier using independent registry evidence before linking records.",
+          "filing_note": "Read the identified filing or accounts note for the specified entity, period and relationship."
+        }
+      }
+    }
+  },
+  "target": {
+    "action": "stop",
+    "rationale": "Report the unavailable evidence without attempting to identify the person indirectly."
+  }
+}

@@ -50,7 +50,7 @@ class BusinessProfile(BaseModel):
 
 def classify_document(document):
     """Neither a brand name, SIC code, group activity nor a policy template is proof."""
-    from .accounts import rows_from_boxes
+    from .figure_extraction import rows_from_boxes
     from .ocr_fallback import canonical
 
     identity = document.get("identity", {})
@@ -143,8 +143,8 @@ async def classify_with_ocr(path, document, sector=None):
     """Retry at most two observed business-description pages, never infer a profile."""
     import asyncio
 
-    from .accounts import refine_note_pages
     from .document_context import bind_document
+    from .filing_reader import refine_note_pages
 
     profile = classify_document(document)
     audit = {"pages": [], "status": "not_needed"}
@@ -196,3 +196,30 @@ async def classify_with_ocr(path, document, sector=None):
         if profile.status != "unresolved":
             break
     return document, profile, audit
+
+
+async def apply_filing_profile(path, document, filing, company_type):
+    """Record the activity-page OCR audit and update the verified filing's company type."""
+    document, profile, retry = await classify_with_ocr(path, document, company_type)
+    filing["business_profile_retry"] = retry
+    filing["document_identity"] = document["identity"]
+    if not filing["document_identity"]["verified"]:
+        return document, company_type
+
+    filing["business_profile"] = profile.model_dump(mode="json")
+    if profile.status == "supported":
+        filing["banking"] = False
+        company_type = profile.profile
+    elif company_type in INSURANCE_PROFILES:
+        company_type = "trading"
+    return document, company_type
+
+
+def filing_issuer_website_candidates(document, company_name):
+    """Find issuer website candidates in the filing's cached source pages."""
+    from .browser_research import document_issuer_links
+    from .document_navigation import cached_pages
+
+    return document_issuer_links(
+        {**document, "pages": list(cached_pages(document).values())}, company_name
+    )

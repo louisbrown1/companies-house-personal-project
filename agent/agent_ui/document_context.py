@@ -4,7 +4,7 @@ import re
 import unicodedata
 from datetime import date
 
-from .accounts import normalise, rows_from_boxes
+from .figure_extraction import normalise, rows_from_boxes
 from .reporting_dates import full_dates, labelled_period_dates
 
 MONTHS = (

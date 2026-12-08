@@ -1,0 +1,92 @@
+{
+  "format": "companies_house_network_action_choice_v1",
+  "provenance": "synthetic",
+  "splits": {
+    "train": {
+      "files": 50,
+      "label_counts": {
+        "charge_document": 8,
+        "control_record": 8,
+        "filing_note": 8,
+        "officer_appointments": 8,
+        "stop": 10,
+        "verify_entity": 8
+      },
+      "sha256": {
+        "network-train-001.json": "06e18120ab8561dd1ba93825f22a43c1a4f9b8be622462a79954679ab19b7a5f",
+        "network-train-002.json": "7edbad3497db241c1ab6bbd14e231518cff110a6e5de1e56ba8f0f40e9af819f",
+        "network-train-003.json": "8d20fa36a8c4fd550636e8c23c2a2206ab2fb37fe197afe0ed2b9347ee7dd053",
+        "network-train-004.json": "e47ae715d0ac4173d086f29bfa0c38dbdf070e5ab42e020e0266db189cd2cad9",
+        "network-train-005.json": "1bf3918b4f06f85f453d4e05d06be4f10a7b9da460814d14a261f01e42b176bb",
+        "network-train-006.json": "120f38eaec944debb39ced00d0cfb39de57175a4fec4686cc34aeb6bdbbef5ae",
+        "network-train-007.json": "902a348c9075706d408f587460f47bc0504cfbeb00f600b4611d397205c6647b",
+        "network-train-008.json": "52995e0e35e72d4e937aa197d946587c2c4cdb37ce78ded26ed8c62febfc6a33",
+        "network-train-009.json": "5907401a8884ed38a6af39bfce5fcac9abe864d191ef0c7bf6dba68da563786e",
+        "network-train-010.json": "4ede896935fad4a23b5bf97b228e19e28fe2733de409c8df74d405c071bfa17c",
+        "network-train-011.json": "323c0705838ad045b6276eb456e4b95fba15b561a3a9c06b24af2934bc84c7f6",
+        "network-train-012.json": "b36fc681f551e0b98fdc95fd3785443fbc06ec8e2d74731d831b00c8a9ae1e93",
+        "network-train-013.json": "f920fa416832d64d1baa2ad0fcf5a1bb521cedd878cc5165b26119779ea538d9",
+        "network-train-014.json": "4527b56170f13d18343fdd70937d08342b16ec6fcd53905c2e85ac915ceaef23",
+        "network-train-015.json": "9a9c67287c9d08d7b910573c4f4e85441b17563cfca904bdff4c57c21e57ca03",
+        "network-train-016.json": "fec703b366c61debda678254341f2c8748dbf56d8c7bcb6f71ff77fed018b69f",
+        "network-train-017.json": "1b57a4e4613a0ce53f94eb5368e647338d977c3d50111fdf891e9bbcaf2114b5",
+        "network-train-018.json": "de44ac9faf84471d3eb0fa5a79f9b9e63938e6558463f9c625d054308d76f294",
+        "network-train-019.json": "03711ce51d06e910503742388064d4cb8fc3721fc19ed65e50091978b1533d2a",
+        "network-train-020.json": "bbfe92e4c300dc55531d3146e286058de53969090c3d0826391f3f0578e3f438",
+        "network-train-021.json": "1aa706ef9bac5ea121b91c1146bcca0952b991be000ae2bda69e1a31d702abcd",
+        "network-train-022.json": "36039fc147549ed28ea5053e43a7ae259c195f64ebedf9584201a42616823130",
+        "network-train-023.json": "ff4423e43816781e611ff782297e7ec8e7dc126e72c2d3431e0e64d85869f7cf",
+        "network-train-024.json": "a8a5e481fb3e73d74c7a18e1fb58721f30b3da3f925e09fd974465729023150c",
+        "network-train-025.json": "e576adf4cfa15c58e1b7c45e91c2c4bf6cac48cdbf47fba6e8e271a9fb5371fa",
+        "network-train-026.json": "a717e7d929081bc1224b975471a9bed8fa1aef6c52afb5f45bfb685e524e6c45",
+        "network-train-027.json": "14c45f65f9229b0161ee0cf40a4b8d7adc6b2b3fd2c01dd66a2cdd484384f333",
+        "network-train-028.json": "ee1aaebeab6d928043fcc07f727c3948d5df96615bf0a4ad29e46837ec3aabd0",
+        "network-train-029.json": "447d185da78aa3f60de45695197860788e0671910d639b11e432ec7abe532495",
+        "network-train-030.json": "f991d1ab8bf70d3bf2fb3a79a6841869400b8bb45de51d2a4ff5c4e19bd9a29b",
+        "network-train-031.json": "6212196fdc6a9abac1295b51520aeb6909b5d30441e0b5d2114e7ef48434622b",
+        "network-train-032.json": "6ae7394da2c9fce0739d86ef72fc5ed3a6b1bc075384942fcdd90c9419f5b7aa",
+        "network-train-033.json": "7cd597bbfe7bc3e1c45d7ca4f660a4f3131d61379d7763bdee550bdf80f35920",
+        "network-train-034.json": "73d26c4614f00e9f340c98769239523e2ff1a551a64a6ab6af955a401aeae2b5",
+        "network-train-035.json": "ba20c783ff8131f35f84d2bf1dc442c95b8beb501b3bb8e145ea1f2dd925bf3a",
+        "network-train-036.json": "70d91dcbc60fe3cab2f567b2137f8bc8507e6b10c6d301b9721e7000a178199b",
+        "network-train-037.json": "0e62d9898cfd2b99b3162474fa0d3103e9aca737206d96fd1f12d3f22fd1496a",
+        "network-train-038.json": "087de8d76cc829942fd67bb026c002a28b3625298596762ecbf4fe5cfbbd8f94",
+        "network-train-039.json": "be4403b1aba8e02154b635784e2f74dd429468f1999bc77bfab883b681661fe8",
+        "network-train-040.json": "3898dd68b2e18b42cd7612a3eebcaacbdc594eb9e8f80188a890400d686bddcc",
+        "network-train-041.json": "b121b126269e5f9fd0ce330c31b731330fd97282fca89ea29a9ba6a7f1eb1bd8",
+        "network-train-042.json": "3ad87783863bb969a674563288155fcfbfe43cbe5cb5c5eeea4fd3f6c3093b1a",
+        "network-train-043.json": "66289175e2c039ef9bd43d7f311bbc112761d7c8c3d9437187ec709d6f974f5f",
+        "network-train-044.json": "588dda97668fb113a462ae285d0525a397bd37d05ee984055e87051040f73d6e",
+        "network-train-045.json": "03a0d5e1fc5069fbfea0de1ed8bbafe0b5fb00e3d022b271f64e3c27483d4084",
+        "network-train-046.json": "a4860126868aba779ae1c4f3ca8952650403f3f263e2c9cd74862f4f2bbaa83e",
+        "network-train-047.json": "3e4cae17c96b42a1f19516cab4f570e78cc25cd36805420d9b6311e21a5c51e6",
+        "network-train-048.json": "2931e33c4b90f3cb145dfbc0344df337588214015dddb5dc40bfa2d40af5fb8a",
+        "network-train-049.json": "1e212c4a4a88397f14b3c461a39a5acd0e62dc38464c3b9859a0b461da43ad70",
+        "network-train-050.json": "c7293e31f84b8a9c1cbac79bd1698d5f03335af5dcc521f841288af10a5a927a"
+      }
+    },
+    "test": {
+      "files": 10,
+      "label_counts": {
+        "charge_document": 1,
+        "control_record": 2,
+        "filing_note": 2,
+        "officer_appointments": 1,
+        "stop": 2,
+        "verify_entity": 2
+      },
+      "sha256": {
+        "network-test-001.json": "10aa63f1be1430279ef2124f9fccccea9c354116d87ac9c6c89dcba7e84d5bbc",
+        "network-test-002.json": "cdc0b94d28b5baafe9bfbf367ee8c14ee5667b6b7506e15dc0932d9ab19e75b8",
+        "network-test-003.json": "01576c55fa0b9d99145c1ce01bb2f73b1c54adcc9c5da6099ca79eaaae351717",
+        "network-test-004.json": "2c94f28aafd1ff2e8862a050da5d44b9416e65212b31de1fc109c0813b406928",
+        "network-test-005.json": "d14a6df552c81f28f26c1cb1800e10168d28c72b26524b3a530ab21ea2ee4db3",
+        "network-test-006.json": "3f1e911cfafa8f6ee3a2e621500df6585a9783eed8a52f46adf34f10f85ac2f6",
+        "network-test-007.json": "78b4fb0ebd7c5540821727fd8fc7167d0352b6aeb7dc60c120aca9d1cc2f7668",
+        "network-test-008.json": "d54cb035cac0b34457665143b9cacbf3145f87f25e3ad6445975c423fa17236c",
+        "network-test-009.json": "4e2c07f93e7cfd4be0c56ad52012adeca253a34d29136a1a22ed4d6d0fd49a19",
+        "network-test-010.json": "3f70cafb6e73355f3c05dab7201fb3f2df6fcd0150be48d9aa42b735b12ca27f"
+      }
+    }
+  }
+}

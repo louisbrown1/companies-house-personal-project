@@ -1,0 +1,22 @@
+[
+  {
+    "lesson_id": "bank-liquidity-framework-navigation",
+    "version": 1,
+    "function": "note_selection",
+    "sectors": ["bank"],
+    "field_ids": ["lcr"],
+    "guidance": "For LCR, use indexed liquidity or funding risk headings. When the index separates risk management from risk performance, prioritise the liquidity-risk management section for the framework and include an indexed liquidity-risk performance section as a second choice when available. A framework passage is useful narrative even when it supplies no published ratio.",
+    "rationale": "Focus the edit on the liquidity disclosure missed by both repeats of the earlier bank overlay.",
+    "evidence": [{"reference": "docs/lesson-evaluation.md", "observation": "The prior bank overlay missed the liquidity framework twice while the baseline recovered it."}]
+  },
+  {
+    "lesson_id": "retail-explanations-and-cash-composition",
+    "version": 1,
+    "function": "note_selection",
+    "sectors": ["retail", "trading"],
+    "field_ids": ["profit_explanation", "cash_flow"],
+    "guidance": "For a profit explanation, seek the indexed strategic or financial review with management's explanation of margin movements, rather than only accounting policies. For cash composition, prefer the cash-and-cash-equivalents note alongside a cash-flow statement when both are available. A deposit maturity can explain movement in reported cash without being operating cash generation. Scope must be established by the passage or its same-page metric definition.",
+    "rationale": "Reprobe the prior retail guidance that preserved both disclosures with fewer retries.",
+    "evidence": [{"reference": "docs/lesson-evaluation.md", "observation": "The prior retail overlay recovered both targets and used one fewer model call per repeat."}]
+  }
+]

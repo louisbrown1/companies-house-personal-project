@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import pytest
 from reportlab.pdfgen import canvas
 
-from agent_ui import accounts, filing_peers
+from agent_ui import filing_peers, filing_reader
 from agent_ui.filing_peers import screen_activity_document, screen_filing
 
 
@@ -39,8 +39,8 @@ def test_cold_peer_screen_verifies_dated_statement_before_using_activity(
     path = tmp_path / "accounts.pdf"
     peer_filing(path, contents=contents, statement_date="28 March 2026", cover_number="00123456")
     cache = tmp_path / "cache"
-    monkeypatch.setattr(accounts, "CACHE", cache)
-    monkeypatch.setattr(accounts, "_engine", object())  # Native text is sufficient.
+    monkeypatch.setattr(filing_reader, "CACHE", cache)
+    monkeypatch.setattr(filing_reader, "_engine", object())  # Native text is sufficient.
     issuer = SimpleNamespace(company_name="Example Retail Limited", company_number="00123456")
     verified, evidence = screen_activity_document(path, issuer, "2026-03-28")
     assert verified["verified"]
@@ -58,8 +58,8 @@ async def test_peer_screen_returns_bounded_cited_records_without_bundle(tmp_path
 
     path = tmp_path / "accounts.pdf"
     peer_filing(path, contents=True, statement_date="28 March 2026", cover_number="00123456")
-    monkeypatch.setattr(accounts, "CACHE", tmp_path / "cache")
-    monkeypatch.setattr(accounts, "_engine", object())
+    monkeypatch.setattr(filing_reader, "CACHE", tmp_path / "cache")
+    monkeypatch.setattr(filing_reader, "_engine", object())
     passages = [{"kind": "activity", "page": 3, "text": f"Activity {i}"} for i in range(12)]
     merchandise = {"kind": "merchandise", "page": 3, "text": "We sell food and clothing."}
     passages += [merchandise, {"kind": "peers", "page": 3, "text": "A named peer"}]
@@ -73,7 +73,7 @@ async def test_peer_screen_returns_bounded_cited_records_without_bundle(tmp_path
     async def download(url):
         return path
 
-    monkeypatch.setattr(accounts, "download_document", download)
+    monkeypatch.setattr(filing_reader, "download_document", download)
     issuer = SimpleNamespace(company_name="Example Retail Limited", company_number="00123456")
     result = await screen_filing(
         issuer,
@@ -108,8 +108,8 @@ def test_cold_peer_screen_rejects_unverified_or_conflicting_source(
     path = tmp_path / "accounts.pdf"
     peer_filing(path, contents=True, statement_date=statement_date, cover_number=cover_number)
     cache = tmp_path / "cache"
-    monkeypatch.setattr(accounts, "CACHE", cache)
-    monkeypatch.setattr(accounts, "_engine", object())
+    monkeypatch.setattr(filing_reader, "CACHE", cache)
+    monkeypatch.setattr(filing_reader, "_engine", object())
     issuer = SimpleNamespace(company_name="Example Retail Limited", company_number="00123456")
     with pytest.raises(ValueError, match="identity or period unverified"):
         screen_activity_document(path, issuer, "2026-03-28")
@@ -131,8 +131,8 @@ def test_public_limited_suffix_follows_contents_without_weakening_identity(
 ):
     path = tmp_path / "insurer.pdf"
     peer_filing(path, contents=True, statement_date=period, cover_number=number, cover_name=name)
-    monkeypatch.setattr(accounts, "CACHE", tmp_path / "cache")
-    monkeypatch.setattr(accounts, "_engine", object())
+    monkeypatch.setattr(filing_reader, "CACHE", tmp_path / "cache")
+    monkeypatch.setattr(filing_reader, "_engine", object())
     issuer = SimpleNamespace(
         company_name="Example Insurance Public Limited Company", company_number="00123456"
     )
@@ -239,7 +239,7 @@ def test_geography_is_scanned_beyond_opening_activity_budget(tmp_path, monkeypat
         text.textLine(line)
     pdf.drawText(text)
     pdf.save()
-    monkeypatch.setattr(accounts, "CACHE", tmp_path / "cache")
+    monkeypatch.setattr(filing_reader, "CACHE", tmp_path / "cache")
     records = filing_peers.disclosure_passages(path, {"identity": {"verified": True}, "pages": []})
     geography = [r for r in records if r["kind"] == "operating_geography"]
     assert geography == [{"page": 14, "kind": "operating_geography", "text": fixture["subject"]}]

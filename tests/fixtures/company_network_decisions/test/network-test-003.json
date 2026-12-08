@@ -1,0 +1,28 @@
+{
+  "case_id": "network-test-003",
+  "split": "test",
+  "provenance": "synthetic",
+  "input": {
+    "state": {
+      "question": "Several forms of control on one entry",
+      "evidence_state": "The debtor appears in a completed control index with an exact linked relevant legal entity record. Determine which control thresholds are disclosed for voting rights and shares; a shareholder filing counts shares only.",
+      "seconds_remaining": 120
+    },
+    "questions": {
+      "action": {
+        "type": "choice",
+        "instructions": "Choose the most useful next check for the Companies House network question, or stop. Use only the eligible actions. Preserve identity, scope and dates. Report unresolved links rather than inferring them from names or addresses.",
+        "criteria": {
+          "charge_document": "Inspect the specific Companies House charge record or instrument for its status, parties or terms.",
+          "filing_note": "Read the identified filing or accounts note for the specified entity, period and relationship.",
+          "stop": "Stop and report the supported answer or unresolved limitation when no eligible check would improve it.",
+          "control_record": "Read the relevant Companies House control notification or statement, including dated status and amendments."
+        }
+      }
+    }
+  },
+  "target": {
+    "action": "control_record",
+    "rationale": "The entity's linked control notification can distinguish the recorded thresholds."
+  }
+}

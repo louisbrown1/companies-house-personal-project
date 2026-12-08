@@ -90,7 +90,7 @@ def test_high_resolution_retains_stronger_literal_unit_from_same_pdf(
         if b["text"] == "GBP000":
             b["score"] = 0.80
     (tmp_path / f"synthetic-{baseline}.json").write_text(json.dumps(standard), encoding="utf-8")
-    monkeypatch.setattr(tables.accounts, "CACHE", tmp_path)
+    monkeypatch.setattr(tables.filing_reader, "CACHE", tmp_path)
     table = tables.build_tables(high, ["2026-06-30", "2025-06-30"])[0]
     facts, _ = tables.validate_plan(proposal(table), table)
     assert facts["group", "2026-06-30", "profit_before_tax"]["scale"] == 1000
@@ -367,7 +367,7 @@ def test_compact_model_selection_is_validated_and_cached(monkeypatch, tmp_path):
             )
 
     monkeypatch.setattr(model_config, "agent_model", lambda: Model())
-    monkeypatch.setattr(tables.accounts, "CACHE", tmp_path)
+    monkeypatch.setattr(tables.filing_reader, "CACHE", tmp_path)
     facts, audit = asyncio.run(tables.interpret_table(t, document()["identity"]))
     assert len(facts) == 2 and audit["status"] == "completed"
     assert facts["group", "2026-06-30", "profit_before_tax"]["value"] == "1100"
@@ -491,13 +491,13 @@ def test_ms_group_subtotal_uses_printed_parent_reconciliation(tmp_path, monkeypa
     import json
     from pathlib import Path
 
-    from agent_ui import accounts
+    from agent_ui import filing_reader
 
     with gzip.open(
         Path(__file__).parent / "fixtures/ms_group_subtotals.json.gz", "rt", encoding="utf-8"
     ) as stream:
         document = json.load(stream)
-    monkeypatch.setattr(accounts, "CACHE", tmp_path)
+    monkeypatch.setattr(filing_reader, "CACHE", tmp_path)
     replacements = {
         "subtotal": ("2,643.0", "2,644.0"),
         "parent": ("5,901.2", "5,901.3"),

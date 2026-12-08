@@ -13,10 +13,10 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, create_model
 
-from . import accounts
-from .accounts import normalise, number, rows_from_boxes
+from . import filing_reader
 from .document_context import canonical_name
 from .document_discovery import height, left, right, statement_title, top
+from .figure_extraction import normalise, number, rows_from_boxes
 from .reporting_dates import full_dates, standalone_date
 from .structured_model import model_text, structured_request
 from .validation import parse_model_json
@@ -489,9 +489,9 @@ def build_tables(document, periods):
     # High-resolution OCR can improve amounts while damaging tiny currency glyphs.
     # Retain literal unit evidence from the same PDF's standard OCR pass, never infer it.
     standard = {}
-    cached = accounts.CACHE / (document["sha256"] + "-ocr-v5.json")
+    cached = filing_reader.CACHE / (document["sha256"] + "-ocr-v5.json")
     if not cached.exists():
-        cached = accounts.CACHE / (document["sha256"] + "-peer-statements-v1.json")
+        cached = filing_reader.CACHE / (document["sha256"] + "-peer-statements-v1.json")
     if cached.exists():
         source = json.loads(cached.read_text(encoding="utf-8"))
         if source.get("sha256") == document["sha256"] and source.get("page_count") == document.get(
@@ -928,7 +928,7 @@ async def interpret_table(table, identity):
         + json.dumps(identity, sort_keys=True)
     )
     key = hashlib.sha256(signature.encode()).hexdigest()
-    path = accounts.CACHE / f"{key}-table-plan.json"
+    path = filing_reader.CACHE / f"{key}-table-plan.json"
     if use_cache and path.exists():
         facts, audit = validate_plan(path.read_text(encoding="utf-8"), table)
         return facts, {**audit, "status": "cached", "plan": path.name}
@@ -1004,8 +1004,8 @@ async def interpret_table(table, identity):
                 text = await asyncio.wait_for(generate(), timeout=120)
             finally:
                 model_seconds += time.monotonic() - started
-            accounts.CACHE.mkdir(parents=True, exist_ok=True)
-            (accounts.CACHE / f"{key}-batch{batch_index}-table-response.txt").write_text(
+            filing_reader.CACHE.mkdir(parents=True, exist_ok=True)
+            (filing_reader.CACHE / f"{key}-batch{batch_index}-table-response.txt").write_text(
                 text, encoding="utf-8"
             )
             selection = schema.model_validate(parse_model_json(text))
@@ -1074,7 +1074,7 @@ async def interpret_table(table, identity):
         from pathlib import Path
 
         with tempfile.NamedTemporaryFile(
-            mode="w", encoding="utf-8", dir=accounts.CACHE, delete=False
+            mode="w", encoding="utf-8", dir=filing_reader.CACHE, delete=False
         ) as output:
             json.dump(canonical, output)
             temporary = output.name

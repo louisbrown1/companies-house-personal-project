@@ -7,7 +7,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from .local_report import generate_local_report
 from .registry_context import compact_registry_context
-from .research_requests import research_budget
+from .report_harness import report_harness
+from .research_requests import research_budget, usage_summary
 
 
 class ApprovedCompany(BaseModel):
@@ -39,6 +40,15 @@ async def resolve_company(query, registry_tool):
 
 @research_budget
 async def generate_report(approved, user_text, registry_tool):
+    harness = report_harness.get()
+    if harness is not None:
+        call_registry = registry_tool
+
+        async def tracked_registry_tool(name, arguments):
+            harness.registry_calls[name] += 1
+            return await call_registry(name, arguments)
+
+        registry_tool = tracked_registry_tool
     deadline = asyncio.get_running_loop().time() + int(os.getenv("REPORT_TIMEOUT_SEC", "600"))
     company = ApprovedCompany.model_validate(approved)
     pack = await registry_tool(
@@ -79,4 +89,6 @@ async def generate_report(approved, user_text, registry_tool):
                     filing_sources=captured,
                 )
             )
+    if harness is not None:
+        harness.research_usage = usage_summary()
     return response

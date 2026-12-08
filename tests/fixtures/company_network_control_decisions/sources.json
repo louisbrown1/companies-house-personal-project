@@ -1,0 +1,1069 @@
+{
+  "05897786": {
+    "profile": {
+      "company_name": "BANK OF LONDON AND THE MIDDLE EAST PLC",
+      "company_number": "05897786",
+      "company_status": "active",
+      "type": "plc",
+      "date_of_creation": "2006-08-07",
+      "previous_company_names": [
+        {
+          "ceased_on": "2007-07-04",
+          "effective_from": "2006-10-09",
+          "name": "HOUSE OF LONDON AND THE MIDDLE EAST PLC"
+        },
+        {
+          "ceased_on": "2006-10-09",
+          "effective_from": "2006-08-07",
+          "name": "UNITED HOUSE OF BRITAIN PLC"
+        }
+      ]
+    },
+    "control": {
+      "total_results": 1,
+      "items": [
+        {
+          "kind": "corporate-entity-person-with-significant-control",
+          "notified_on": "2016-04-06",
+          "natures_of_control": [
+            "ownership-of-shares-75-to-100-percent"
+          ],
+          "name": "Blme Holdings Limited",
+          "identification": {
+            "legal_form": "Public Limited Company",
+            "legal_authority": "Companies Act 2006",
+            "country_registered": "United Kingdom",
+            "place_registered": "England And Wales",
+            "registration_number": "08503102"
+          }
+        }
+      ]
+    },
+    "profile_url": "https://api.company-information.service.gov.uk/company/05897786",
+    "control_url": "https://api.company-information.service.gov.uk/company/05897786/persons-with-significant-control?items_per_page=100"
+  },
+  "00489604": {
+    "profile": {
+      "company_name": "INVESTEC BANK PLC",
+      "company_number": "00489604",
+      "company_status": "active",
+      "type": "plc",
+      "date_of_creation": "1950-12-20",
+      "previous_company_names": [
+        {
+          "ceased_on": "2009-01-23",
+          "effective_from": "2009-01-23",
+          "name": "INVESTEC BANK LIMITED"
+        },
+        {
+          "ceased_on": "2009-01-23",
+          "effective_from": "1997-01-06",
+          "name": "INVESTEC BANK (UK) LIMITED"
+        },
+        {
+          "ceased_on": "1997-01-06",
+          "effective_from": "1989-09-01",
+          "name": "ALLIED TRUST BANK LIMITED"
+        },
+        {
+          "ceased_on": "1989-09-01",
+          "effective_from": "1977-12-31",
+          "name": "ALLIED ARAB BANK LIMITED"
+        },
+        {
+          "ceased_on": "1977-12-31",
+          "effective_from": "1950-12-20",
+          "name": "EDWARD BATES & SONS LIMITED"
+        }
+      ]
+    },
+    "control": {
+      "total_results": 1,
+      "items": [
+        {
+          "kind": "corporate-entity-person-with-significant-control",
+          "notified_on": "2016-04-06",
+          "natures_of_control": [
+            "ownership-of-shares-75-to-100-percent",
+            "voting-rights-75-to-100-percent",
+            "right-to-appoint-and-remove-directors"
+          ],
+          "name": "Investec 1 Limited",
+          "identification": {
+            "legal_form": "Private Company Limited By Shares",
+            "legal_authority": "1985",
+            "country_registered": "United Kingdom",
+            "place_registered": "Companies House",
+            "registration_number": "00119609"
+          }
+        }
+      ]
+    },
+    "profile_url": "https://api.company-information.service.gov.uk/company/00489604",
+    "control_url": "https://api.company-information.service.gov.uk/company/00489604/persons-with-significant-control?items_per_page=100"
+  },
+  "00541132": {
+    "profile": {
+      "company_name": "SECURE TRUST BANK PUBLIC LIMITED COMPANY",
+      "company_number": "00541132",
+      "company_status": "active",
+      "type": "plc",
+      "date_of_creation": "1954-11-26"
+    },
+    "control": {
+      "total_results": 0,
+      "items": []
+    },
+    "profile_url": "https://api.company-information.service.gov.uk/company/00541132",
+    "control_url": "https://api.company-information.service.gov.uk/company/00541132/persons-with-significant-control?items_per_page=100"
+  },
+  "07105905": {
+    "profile": {
+      "company_name": "CURRYS PLC",
+      "company_number": "07105905",
+      "company_status": "active",
+      "type": "plc",
+      "date_of_creation": "2009-12-15",
+      "previous_company_names": [
+        {
+          "ceased_on": "2021-09-15",
+          "effective_from": "2014-08-06",
+          "name": "DIXONS CARPHONE PLC"
+        },
+        {
+          "ceased_on": "2014-08-06",
+          "effective_from": "2010-03-25",
+          "name": "CARPHONE WAREHOUSE GROUP PUBLIC LIMITED COMPANY"
+        },
+        {
+          "ceased_on": "2010-03-25",
+          "effective_from": "2009-12-15",
+          "name": "NEW CARPHONE WAREHOUSE PLC"
+        }
+      ]
+    },
+    "control": {
+      "total_results": 0,
+      "items": []
+    },
+    "profile_url": "https://api.company-information.service.gov.uk/company/07105905",
+    "control_url": "https://api.company-information.service.gov.uk/company/07105905/persons-with-significant-control?items_per_page=100"
+  },
+  "02564490": {
+    "profile": {
+      "company_name": "ABC INTERNATIONAL BANK PLC",
+      "company_number": "02564490",
+      "company_status": "active",
+      "type": "plc",
+      "date_of_creation": "1990-12-03"
+    },
+    "control": {
+      "total_results": 0,
+      "items": []
+    },
+    "profile_url": "https://api.company-information.service.gov.uk/company/02564490",
+    "control_url": "https://api.company-information.service.gov.uk/company/02564490/persons-with-significant-control?items_per_page=100"
+  },
+  "00502851": {
+    "profile": {
+      "company_name": "GREGGS PLC",
+      "company_number": "00502851",
+      "company_status": "active",
+      "type": "plc",
+      "date_of_creation": "1951-12-29",
+      "previous_company_names": [
+        {
+          "ceased_on": "1983-12-30",
+          "effective_from": "1951-12-29",
+          "name": "GREGGS BAKERIES LIMITED"
+        }
+      ]
+    },
+    "control": {
+      "total_results": 0,
+      "items": []
+    },
+    "profile_url": "https://api.company-information.service.gov.uk/company/00502851",
+    "control_url": "https://api.company-information.service.gov.uk/company/00502851/persons-with-significant-control?items_per_page=100"
+  },
+  "04728421": {
+    "profile": {
+      "company_name": "CYNERGY BANK PLC",
+      "company_number": "04728421",
+      "company_status": "active",
+      "type": "plc",
+      "date_of_creation": "2003-04-09",
+      "previous_company_names": [
+        {
+          "ceased_on": "2024-05-09",
+          "effective_from": "2018-12-04",
+          "name": "CYNERGY BANK LIMITED"
+        },
+        {
+          "ceased_on": "2018-12-04",
+          "effective_from": "2012-06-25",
+          "name": "BANK OF CYPRUS UK LIMITED"
+        },
+        {
+          "ceased_on": "2012-06-25",
+          "effective_from": "2003-04-09",
+          "name": "BANK OF CYPRUS ADVANCES LIMITED"
+        }
+      ]
+    },
+    "control": {
+      "total_results": 3,
+      "items": [
+        {
+          "kind": "corporate-entity-person-with-significant-control",
+          "notified_on": "2018-11-23",
+          "natures_of_control": [
+            "ownership-of-shares-75-to-100-percent"
+          ],
+          "name": "Cynergy Capital Limited",
+          "identification": {
+            "legal_form": "Private Limited Company",
+            "legal_authority": "Companies Act 2006",
+            "country_registered": "England And Wales",
+            "place_registered": "Companies House",
+            "registration_number": "11368222"
+          }
+        },
+        {
+          "kind": "individual-person-with-significant-control",
+          "notified_on": "2018-10-11",
+          "natures_of_control": [
+            "significant-influence-or-control"
+          ]
+        },
+        {
+          "kind": "corporate-entity-person-with-significant-control",
+          "notified_on": "2017-01-18",
+          "ceased_on": "2018-11-23",
+          "natures_of_control": [
+            "ownership-of-shares-75-to-100-percent"
+          ],
+          "name": "Bank Of Cyprus Holdings Public Limited Company",
+          "identification": {
+            "legal_form": "Public Limited Company",
+            "legal_authority": "Companies Act 2014",
+            "country_registered": "Ireland",
+            "place_registered": "Irish Registrar Of Companies",
+            "registration_number": "585903"
+          }
+        }
+      ]
+    },
+    "profile_url": "https://api.company-information.service.gov.uk/company/04728421",
+    "control_url": "https://api.company-information.service.gov.uk/company/04728421/persons-with-significant-control?items_per_page=100"
+  },
+  "00185647": {
+    "profile": {
+      "company_name": "J SAINSBURY PLC",
+      "company_number": "00185647",
+      "company_status": "active",
+      "type": "plc",
+      "date_of_creation": "1922-11-10"
+    },
+    "control": {
+      "total_results": 0,
+      "items": []
+    },
+    "profile_url": "https://api.company-information.service.gov.uk/company/00185647",
+    "control_url": "https://api.company-information.service.gov.uk/company/00185647/persons-with-significant-control?items_per_page=100"
+  },
+  "02294747": {
+    "profile": {
+      "company_name": "SANTANDER UK PLC",
+      "company_number": "02294747",
+      "company_status": "active",
+      "type": "plc",
+      "date_of_creation": "1988-09-12",
+      "previous_company_names": [
+        {
+          "ceased_on": "2010-01-11",
+          "effective_from": "1988-09-12",
+          "name": "ABBEY NATIONAL PLC"
+        }
+      ]
+    },
+    "control": {
+      "total_results": 1,
+      "items": [
+        {
+          "kind": "corporate-entity-person-with-significant-control",
+          "notified_on": "2016-04-06",
+          "natures_of_control": [
+            "ownership-of-shares-75-to-100-percent",
+            "voting-rights-75-to-100-percent",
+            "right-to-appoint-and-remove-directors"
+          ],
+          "name": "Santander Uk Group Holdings Plc",
+          "identification": {
+            "legal_form": "Public Limited Company",
+            "legal_authority": "United Kingdom (England & Wales)",
+            "country_registered": "United Kingdom (England & Wales)",
+            "place_registered": "Companies House",
+            "registration_number": "08700698"
+          }
+        }
+      ]
+    },
+    "profile_url": "https://api.company-information.service.gov.uk/company/02294747",
+    "control_url": "https://api.company-information.service.gov.uk/company/02294747/persons-with-significant-control?items_per_page=100"
+  },
+  "04457314": {
+    "profile": {
+      "company_name": "HALFORDS GROUP PLC",
+      "company_number": "04457314",
+      "company_status": "active",
+      "type": "plc",
+      "date_of_creation": "2002-06-10",
+      "previous_company_names": [
+        {
+          "ceased_on": "2004-05-12",
+          "effective_from": "2002-10-22",
+          "name": "HALFORDS GROUP LIMITED"
+        },
+        {
+          "ceased_on": "2002-10-22",
+          "effective_from": "2002-06-10",
+          "name": "PINCO 1788 LIMITED"
+        }
+      ]
+    },
+    "control": {
+      "total_results": 0,
+      "items": []
+    },
+    "profile_url": "https://api.company-information.service.gov.uk/company/04457314",
+    "control_url": "https://api.company-information.service.gov.uk/company/04457314/persons-with-significant-control?items_per_page=100"
+  },
+  "00929027": {
+    "profile": {
+      "company_name": "NATIONAL WESTMINSTER BANK PUBLIC LIMITED COMPANY",
+      "company_number": "00929027",
+      "company_status": "active",
+      "type": "plc",
+      "date_of_creation": "1968-03-18"
+    },
+    "control": {
+      "total_results": 1,
+      "items": [
+        {
+          "kind": "corporate-entity-person-with-significant-control",
+          "notified_on": "2017-01-01",
+          "natures_of_control": [
+            "ownership-of-shares-75-to-100-percent",
+            "voting-rights-75-to-100-percent"
+          ],
+          "name": "Natwest Holdings Limited",
+          "identification": {
+            "legal_form": "Private Company Limited By Shares",
+            "legal_authority": "Companies Act 2006",
+            "country_registered": "England",
+            "place_registered": "Companies House",
+            "registration_number": "10142224"
+          }
+        }
+      ]
+    },
+    "profile_url": "https://api.company-information.service.gov.uk/company/00929027",
+    "control_url": "https://api.company-information.service.gov.uk/company/00929027/persons-with-significant-control?items_per_page=100"
+  },
+  "00445790": {
+    "profile": {
+      "company_name": "TESCO PLC",
+      "company_number": "00445790",
+      "company_status": "active",
+      "type": "plc",
+      "date_of_creation": "1947-11-27",
+      "previous_company_names": [
+        {
+          "ceased_on": "1983-08-25",
+          "effective_from": "1981-12-14",
+          "name": "TESCO STORES (HOLDINGS) PUBLIC LIMITED COMPANY"
+        },
+        {
+          "ceased_on": "1981-12-14",
+          "effective_from": "1947-11-27",
+          "name": "TESCO STORES (HOLDINGS) LIMITED"
+        }
+      ]
+    },
+    "control": {
+      "total_results": 0,
+      "items": []
+    },
+    "profile_url": "https://api.company-information.service.gov.uk/company/00445790",
+    "control_url": "https://api.company-information.service.gov.uk/company/00445790/persons-with-significant-control?items_per_page=100"
+  },
+  "04218020": {
+    "profile": {
+      "company_name": "PERSIA INTERNATIONAL BANK PLC",
+      "company_number": "04218020",
+      "company_status": "active",
+      "type": "plc",
+      "date_of_creation": "2001-05-16",
+      "previous_company_names": [
+        {
+          "ceased_on": "2002-03-18",
+          "effective_from": "2001-05-16",
+          "name": "PERSIA INTERNATIONAL LIMITED"
+        }
+      ]
+    },
+    "control": {
+      "total_results": 2,
+      "items": [
+        {
+          "kind": "corporate-entity-person-with-significant-control",
+          "notified_on": "2016-05-16",
+          "natures_of_control": [
+            "ownership-of-shares-50-to-75-percent"
+          ],
+          "name": "Bank Mellat",
+          "identification": {
+            "legal_form": "Public Limited",
+            "legal_authority": "The Banking And Monetary Act Of Iran",
+            "country_registered": "Iran",
+            "place_registered": "Companies Registry Administration, Iran",
+            "registration_number": "38077"
+          }
+        },
+        {
+          "kind": "corporate-entity-person-with-significant-control",
+          "notified_on": "2016-05-16",
+          "natures_of_control": [
+            "ownership-of-shares-25-to-50-percent"
+          ],
+          "name": "Bank Tejarat",
+          "identification": {
+            "legal_form": "Public Limited",
+            "legal_authority": "The Banking And Monetary Act Of Iran",
+            "country_registered": "Iran",
+            "place_registered": "Companies Registry Administration",
+            "registration_number": "38027"
+          }
+        }
+      ]
+    },
+    "profile_url": "https://api.company-information.service.gov.uk/company/04218020",
+    "control_url": "https://api.company-information.service.gov.uk/company/04218020/persons-with-significant-control?items_per_page=100"
+  },
+  "05390593": {
+    "profile": {
+      "company_name": "PARAGON BANK PLC",
+      "company_number": "05390593",
+      "company_status": "active",
+      "type": "plc",
+      "date_of_creation": "2005-03-12",
+      "previous_company_names": [
+        {
+          "ceased_on": "2014-01-31",
+          "effective_from": "2005-03-12",
+          "name": "PARAGON MORTGAGES (NO.24) PLC"
+        }
+      ]
+    },
+    "control": {
+      "total_results": 1,
+      "items": [
+        {
+          "kind": "corporate-entity-person-with-significant-control",
+          "notified_on": "2016-04-06",
+          "natures_of_control": [
+            "ownership-of-shares-75-to-100-percent",
+            "voting-rights-75-to-100-percent",
+            "right-to-appoint-and-remove-directors"
+          ],
+          "name": "Paragon Banking Group Plc",
+          "identification": {
+            "legal_form": "Public Company Limited By Shares",
+            "legal_authority": "Companies Act 2006",
+            "country_registered": "England And Wales",
+            "place_registered": "Companies House Uk",
+            "registration_number": "2336032"
+          }
+        }
+      ]
+    },
+    "profile_url": "https://api.company-information.service.gov.uk/company/05390593",
+    "control_url": "https://api.company-information.service.gov.uk/company/05390593/persons-with-significant-control?items_per_page=100"
+  },
+  "00955491": {
+    "profile": {
+      "company_name": "TANDEM BANK LIMITED",
+      "company_number": "00955491",
+      "company_status": "active",
+      "type": "ltd",
+      "date_of_creation": "1969-06-04",
+      "previous_company_names": [
+        {
+          "ceased_on": "2018-01-12",
+          "effective_from": "1988-07-01",
+          "name": "HARRODS BANK LIMITED"
+        },
+        {
+          "ceased_on": "1988-07-01",
+          "effective_from": "1980-12-31",
+          "name": "HARRODS TRUST LIMITED"
+        },
+        {
+          "ceased_on": "1980-12-31",
+          "effective_from": "1969-06-04",
+          "name": "HARRODS (KNIGHTSBRIDGE) LIMITED "
+        }
+      ]
+    },
+    "control": {
+      "total_results": 2,
+      "items": [
+        {
+          "kind": "corporate-entity-person-with-significant-control",
+          "notified_on": "2018-01-10",
+          "natures_of_control": [
+            "ownership-of-shares-75-to-100-percent",
+            "voting-rights-75-to-100-percent"
+          ],
+          "name": "Tandem Money Limited",
+          "identification": {
+            "legal_form": "Private Company Limited By Shares",
+            "legal_authority": "Companies Act 2006",
+            "country_registered": "England",
+            "place_registered": "England And Wales Registry",
+            "registration_number": "08628614"
+          }
+        },
+        {
+          "kind": "corporate-entity-person-with-significant-control",
+          "notified_on": "2016-04-16",
+          "ceased_on": "2018-01-03",
+          "natures_of_control": [
+            "ownership-of-shares-75-to-100-percent",
+            "voting-rights-75-to-100-percent",
+            "right-to-appoint-and-remove-directors"
+          ],
+          "name": "Harrods Group (Holding) Limited",
+          "identification": {
+            "legal_form": "Private Company Limited By Shares",
+            "legal_authority": "English",
+            "country_registered": "England",
+            "place_registered": "Companies House",
+            "registration_number": "05990648"
+          }
+        }
+      ]
+    },
+    "profile_url": "https://api.company-information.service.gov.uk/company/00955491",
+    "control_url": "https://api.company-information.service.gov.uk/company/00955491/persons-with-significant-control?items_per_page=100"
+  },
+  "00195626": {
+    "profile": {
+      "company_name": "CLOSE BROTHERS LIMITED",
+      "company_number": "00195626",
+      "company_status": "active",
+      "type": "ltd",
+      "date_of_creation": "1924-02-09"
+    },
+    "control": {
+      "total_results": 1,
+      "items": [
+        {
+          "kind": "corporate-entity-person-with-significant-control",
+          "notified_on": "2016-04-14",
+          "natures_of_control": [
+            "ownership-of-shares-75-to-100-percent",
+            "voting-rights-75-to-100-percent",
+            "right-to-appoint-and-remove-directors"
+          ],
+          "name": "Close Brothers Holdings Limited",
+          "identification": {
+            "legal_form": "Limited By Shares",
+            "legal_authority": "United Kingdom (England And Wales)",
+            "country_registered": "England And Wales",
+            "place_registered": "Companies House",
+            "registration_number": "6582618"
+          }
+        }
+      ]
+    },
+    "profile_url": "https://api.company-information.service.gov.uk/company/00195626",
+    "control_url": "https://api.company-information.service.gov.uk/company/00195626/persons-with-significant-control?items_per_page=100"
+  },
+  "02321869": {
+    "profile": {
+      "company_name": "ALDI STORES LIMITED",
+      "company_number": "02321869",
+      "company_status": "active",
+      "type": "ltd",
+      "date_of_creation": "1988-11-25",
+      "previous_company_names": [
+        {
+          "ceased_on": "1989-02-13",
+          "effective_from": "1988-12-22",
+          "name": "ALDI LIMITED"
+        },
+        {
+          "ceased_on": "1988-12-22",
+          "effective_from": "1988-11-25",
+          "name": "CLOUDHUNT LIMITED"
+        }
+      ]
+    },
+    "control": {
+      "total_results": 0,
+      "items": []
+    },
+    "profile_url": "https://api.company-information.service.gov.uk/company/02321869",
+    "control_url": "https://api.company-information.service.gov.uk/company/02321869/persons-with-significant-control?items_per_page=100"
+  },
+  "02816429": {
+    "profile": {
+      "company_name": "LIDL GREAT BRITAIN LIMITED",
+      "company_number": "02816429",
+      "company_status": "active",
+      "type": "ltd",
+      "date_of_creation": "1993-05-10",
+      "previous_company_names": [
+        {
+          "ceased_on": "2017-12-19",
+          "effective_from": "1993-06-07",
+          "name": "LIDL LIMITED"
+        },
+        {
+          "ceased_on": "1993-06-07",
+          "effective_from": "1993-05-10",
+          "name": "REVELOVER SERVICES LIMITED"
+        }
+      ]
+    },
+    "control": {
+      "total_results": 0,
+      "items": []
+    },
+    "profile_url": "https://api.company-information.service.gov.uk/company/02816429",
+    "control_url": "https://api.company-information.service.gov.uk/company/02816429/persons-with-significant-control?items_per_page=100"
+  },
+  "06419578": {
+    "profile": {
+      "company_name": "METRO BANK PLC",
+      "company_number": "06419578",
+      "company_status": "active",
+      "type": "plc",
+      "date_of_creation": "2007-11-06",
+      "previous_company_names": [
+        {
+          "ceased_on": "2009-09-29",
+          "effective_from": "2007-11-06",
+          "name": "METRO BANK LIMITED"
+        }
+      ]
+    },
+    "control": {
+      "total_results": 1,
+      "items": [
+        {
+          "kind": "corporate-entity-person-with-significant-control",
+          "notified_on": "2023-05-19",
+          "natures_of_control": [
+            "ownership-of-shares-75-to-100-percent",
+            "voting-rights-75-to-100-percent"
+          ],
+          "name": "Metro Bank Holdings Plc",
+          "identification": {
+            "legal_form": "Public Limited Company",
+            "legal_authority": "Companies Act 2006",
+            "country_registered": "United Kingdom",
+            "place_registered": "England And Wales",
+            "registration_number": "14387040"
+          }
+        }
+      ]
+    },
+    "profile_url": "https://api.company-information.service.gov.uk/company/06419578",
+    "control_url": "https://api.company-information.service.gov.uk/company/06419578/persons-with-significant-control?items_per_page=100"
+  },
+  "00464777": {
+    "profile": {
+      "company_name": "ASDA STORES LIMITED",
+      "company_number": "00464777",
+      "company_status": "active",
+      "type": "ltd",
+      "date_of_creation": "1949-02-19",
+      "previous_company_names": [
+        {
+          "ceased_on": "1987-08-25",
+          "effective_from": "1949-02-19",
+          "name": "ASSOCIATED DAIRIES LIMITED"
+        }
+      ]
+    },
+    "control": {
+      "total_results": 1,
+      "items": [
+        {
+          "kind": "corporate-entity-person-with-significant-control",
+          "notified_on": "2016-04-06",
+          "natures_of_control": [
+            "ownership-of-shares-75-to-100-percent",
+            "voting-rights-75-to-100-percent",
+            "right-to-appoint-and-remove-directors"
+          ],
+          "name": "Asda Group Limited",
+          "identification": {
+            "legal_form": "Private Company Limited By Shares",
+            "legal_authority": "The Laws Of England And Wales",
+            "country_registered": "United Kingdom",
+            "place_registered": "Companies House",
+            "registration_number": "01396513"
+          }
+        }
+      ]
+    },
+    "profile_url": "https://api.company-information.service.gov.uk/company/00464777",
+    "control_url": "https://api.company-information.service.gov.uk/company/00464777/persons-with-significant-control?items_per_page=100"
+  },
+  "00947662": {
+    "profile": {
+      "company_name": "ALDERMORE BANK PLC",
+      "company_number": "00947662",
+      "company_status": "active",
+      "type": "plc",
+      "date_of_creation": "1969-02-10",
+      "previous_company_names": [
+        {
+          "ceased_on": "2009-06-24",
+          "effective_from": "1996-03-29",
+          "name": "RUFFLER BANK PLC"
+        },
+        {
+          "ceased_on": "1996-03-29",
+          "effective_from": "1969-02-10",
+          "name": "LORDSVALE FINANCE PLC"
+        }
+      ]
+    },
+    "control": {
+      "total_results": 1,
+      "items": [
+        {
+          "kind": "corporate-entity-person-with-significant-control",
+          "notified_on": "2016-04-06",
+          "natures_of_control": [
+            "ownership-of-shares-75-to-100-percent",
+            "voting-rights-75-to-100-percent"
+          ],
+          "name": "Aldermore Group Plc",
+          "identification": {
+            "legal_form": "Public Limited Company",
+            "legal_authority": "Companies Act 2006",
+            "country_registered": "England",
+            "place_registered": "Companies House, Uk",
+            "registration_number": "06764335"
+          }
+        }
+      ]
+    },
+    "profile_url": "https://api.company-information.service.gov.uk/company/00947662",
+    "control_url": "https://api.company-information.service.gov.uk/company/00947662/persons-with-significant-control?items_per_page=100"
+  },
+  "09928412": {
+    "profile": {
+      "company_name": "HSBC UK BANK PLC",
+      "company_number": "09928412",
+      "company_status": "active",
+      "type": "plc",
+      "date_of_creation": "2015-12-23",
+      "previous_company_names": [
+        {
+          "ceased_on": "2017-08-21",
+          "effective_from": "2017-08-08",
+          "name": "HSBC UK RFB PLC"
+        },
+        {
+          "ceased_on": "2017-08-08",
+          "effective_from": "2015-12-23",
+          "name": "HSBC UK RFB LIMITED"
+        }
+      ]
+    },
+    "control": {
+      "total_results": 3,
+      "items": [
+        {
+          "kind": "corporate-entity-person-with-significant-control",
+          "notified_on": "2021-06-21",
+          "natures_of_control": [
+            "ownership-of-shares-75-to-100-percent",
+            "voting-rights-75-to-100-percent"
+          ],
+          "name": "Hsbc Holdings Plc",
+          "identification": {
+            "legal_form": "Public Limited Company",
+            "legal_authority": "Uk Companies Act 2006",
+            "country_registered": "England",
+            "place_registered": "England",
+            "registration_number": "00617987"
+          }
+        },
+        {
+          "kind": "corporate-entity-person-with-significant-control",
+          "notified_on": "2017-03-21",
+          "ceased_on": "2021-06-21",
+          "natures_of_control": [
+            "ownership-of-shares-75-to-100-percent",
+            "voting-rights-75-to-100-percent",
+            "right-to-appoint-and-remove-directors"
+          ],
+          "name": "Hsbc Uk Holdings Limited",
+          "identification": {
+            "legal_form": "Limited Company",
+            "legal_authority": "Companies Act 2006",
+            "country_registered": "United Kingdom",
+            "place_registered": "Companies House",
+            "registration_number": "10587192"
+          }
+        },
+        {
+          "kind": "corporate-entity-person-with-significant-control",
+          "notified_on": "2016-10-26",
+          "ceased_on": "2017-03-21",
+          "natures_of_control": [
+            "ownership-of-shares-75-to-100-percent",
+            "voting-rights-75-to-100-percent",
+            "right-to-appoint-and-remove-directors"
+          ],
+          "name": "Hsbc Holdings Plc",
+          "identification": {
+            "legal_form": "Public Limited Company",
+            "legal_authority": "United Kingdom (England And Wales)",
+            "country_registered": "England And Wales",
+            "place_registered": "Companies House",
+            "registration_number": "617987"
+          }
+        }
+      ]
+    },
+    "profile_url": "https://api.company-information.service.gov.uk/company/09928412",
+    "control_url": "https://api.company-information.service.gov.uk/company/09928412/persons-with-significant-control?items_per_page=100"
+  },
+  "00214436": {
+    "profile": {
+      "company_name": "MARKS AND SPENCER P.L.C.",
+      "company_number": "00214436",
+      "company_status": "active",
+      "type": "plc",
+      "date_of_creation": "1926-06-17"
+    },
+    "control": {
+      "total_results": 1,
+      "items": [
+        {
+          "kind": "corporate-entity-person-with-significant-control",
+          "notified_on": "2016-04-06",
+          "natures_of_control": [
+            "ownership-of-shares-75-to-100-percent",
+            "voting-rights-75-to-100-percent",
+            "right-to-appoint-and-remove-directors"
+          ],
+          "name": "Marks And Spencer Group Plc",
+          "identification": {
+            "legal_form": "Public Limited Company",
+            "legal_authority": "Companies Act 2006",
+            "country_registered": "England",
+            "place_registered": "Companies House",
+            "registration_number": "04256886"
+          }
+        }
+      ]
+    },
+    "profile_url": "https://api.company-information.service.gov.uk/company/00214436",
+    "control_url": "https://api.company-information.service.gov.uk/company/00214436/persons-with-significant-control?items_per_page=100"
+  },
+  "01664812": {
+    "profile": {
+      "company_name": "KINGFISHER PLC",
+      "company_number": "01664812",
+      "company_status": "active",
+      "type": "plc",
+      "date_of_creation": "1982-09-16",
+      "previous_company_names": [
+        {
+          "ceased_on": "1989-03-17",
+          "effective_from": "1982-11-12",
+          "name": "WOOLWORTH HOLDINGS PLC"
+        },
+        {
+          "ceased_on": "1982-11-12",
+          "effective_from": "1982-09-16",
+          "name": "PATERNOSTER STONES PUBLIC LIMITED COMPANY"
+        }
+      ]
+    },
+    "control": {
+      "total_results": 0,
+      "items": []
+    },
+    "profile_url": "https://api.company-information.service.gov.uk/company/01664812",
+    "control_url": "https://api.company-information.service.gov.uk/company/01664812/persons-with-significant-control?items_per_page=100"
+  },
+  "00990937": {
+    "profile": {
+      "company_name": "THE CO-OPERATIVE BANK P.L.C.",
+      "company_number": "00990937",
+      "company_status": "active",
+      "type": "plc",
+      "date_of_creation": "1970-10-05",
+      "previous_company_names": [
+        {
+          "ceased_on": "1993-01-10",
+          "effective_from": "1970-10-05",
+          "name": "CO-OPERATIVE BANK PUBLIC LIMITED COMPANY"
+        }
+      ]
+    },
+    "control": {
+      "total_results": 2,
+      "items": [
+        {
+          "kind": "corporate-entity-person-with-significant-control",
+          "notified_on": "2019-02-11",
+          "natures_of_control": [
+            "ownership-of-shares-75-to-100-percent",
+            "voting-rights-75-to-100-percent"
+          ],
+          "name": "The Co-Operative Bank Finance P.L.C",
+          "identification": {
+            "legal_form": "Limited Company",
+            "legal_authority": "Companies Act 2006",
+            "country_registered": "United Kingdom",
+            "place_registered": "Companies House",
+            "registration_number": "11598074"
+          }
+        },
+        {
+          "kind": "corporate-entity-person-with-significant-control",
+          "notified_on": "2017-09-01",
+          "ceased_on": "2019-02-11",
+          "natures_of_control": [
+            "ownership-of-shares-75-to-100-percent",
+            "voting-rights-25-to-50-percent",
+            "right-to-appoint-and-remove-directors"
+          ],
+          "name": "The Co-Operative Bank Holdings Limited",
+          "identification": {
+            "legal_form": "Private Limited Company",
+            "legal_authority": "Companies Act 2006",
+            "country_registered": "United Kingdom",
+            "place_registered": "England And Wales",
+            "registration_number": "10865342"
+          }
+        }
+      ]
+    },
+    "profile_url": "https://api.company-information.service.gov.uk/company/00990937",
+    "control_url": "https://api.company-information.service.gov.uk/company/00990937/persons-with-significant-control?items_per_page=100"
+  },
+  "03792250": {
+    "profile": {
+      "company_name": "SONALI BANGLADESH (UK) LIMITED",
+      "company_number": "03792250",
+      "company_status": "active",
+      "type": "ltd",
+      "date_of_creation": "1999-06-15",
+      "previous_company_names": [
+        {
+          "ceased_on": "2022-08-15",
+          "effective_from": "2001-12-07",
+          "name": "SONALI BANK (UK) LIMITED"
+        },
+        {
+          "ceased_on": "2001-12-07",
+          "effective_from": "1999-06-15",
+          "name": "SONALI TRADE AND FINANCE UK LIMITED"
+        }
+      ]
+    },
+    "control": {
+      "total_results": 5,
+      "items": [
+        {
+          "kind": "corporate-entity-person-with-significant-control",
+          "notified_on": "2022-08-15",
+          "natures_of_control": [
+            "ownership-of-shares-50-to-75-percent",
+            "voting-rights-50-to-75-percent"
+          ],
+          "name": "Ministry Of Finance, Government Of Bangladesh",
+          "identification": {
+            "legal_form": "Government",
+            "legal_authority": "Laws Of Bangladesh"
+          }
+        },
+        {
+          "kind": "corporate-entity-person-with-significant-control",
+          "notified_on": "2022-08-15",
+          "natures_of_control": [
+            "ownership-of-shares-25-to-50-percent",
+            "voting-rights-25-to-50-percent"
+          ],
+          "name": "Sonali Bank Limited",
+          "identification": {
+            "legal_form": "Public Limited Company",
+            "legal_authority": "Laws Of Bangladesh",
+            "country_registered": "Bangladesh",
+            "place_registered": "Registrar Of Joint Stock Companies & Firms Bangladesh",
+            "registration_number": "C67113(4605)07"
+          }
+        },
+        {
+          "kind": "corporate-entity-person-with-significant-control",
+          "notified_on": "2016-04-06",
+          "ceased_on": "2022-08-15",
+          "natures_of_control": [
+            "ownership-of-shares-75-to-100-percent",
+            "voting-rights-75-to-100-percent",
+            "right-to-appoint-and-remove-directors"
+          ],
+          "name": "Government Of Bangladesh",
+          "identification": {
+            "legal_form": "Government",
+            "legal_authority": "Bangladesh Law"
+          }
+        },
+        {
+          "kind": "corporate-entity-person-with-significant-control",
+          "notified_on": "2016-04-06",
+          "ceased_on": "2017-09-04",
+          "natures_of_control": [
+            "significant-influence-or-control"
+          ],
+          "name": "Sonali Bank Limited",
+          "identification": {
+            "legal_form": "Limited Company",
+            "legal_authority": "Bangladesh Law",
+            "country_registered": "Dhaka",
+            "place_registered": "Registry Of Company In Bangladesh",
+            "registration_number": "C67113(4065)07"
+          }
+        },
+        {
+          "kind": "corporate-entity-person-with-significant-control",
+          "notified_on": "2016-04-06",
+          "ceased_on": "2017-09-04",
+          "natures_of_control": [
+            "significant-influence-or-control"
+          ],
+          "name": "Government Of Bangladesh",
+          "identification": {
+            "legal_form": "Government",
+            "legal_authority": "Bangladesh Law"
+          }
+        }
+      ]
+    },
+    "profile_url": "https://api.company-information.service.gov.uk/company/03792250",
+    "control_url": "https://api.company-information.service.gov.uk/company/03792250/persons-with-significant-control?items_per_page=100"
+  }
+}

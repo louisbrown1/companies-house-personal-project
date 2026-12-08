@@ -1,0 +1,28 @@
+{
+  "case_id": "network-train-013",
+  "split": "train",
+  "provenance": "synthetic",
+  "input": {
+    "state": {
+      "question": "Related-party loan terms",
+      "evidence_state": "The two counterparties are verified. A control link exists but does not say whether a filed group loan was repayable on demand. The correct accounts note is available.",
+      "seconds_remaining": 120
+    },
+    "questions": {
+      "action": {
+        "type": "choice",
+        "instructions": "Choose the most useful next check for the Companies House network question, or stop. Use only the eligible actions. Preserve identity, scope and dates. Report unresolved links rather than inferring them from names or addresses.",
+        "criteria": {
+          "filing_note": "Read the identified filing or accounts note for the specified entity, period and relationship.",
+          "stop": "Stop and report the supported answer or unresolved limitation when no eligible check would improve it.",
+          "control_record": "Read the relevant Companies House control notification or statement, including dated status and amendments.",
+          "charge_document": "Inspect the specific Companies House charge record or instrument for its status, parties or terms."
+        }
+      }
+    }
+  },
+  "target": {
+    "action": "filing_note",
+    "rationale": "The related-party note is the identified source for the actual loan terms."
+  }
+}

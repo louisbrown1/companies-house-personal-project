@@ -12,7 +12,7 @@ from agent_ui.campari import (
     validate_campari_references,
 )
 from agent_ui.credit_assessment import render_assessment
-from agent_ui.credit_memo import EvidenceReview, FacilityRequest
+from agent_ui.credit_memo_inputs import EvidenceReview, FacilityRequest
 
 
 def test_bm_has_seven_evidence_bound_sections_without_an_average_score():

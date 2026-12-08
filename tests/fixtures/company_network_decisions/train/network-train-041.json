@@ -1,0 +1,28 @@
+{
+  "case_id": "network-train-041",
+  "split": "train",
+  "provenance": "synthetic",
+  "input": {
+    "state": {
+      "question": "Corporate PSC with named overseas legal form",
+      "evidence_state": "The PSC entry names an overseas corporation. The nearest UK registry match has a similar name but a conflicting jurisdiction. An official registration number exists in the notification.",
+      "seconds_remaining": 120
+    },
+    "questions": {
+      "action": {
+        "type": "choice",
+        "instructions": "Choose the most useful next check for the Companies House network question, or stop. Use only the eligible actions. Preserve identity, scope and dates. Report unresolved links rather than inferring them from names or addresses.",
+        "criteria": {
+          "filing_note": "Read the identified filing or accounts note for the specified entity, period and relationship.",
+          "stop": "Stop and report the supported answer or unresolved limitation when no eligible check would improve it.",
+          "control_record": "Read the relevant Companies House control notification or statement, including dated status and amendments.",
+          "verify_entity": "Resolve the entity or person identifier using independent registry evidence before linking records."
+        }
+      }
+    }
+  },
+  "target": {
+    "action": "verify_entity",
+    "rationale": "The jurisdiction and registered number must bind the corporation before creating a UK link."
+  }
+}

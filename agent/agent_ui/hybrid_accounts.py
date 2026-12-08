@@ -12,9 +12,10 @@ from typing import Literal
 
 from pydantic import ConfigDict, Field, create_model
 
-from .accounts import CACHE, LABELS, number, rows_from_boxes
 from .document_context import section_scope
 from .document_discovery import statement_title
+from .figure_extraction import LABELS, number, rows_from_boxes
+from .filing_reader import CACHE
 from .model_config import agent_model
 from .okf_context import load_context, prompt_context
 from .scoped_accounts import BANK_LABELS, clean, column_headers, right

@@ -7,7 +7,8 @@ from pydantic import ValidationError
 
 from agent_ui.campari import AREAS, CampariReview
 from agent_ui.credit_assessment import assess_credit, repayment_recommendation
-from agent_ui.credit_memo import EvidenceReview, reviewed_facts
+from agent_ui.credit_memo_evidence import reviewed_facts
+from agent_ui.credit_memo_inputs import EvidenceReview
 
 
 def test_bm_historical_liquidity_is_not_approval_or_dscr():

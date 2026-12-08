@@ -20,7 +20,7 @@ os.environ["PLANNER_ATTEMPTS_PATH"] = str(Path(_temp.name) / "planner-attempts.s
 
 
 def pytest_sessionfinish(session, exitstatus):
-    from agent_ui import app
+    from agent_ui import api_sessions
 
-    app.store.engine.dispose()
+    api_sessions.store.engine.dispose()
     _temp.cleanup()

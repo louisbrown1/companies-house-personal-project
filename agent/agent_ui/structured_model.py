@@ -5,6 +5,8 @@ from typing import NamedTuple
 from google.adk.models.llm_request import LlmRequest
 from google.genai import types
 
+from .report_harness import report_harness
+
 
 class ModelResponse(NamedTuple):
     text: str
@@ -31,6 +33,9 @@ async def model_response(model, request, *, error_message, error_type=ValueError
 
         model = Gemini(model=model)
     chunks, finish_reason, usage = [], None, {}
+    harness = report_harness.get()
+    if harness is not None:
+        harness.model_calls += 1
     async for response in model.generate_content_async(request, stream=False):
         if response.error_code:
             raise error_type(error_message)

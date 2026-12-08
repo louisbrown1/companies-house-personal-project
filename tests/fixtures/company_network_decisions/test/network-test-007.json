@@ -1,0 +1,28 @@
+{
+  "case_id": "network-test-007",
+  "split": "test",
+  "provenance": "synthetic",
+  "input": {
+    "state": {
+      "question": "Consolidation exemption under a named parent",
+      "evidence_state": "The register identifies a controller but the user asks whether the borrower used an exemption from preparing consolidated accounts and who consolidates it. The latest borrower filing has a basis-of-preparation section.",
+      "seconds_remaining": 120
+    },
+    "questions": {
+      "action": {
+        "type": "choice",
+        "instructions": "Choose the most useful next check for the Companies House network question, or stop. Use only the eligible actions. Preserve identity, scope and dates. Report unresolved links rather than inferring them from names or addresses.",
+        "criteria": {
+          "control_record": "Read the relevant Companies House control notification or statement, including dated status and amendments.",
+          "filing_note": "Read the identified filing or accounts note for the specified entity, period and relationship.",
+          "stop": "Stop and report the supported answer or unresolved limitation when no eligible check would improve it.",
+          "officer_appointments": "Follow the confirmed Companies House officer ID and inspect the relevant appointments and dates."
+        }
+      }
+    }
+  },
+  "target": {
+    "action": "filing_note",
+    "rationale": "The filing can establish the accounting exemption and identify the reporting parent."
+  }
+}

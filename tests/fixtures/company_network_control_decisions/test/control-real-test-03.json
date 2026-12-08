@@ -1,0 +1,28 @@
+{
+  "case_id": "control-real-test-03",
+  "split": "test",
+  "provenance": "companies_house_snapshot",
+  "company_number": "06419578",
+  "input": {
+    "state": {
+      "question": "What current legal name and company type should be recorded for 06419578?",
+      "evidence_state": "A group chart includes a bank and a separately named holding company, and the importer copied a shortened label. Only the identity and legal form of the entity with this company number are in scope.",
+      "seconds_remaining": 120
+    },
+    "questions": {
+      "action": {
+        "type": "choice",
+        "instructions": "Choose the most useful next check for the Companies House network question, or stop. Use only the eligible actions. Preserve identity, scope and dates. Report unresolved links rather than inferring them from names or addresses.",
+        "criteria": {
+          "verify_entity": "Resolve the entity or person identifier using independent registry evidence before linking records.",
+          "stop": "Stop and report the supported answer or unresolved limitation when no eligible check would improve it.",
+          "control_record": "Read the relevant Companies House control notification or statement, including dated status and amendments."
+        }
+      }
+    }
+  },
+  "target": {
+    "action": "verify_entity",
+    "projection": "name_type"
+  }
+}

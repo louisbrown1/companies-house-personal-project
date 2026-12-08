@@ -4,7 +4,8 @@ import httpx
 import pytest
 
 from agent_ui import review_ratings as ratings
-from agent_ui.local_report import build_evidence, render_report
+from agent_ui.report_evidence import build_evidence
+from agent_ui.report_rendering import render_report
 from agent_ui.review_sentiment import add_review_evidence
 
 URL = "https://www.reviews.io/company-reviews/store/example"

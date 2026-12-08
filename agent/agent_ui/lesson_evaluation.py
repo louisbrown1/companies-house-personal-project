@@ -12,6 +12,7 @@ import gzip
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 from time import monotonic
 from typing import Literal
@@ -26,6 +27,18 @@ from .accounts_notes import extract_notes
 from .banking_notes import extract_banking_notes
 from .business_profiles import Sector
 from .lessons import LessonRecord, candidate_context
+
+BANK_COMPANION_EXPERIMENT = {
+    "related_parties": ("material accounting policies", "basis of preparation"),
+    "lcr": ("risk management", "financial risk management"),
+}
+MAX_BANK_POLICY_PAGES = 10
+ACCOUNTING_POLICY_HEADINGS = {
+    "accounting policies",
+    "material accounting policies",
+    "significant accounting policies",
+}
+NUMBERED_NOTE = re.compile(r"(\d+)\.\s*(.+)")
 
 
 class ExpectedDisclosure(BaseModel):
@@ -139,7 +152,75 @@ def load_json(path):
         return json.load(stream)
 
 
-async def evaluate(cases, lessons, output, *, repeats=1):
+def bank_experiment_fields(fields):
+    return [
+        field.model_copy(
+            update={
+                "companion_headings": BANK_COMPANION_EXPERIMENT[field.field_id]
+                + field.companion_headings
+            }
+        )
+        if field.field_id in BANK_COMPANION_EXPERIMENT
+        else field
+        for field in fields
+    ]
+
+
+def append_bank_policy_pages(index, fields, pages):
+    """Try one observed policy note after preserving ordinary companion pages."""
+    if not any(field.field_id == "related_parties" for field in fields):
+        return pages, []
+    numbered_sections = []
+    for section in index["sections"]:
+        if section.get("source") != "observed_pdf_heading":
+            continue
+        match = NUMBERED_NOTE.fullmatch(section["title"].strip())
+        if match:
+            numbered_sections.append((int(match[1]), match[2].casefold(), section))
+    anchors = [entry for entry in numbered_sections if entry[1] in ACCOUNTING_POLICY_HEADINGS]
+    if not anchors:
+        return pages, []
+    number, _, anchor = min(anchors, key=lambda entry: entry[2]["start_page"])
+    start = anchor["start_page"]
+    successor = min(
+        (
+            s["start_page"]
+            for n, _, s in numbered_sections
+            if n == number + 1 and s["start_page"] > start
+        ),
+        default=None,
+    )
+    end = successor - 1 if successor is not None else anchor["end_page"]
+    last_page = min(end, start + MAX_BANK_POLICY_PAGES - 1, index["page_count"])
+    existing = set(pages)
+    available = max(0, ps.MAX_RETRIEVAL_PAGES - len(existing))
+    new_pages = sorted(set(range(start, last_page + 1)) - existing)
+    added = new_pages[:available]
+    return sorted(existing.union(added)), [
+        {
+            "field_id": "related_parties",
+            "section_id": anchor["section_id"],
+            "title": anchor["title"],
+            "selection_method": "offline_policy_continuation",
+            "indexed_end": anchor["end_page"],
+            "next_numbered_note_page": successor,
+            "pages": added,
+            "range_truncated": last_page < end,
+            "budget_skipped": len(added) < len(new_pages),
+        }
+    ]
+
+
+async def evaluate(
+    cases,
+    lessons,
+    output,
+    *,
+    repeats=1,
+    independent=False,
+    bank_companions=False,
+    bank_policy_continuation=False,
+):
     """Compare frozen source inputs. Results cannot promote lessons or mutate live context."""
     output = Path(output).resolve()
     protected = Path(__file__).parent / "knowledge"
@@ -149,6 +230,11 @@ async def evaluate(cases, lessons, output, *, repeats=1):
         raise ValueError("Repeats must be between 1 and 5")
     if len({c.case_id for c in cases}) != len(cases) or not cases:
         raise ValueError("Cases require unique IDs")
+    if bank_companions and bank_policy_continuation:
+        raise ValueError("Choose one bank retrieval experiment")
+    bank_experiment = bank_companions or bank_policy_continuation
+    if bank_experiment and (independent or lessons or any(case.sector != "bank" for case in cases)):
+        raise ValueError("Bank retrieval experiments need bank cases and baseline guidance")
     prepared = []
     for case in cases:
         if score(case, {p["page"] for p in case.document["pages"]})["correct"] != len(
@@ -159,12 +245,19 @@ async def evaluate(cases, lessons, output, *, repeats=1):
         if not baseline["text"] or baseline["manifest"]["excluded"]:
             raise ValueError("Baseline runbook missing, stale or invalid")
         wanted = {e.field_id for e in case.expected}
+        candidate = (
+            baseline
+            if bank_experiment
+            else candidate_context(baseline, lessons, case.sector, wanted)
+        )
+        if independent and len(candidate["manifest"]["experimental_lessons"]) != 1:
+            raise ValueError(f"{case.case_id}: pilot probes require exactly one applicable lesson")
         prepared.append(
             (
                 case,
                 [f for f in fields_for(case.sector) if f.field_id in wanted],
                 baseline,
-                candidate_context(baseline, lessons, case.sector, wanted),
+                candidate,
             )
         )
     output.mkdir(parents=True, exist_ok=False)
@@ -183,6 +276,10 @@ async def evaluate(cases, lessons, output, *, repeats=1):
         "lessons": [lesson.model_dump() for lesson in lessons],
         "runs": [],
     }
+    if bank_companions:
+        result["experimental_companion_headings"] = BANK_COMPANION_EXPERIMENT
+    if bank_policy_continuation:
+        result["experimental_policy_continuation"] = {"max_pages": MAX_BANK_POLICY_PAGES}
 
     def save():
         (output / "results.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
@@ -201,7 +298,15 @@ async def evaluate(cases, lessons, output, *, repeats=1):
                         case.index, fields, context, cache_dir=cache
                     )
                     pages, decisions = ps.allocate_pages(plan, case.index)
-                    pages, companions = ps.companion_pages(case.index, fields, pages)
+                    companion_fields = (
+                        bank_experiment_fields(fields)
+                        if bank_companions and arm == "candidate"
+                        else fields
+                    )
+                    pages, companions = ps.companion_pages(case.index, companion_fields, pages)
+                    if bank_policy_continuation and arm == "candidate":
+                        pages, policy = append_bank_policy_pages(case.index, fields, pages)
+                        companions.extend(policy)
                     # Production keeps opening pages and statements before note selection.
                     retained = {
                         p["page"]
@@ -280,22 +385,127 @@ async def evaluate(cases, lessons, output, *, repeats=1):
     return result
 
 
+def compare_pilot_case(result, case_id):
+    """Require paired target preservation before considering any efficiency gain."""
+    baseline = [r for r in result["runs"] if r["case"] == case_id and r["arm"] == "baseline"]
+    candidate = {
+        r["repeat"]: r for r in result["runs"] if r["case"] == case_id and r["arm"] == "candidate"
+    }
+    pairs = [(run, candidate[run["repeat"]]) for run in baseline]
+    if any(r["audit"]["status"] not in {"completed", "cached"} for pair in pairs for r in pair):
+        return "model_failure"
+    if any(
+        after["incorrect"]
+        or any(
+            baseline_check["result"] == "correct" and candidate_check["result"] != "correct"
+            for baseline_check, candidate_check in zip(
+                before["checks"], after["checks"], strict=True
+            )
+        )
+        for before, after in pairs
+    ):
+        return "evidence_regression"
+    correct_delta = sum(after["correct"] - before["correct"] for before, after in pairs)
+    calls_delta = sum(after["model_calls"] - before["model_calls"] for before, after in pairs)
+    if correct_delta > 0 or calls_delta < 0:
+        return "improved"
+    if calls_delta == 0 and all(r["token_usage_complete"] for pair in pairs for r in pair):
+        token_delta = sum(
+            sum(after["tokens"].values()) - sum(before["tokens"].values())
+            for before, after in pairs
+        )
+        if token_delta < 0:
+            return "improved"
+    return "no_gain"
+
+
+async def run_pilot(cases, lessons, output, *, repeats):
+    """Probe authored proposals independently, then replay the selected overlay."""
+    output = Path(output).resolve()
+    if output.exists():
+        raise FileExistsError(f"Pilot requires a new output directory: {output}")
+    probe = await evaluate(cases, lessons, output / "probe", repeats=repeats, independent=True)
+    decisions = {case.case_id: compare_pilot_case(probe, case.case_id) for case in cases}
+    selected_cases = [case for case in cases if decisions[case.case_id] == "improved"]
+    selected_digests = {
+        lesson["sha256"]
+        for run in probe["runs"]
+        if run["arm"] == "candidate" and decisions[run["case"]] == "improved"
+        for lesson in run["runbook"]["experimental_lessons"]
+    }
+    composed = [lesson for lesson in lessons if lesson.digest in selected_digests]
+    summary = {
+        "probe_decisions": decisions,
+        "composed_lessons": [lesson.model_dump() for lesson in composed],
+        "compose_replay": {},
+    }
+    summary_path = output / "pilot.json"
+    summary_path.write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    results = [probe]
+    if composed:
+        replay = await evaluate(selected_cases, composed, output / "compose", repeats=repeats)
+        results.append(replay)
+        summary["compose_replay"] = {
+            case.case_id: compare_pilot_case(replay, case.case_id) for case in selected_cases
+        }
+        summary_path.write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    return results
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cases", type=Path, required=True)
-    parser.add_argument("--lessons", type=Path, required=True)
+    parser.add_argument("--lessons", type=Path)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--repeats", type=int, default=1)
+    parser.add_argument("--pilot", action="store_true", help="Probe and replay a composed overlay")
+    bank_modes = parser.add_mutually_exclusive_group()
+    bank_modes.add_argument(
+        "--bank-companions",
+        action="store_true",
+        help="Test bank companion headings after selection",
+    )
+    bank_modes.add_argument(
+        "--bank-policy-continuation",
+        action="store_true",
+        help="Append a bounded accounting-policy range after ordinary bank companions",
+    )
     args = parser.parse_args()
+    bank_experiment = args.bank_companions or args.bank_policy_continuation
+    if bank_experiment and (args.lessons or args.pilot):
+        parser.error("Bank retrieval experiments run independently of lesson and pilot modes")
+    if not bank_experiment and args.lessons is None:
+        parser.error("--lessons is required unless using a bank retrieval experiment")
     load_dotenv()
     os.environ["MODEL_PROVIDER"] = "gemma"
     base = urlsplit(os.getenv("GEMMA_API_BASE", "http://127.0.0.1:9379/v1"))
     if base.hostname not in {"localhost", "127.0.0.1", "::1"}:
         parser.error("Offline evaluation requires a loopback Gemma endpoint")
     cases = [EvaluationCase.model_validate(c) for c in load_json(args.cases)]
-    lessons = [LessonRecord.model_validate(lesson) for lesson in load_json(args.lessons)]
-    result = asyncio.run(evaluate(cases, lessons, args.output, repeats=args.repeats))
-    if any(r["audit"]["status"] not in {"completed", "cached"} for r in result["runs"]):
+    lessons = [
+        LessonRecord.model_validate(lesson)
+        for lesson in (load_json(args.lessons) if args.lessons else [])
+    ]
+    if args.pilot:
+        results = asyncio.run(run_pilot(cases, lessons, args.output, repeats=args.repeats))
+    else:
+        results = [
+            asyncio.run(
+                evaluate(
+                    cases,
+                    lessons,
+                    args.output,
+                    repeats=args.repeats,
+                    bank_companions=args.bank_companions,
+                    bank_policy_continuation=args.bank_policy_continuation,
+                )
+            )
+        ]
+    if any(
+        r["audit"]["status"] not in {"completed", "cached"}
+        for result in results
+        for r in result["runs"]
+    ):
         raise SystemExit(2)
 
 

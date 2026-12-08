@@ -9,7 +9,7 @@ from .peer_models import PeerIdentity
 
 
 async def recover_figures(accounts, peers, registry, sector, gaps, deadline):
-    from . import accounts as reader
+    from . import filing_reader as reader
     from .document_navigation import read_pages
     from .filing_budget import filing_budget
     from .gap_actions import load_filing

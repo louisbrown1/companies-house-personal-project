@@ -2,7 +2,7 @@ import pytest
 from fixture_credit import FACILITY, assessment, bm_evidence, case
 
 from agent_ui.campari import CampariReview, render_campari
-from agent_ui.credit_memo import EvidenceReview
+from agent_ui.credit_memo_inputs import EvidenceReview
 
 
 @pytest.mark.parametrize("hypothetical", [True, False])

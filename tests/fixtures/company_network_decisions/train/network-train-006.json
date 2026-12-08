@@ -1,0 +1,28 @@
+{
+  "case_id": "network-train-006",
+  "split": "train",
+  "provenance": "synthetic",
+  "input": {
+    "state": {
+      "question": "Fixed security versus floating security",
+      "evidence_state": "The company profile lists a charge but does not show which security types are recorded. There is a linked deed for that charge.",
+      "seconds_remaining": 120
+    },
+    "questions": {
+      "action": {
+        "type": "choice",
+        "instructions": "Choose the most useful next check for the Companies House network question, or stop. Use only the eligible actions. Preserve identity, scope and dates. Report unresolved links rather than inferring them from names or addresses.",
+        "criteria": {
+          "charge_document": "Inspect the specific Companies House charge record or instrument for its status, parties or terms.",
+          "filing_note": "Read the identified filing or accounts note for the specified entity, period and relationship.",
+          "control_record": "Read the relevant Companies House control notification or statement, including dated status and amendments.",
+          "stop": "Stop and report the supported answer or unresolved limitation when no eligible check would improve it."
+        }
+      }
+    }
+  },
+  "target": {
+    "action": "charge_document",
+    "rationale": "The deed can establish the security types documented for this charge."
+  }
+}

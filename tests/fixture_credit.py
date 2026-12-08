@@ -5,12 +5,8 @@ from datetime import date
 from fixture_accounts import extract, source
 
 from agent_ui.credit_assessment import RepaymentCase, assess_credit
-from agent_ui.credit_memo import (
-    EvidenceReview,
-    FacilityRequest,
-    collect_review_facts,
-    reviewed_facts,
-)
+from agent_ui.credit_memo_evidence import collect_review_facts, reviewed_facts
+from agent_ui.credit_memo_inputs import EvidenceReview, FacilityRequest
 from agent_ui.financial_health import add_financial_evidence
 from agent_ui.financial_history import build_financial_history
 from agent_ui.validation import EvidenceBundle

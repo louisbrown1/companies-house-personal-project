@@ -5,8 +5,10 @@ from fixture_documents import bind_identity as bind
 from fixture_documents import discovery_box as box
 from fixture_documents import identity_document as document
 
+from agent_ui import filing_reader
 from agent_ui.document_context import bind_document, canonical_number, section_scope
 from agent_ui.document_discovery import contents_entries, discover, heading_matches, title_kind
+from agent_ui.filing_identity import verify_filing_identity
 
 
 def test_compact_ocr_contents_titles_match_only_known_statement_headings():
@@ -172,21 +174,42 @@ def test_joined_ocr_legal_name_and_number_keep_exact_entity_matching():
     assert not bind(d)["verified"]
 
 
-def test_real_allica_retry_corrects_source_date_without_assuming_expected_period():
+@pytest.mark.asyncio
+async def test_real_allica_retry_corrects_source_date_without_assuming_expected_period(monkeypatch):
     import json
     from pathlib import Path
 
     fixture = json.loads(
         (Path(__file__).parent / "fixtures/allica_identity_ratios.json").read_text()
     )
-    doc = fixture["original"]
-    assert not bind_document(doc, "ALLICA BANK LIMITED", "07706156", "2024-12-31")["identity"][
-        "verified"
-    ]
-    doc["pages"] = fixture["refined_pages"]
-    assert bind_document(doc, "ALLICA BANK LIMITED", "07706156", "2024-12-31")["identity"][
-        "verified"
-    ]
+    original = {**fixture["original"]}
+    original.pop("registry_binding")
+    retry_calls = []
+    path = Path("allica.pdf")
+
+    def refine(pdf, checked, pages):
+        assert pdf == path
+        assert checked["identity"]["contradictions"] == ["different_statement_period"]
+        assert checked["registry_binding"] == {
+            "source": "companies_house_filing_history",
+            "company_number": "07706156",
+            "period": "2024-12-31",
+        }
+        retry_calls.append(pages)
+        return {**checked, "pages": fixture["refined_pages"]}
+
+    monkeypatch.setattr(filing_reader, "refine_note_pages", refine)
+    doc = await verify_filing_identity(
+        path, original, "ALLICA BANK LIMITED", "07706156", "2024-12-31"
+    )
+    assert doc["identity"]["verified"]
+    assert retry_calls == [[1, 2, 3, 82]]
+    assert "identity" not in original and "registry_binding" not in original
+    verified = await verify_filing_identity(
+        path, doc, "ALLICA BANK LIMITED", "07706156", "2024-12-31"
+    )
+    assert verified["identity"] == doc["identity"]
+    assert retry_calls == [[1, 2, 3, 82]]
     assert not bind_document(doc, "ALLICA BANK LIMITED", "07706156", "2023-12-31")["identity"][
         "verified"
     ]

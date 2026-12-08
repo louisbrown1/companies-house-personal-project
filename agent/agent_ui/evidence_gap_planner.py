@@ -13,6 +13,12 @@ from pydantic import BaseModel, ConfigDict, Field, computed_field, create_model,
 from .peer_models import PeerReport
 from .planner_attempts import AttemptStore, RetryBasis, retry_basis
 from .planner_effectiveness import PlannerEffectiveness, measure
+from .report_harness import (
+    VEGA_REPORT_ADVICE_SECONDS,
+    VEGA_REPORT_GEMMA_SECONDS,
+    bounded_comparison_active,
+    report_harness,
+)
 from .research_requests import report_progress
 from .vega_advisor import AdvisorDecision, advice_context, get_advice
 
@@ -203,31 +209,49 @@ def gaps_for(accounts, peers):
     return gaps
 
 
-def available_actions(accounts, peers, gaps, attempted):
-    actions = []
-    if any(g.code.startswith("figure:") for g in gaps) and "retry_figures" not in attempted:
-        return ["retry_figures"]  # Resolve precise source gaps before broad rediscovery.
-    verified = any(
-        f.get("document_identity", {}).get("verified") for f in accounts.get("filings", [])
-    )
-    if any(g.code == "eligible_peers" for g in gaps):
-        from .gap_actions import retryable_peers
+REGULATORY_NOTE_GAPS = frozenset({"notes:cet1", "notes:lcr", "notes:nsfr"})
 
-        if retryable_peers(peers) and "retry_peer" not in attempted:
+
+def eligible_actions(
+    gap_codes, attempted, *, verified_filing, retryable_peer, fresh_regulatory_source
+):
+    """Return the ordered action menu from gap codes and evidence availability."""
+    if "retry_figures" not in attempted and any(code.startswith("figure:") for code in gap_codes):
+        return ["retry_figures"]  # Resolve precise source gaps before broad rediscovery.
+
+    actions = []
+    if "eligible_peers" in gap_codes:
+        if retryable_peer and "retry_peer" not in attempted:
             actions.append("retry_peer")
         else:
-            if verified:
+            if verified_filing:
                 actions.append("inspect_filing")
             actions.append("alternative_peers")
-    if verified and any(g.code.startswith("notes:") for g in gaps):
-        from .gap_actions import fresh_regulatory_sources
-
-        if any(
-            g.code in {"notes:cet1", "notes:lcr", "notes:nsfr"} for g in gaps
-        ) and fresh_regulatory_sources(accounts, peers):
+    if verified_filing and any(code.startswith("notes:") for code in gap_codes):
+        if fresh_regulatory_source and gap_codes.intersection(REGULATORY_NOTE_GAPS):
             actions.append("supplemental_ratios")
         actions.append("retry_notes")
     return [a for a in actions if a not in attempted]
+
+
+def available_actions(accounts, peers, gaps, attempted):
+    from .gap_actions import fresh_regulatory_sources, retryable_peers
+
+    gap_codes = {gap.code for gap in gaps}
+    verified_filing = any(
+        f.get("document_identity", {}).get("verified") for f in accounts.get("filings", [])
+    )
+    return eligible_actions(
+        gap_codes,
+        attempted,
+        verified_filing=verified_filing,
+        retryable_peer="eligible_peers" in gap_codes and bool(retryable_peers(peers)),
+        fresh_regulatory_source=(
+            verified_filing
+            and bool(gap_codes.intersection(REGULATORY_NOTE_GAPS))
+            and bool(fresh_regulatory_sources(accounts, peers))
+        ),
+    )
 
 
 async def choose_action(actions, gaps, peers, remaining, previous):
@@ -278,8 +302,13 @@ async def choose_action(actions, gaps, peers, remaining, previous):
         "If a Vega proposal is present, it is not evidence or a confidence score. You make the final choice; reject the proposal when the evidence, available actions or budget do not support it.\n"
         + json.dumps(payload)
     )
-    async with asyncio.timeout(20):
-        choice = await ask_model(schema, prompt, max_output_tokens=160)
+    if bounded_comparison_active():
+        choice = await ask_model(
+            schema, prompt, max_output_tokens=160, timeout_seconds=VEGA_REPORT_GEMMA_SECONDS
+        )
+    else:
+        async with asyncio.timeout(20):
+            choice = await ask_model(schema, prompt, max_output_tokens=160)
     if choice.action not in [*actions, "stop"]:
         raise ValueError("Planner selected an unavailable action")
     return choice.action, choice.reason
@@ -289,8 +318,14 @@ async def run_gap_planner(pack, accounts, peers, registry, sector, *, deadline, 
     """Each action runs once on isolated state; cancellation cannot erase accepted evidence."""
     from .gap_actions import execute_action
 
+    decision_seconds = (
+        VEGA_REPORT_ADVICE_SECONDS + VEGA_REPORT_GEMMA_SECONDS
+        if limits is None and bounded_comparison_active()
+        else (limits or PlannerLimits()).decision_seconds
+    )
     limits = limits or PlannerLimits()
     audit = PlannerAudit(enabled=os.getenv("EVIDENCE_GAP_PLANNER_ENABLED", "1") == "1")
+    harness = report_harness.get()
     if not audit.enabled:
         audit.stop_reason = "disabled"
         return accounts, peers, audit
@@ -340,10 +375,13 @@ async def run_gap_planner(pack, accounts, peers, registry, sector, *, deadline, 
                 )
                 break
             decision = None
+            model_choice = None
+            model_error = None
+            model_started = None
             decision_started = time.monotonic()
             token = advice_context.set(None)
             try:
-                async with asyncio.timeout_at(min(end, loop.time() + limits.decision_seconds)):
+                async with asyncio.timeout_at(min(end, loop.time() + decision_seconds)):
                     advice = await get_advice(actions, current, remaining, audit.steps)
                     if advice.status != "disabled":
                         decision = AdvisorDecision(
@@ -352,18 +390,29 @@ async def run_gap_planner(pack, accounts, peers, registry, sector, *, deadline, 
                         )
                         audit.vega_decisions.append(decision)
                     advice_context.set(advice)
+                    model_started = time.monotonic()
                     action, reason = await choose_action(
                         actions, current, peers, max(0, end - loop.time()), audit.steps
                     )
+                    model_choice = action
                     if decision is not None and action in [*actions, "stop"]:
                         decision.gemma_action = action
             except Exception as exc:
+                model_error = type(exc).__name__
                 if decision is not None:
                     decision.error = type(exc).__name__
                 audit.stop_reason = "planner_unavailable:" + type(exc).__name__
                 break
             finally:
                 advice_context.reset(token)
+                if harness is not None and model_started is not None:
+                    harness.planner_decisions.append(
+                        {
+                            "action": model_choice,
+                            "error": model_error,
+                            "seconds": round(time.monotonic() - model_started, 3),
+                        }
+                    )
                 if decision is not None:
                     decision.decision_seconds = round(time.monotonic() - decision_started, 3)
             if action == "stop":

@@ -5,7 +5,7 @@ import json
 from decimal import Decimal
 from pathlib import Path
 
-from agent_ui import accounts
+from agent_ui.filing_statements import extract_figures
 from agent_ui.financial_health import add_financial_evidence
 from agent_ui.metric_coverage import coverage
 from agent_ui.scoped_accounts import extract_scoped_figures
@@ -67,7 +67,7 @@ def extract(case, doc):
     _, period, _ = CASES[case]
     filing = {"period": period, "figures": {}, "group_figures": {}}
     if case == "bm":
-        filing["figures"], _ = accounts.extract_figures(doc, period, "B & M Retail Limited")
+        filing["figures"], _ = extract_figures(doc, period, "B & M Retail Limited")
     elif case == "chetwood":
         for scope, key in [("company", "figures"), ("group", "group_figures")]:
             filing[key], _ = extract_scoped_figures(

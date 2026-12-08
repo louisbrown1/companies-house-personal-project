@@ -11,7 +11,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, create_model
 
-from . import accounts
+from . import figure_extraction, filing_reader
 from .account_fields import fields_for
 from .document_bundle import DocumentBundle, section_entries
 from .document_navigation import MAX_RETRIEVAL_PAGES, build_index, read_pages
@@ -201,11 +201,11 @@ def companion_pages(index, fields, already=(), budget=MAX_RETRIEVAL_PAGES):
     pages = set(already)
     decisions = []
     for field in fields:
-        aliases = [accounts.normalise(title) for title in field.companion_headings]
+        aliases = [figure_extraction.normalise(title) for title in field.companion_headings]
         candidates = []
         for section in index["sections"]:
             title = re.sub(r"^(?:note\s+)?\d+[a-z]?[.\s:–-]*", "", section["title"], flags=re.I)
-            normal = accounts.normalise(title)
+            normal = figure_extraction.normalise(title)
             if section.get("source") == "observed_pdf_heading" and normal in aliases:
                 candidates.append((aliases.index(normal), section))
         added = 0
@@ -346,7 +346,7 @@ async def propose_batch(index, fields, runbook, feedback=None, *, cache_dir=None
             + json.dumps(runbook["manifest"], sort_keys=True)
         ).encode()
     ).hexdigest()
-    cache_root = accounts.CACHE if cache_dir is None else Path(cache_dir)
+    cache_root = filing_reader.CACHE if cache_dir is None else Path(cache_dir)
     cache = cache_root / f"{key}-selection-plan.json"
     progress = cache_root / f"{key}-selection-progress.json"
 
@@ -465,7 +465,7 @@ async def propose_batch(index, fields, runbook, feedback=None, *, cache_dir=None
 async def select_note_pages(path, document, company_type, *, evidence_check=None):
     if not document.get("identity", {}).get("verified"):
         raise ValueError("Document identity must be verified before page planning")
-    audit_path = accounts.CACHE / f"{document['sha256']}-{VERSION}-audit.json"
+    audit_path = filing_reader.CACHE / f"{document['sha256']}-{VERSION}-audit.json"
     audit = {"version": VERSION, "status": "running", "rounds": [], "selected_pages": []}
 
     def checkpoint(stage):

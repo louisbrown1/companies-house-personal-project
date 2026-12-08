@@ -3,8 +3,8 @@
 import re
 from statistics import median
 
-from .accounts import normalise, number, rows_from_boxes
 from .document_discovery import left, right, top
+from .figure_extraction import normalise, number, rows_from_boxes
 
 
 def statement_panels(page):

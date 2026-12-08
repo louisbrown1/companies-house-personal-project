@@ -160,8 +160,8 @@ def recover_table_dashes(page, image):
     import cv2
     import numpy as np
 
-    from .accounts import rows_from_boxes
     from .document_discovery import height, left, right, top
+    from .figure_extraction import rows_from_boxes
     from .filing_budget import check_filing
 
     boxes = page["boxes"]

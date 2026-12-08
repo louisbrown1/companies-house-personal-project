@@ -96,7 +96,7 @@ def test_model_sees_memory_but_cannot_bypass_source_validation(monkeypatch, tmp_
             )
 
     monkeypatch.setattr(model_config, "agent_model", lambda: Model())
-    monkeypatch.setattr(tables.accounts, "CACHE", tmp_path)
+    monkeypatch.setattr(tables.filing_reader, "CACHE", tmp_path)
     m = memory()
     facts, audit = asyncio.run(tables.interpret_document(document(), ["2026-06-30"], m))
     assert not facts and audit["memory"]["enabled"] and audit["memory"]["reads"] > 0

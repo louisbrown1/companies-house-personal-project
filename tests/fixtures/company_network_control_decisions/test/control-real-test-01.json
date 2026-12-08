@@ -1,0 +1,29 @@
+{
+  "case_id": "control-real-test-01",
+  "split": "test",
+  "provenance": "companies_house_snapshot",
+  "company_number": "02321869",
+  "input": {
+    "state": {
+      "question": "Does the historic name Aldi Limited belong to the same registration as Aldi Stores Limited, 02321869?",
+      "evidence_state": "The company number is known, and the file includes a historical trading reference. The requested link is between legal names across time.",
+      "seconds_remaining": 120
+    },
+    "questions": {
+      "action": {
+        "type": "choice",
+        "instructions": "Choose the most useful next check for the Companies House network question, or stop. Use only the eligible actions. Preserve identity, scope and dates. Report unresolved links rather than inferring them from names or addresses.",
+        "criteria": {
+          "verify_entity": "Resolve the entity or person identifier using independent registry evidence before linking records.",
+          "control_record": "Read the relevant Companies House control notification or statement, including dated status and amendments.",
+          "stop": "Stop and report the supported answer or unresolved limitation when no eligible check would improve it."
+        }
+      }
+    }
+  },
+  "target": {
+    "action": "verify_entity",
+    "projection": "former_name",
+    "former_name": "ALDI LIMITED"
+  }
+}

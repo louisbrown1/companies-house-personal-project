@@ -55,6 +55,23 @@ def parse_model_json(value):
     return json.loads(fence.group(1) if fence else text)
 
 
+def validate_selection(text, allowed_ids):
+    try:
+        result = parse_model_json(text)
+        if not isinstance(result, dict) or set(result) != {"selected_ids"}:
+            raise ValueError("Unexpected selection shape")
+        selected = result["selected_ids"]
+        if (
+            not isinstance(selected, list)
+            or len(selected) > 5
+            or any(not isinstance(eid, str) or eid not in allowed_ids for eid in selected)
+        ):
+            raise ValueError("Invalid selected evidence IDs")
+        return list(dict.fromkeys(selected))
+    except (ValueError, TypeError) as exc:
+        raise ReportValidationError("Local model selected invalid evidence IDs") from exc
+
+
 def validate_report(report: str, state: dict) -> None:
     try:
         _validate_report(report, state)

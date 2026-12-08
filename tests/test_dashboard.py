@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_ui.credit_memo import EvidenceReview
+from agent_ui.credit_memo_inputs import EvidenceReview
 from agent_ui.dashboard import Dashboard, build_dashboard, hydrate_report_dashboard
 from agent_ui.financial_history import build_financial_history
 

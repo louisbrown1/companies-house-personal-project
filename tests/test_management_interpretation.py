@@ -5,7 +5,8 @@ import pytest
 from fixture_credit import COMPANY, FACILITY
 from fixture_credit import biography_record as record
 
-from agent_ui.credit_memo import EvidenceReview, draft_memo
+from agent_ui.credit_memo import draft_memo
+from agent_ui.credit_memo_inputs import EvidenceReview
 from agent_ui.management_biographies import biography_rows
 from agent_ui.management_interpretation import interpret_management, validate_interpretation
 

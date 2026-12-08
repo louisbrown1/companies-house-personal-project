@@ -2,7 +2,7 @@ from decimal import Decimal
 
 from fixture_credit import build, comparative, row
 
-from agent_ui.credit_memo import EvidenceReview
+from agent_ui.credit_memo_inputs import EvidenceReview
 from agent_ui.financial_history import build_financial_history
 
 

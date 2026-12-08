@@ -1,0 +1,28 @@
+{
+  "case_id": "network-train-047",
+  "split": "train",
+  "provenance": "synthetic",
+  "input": {
+    "state": {
+      "question": "Capitalisation and leading-zero discrepancy",
+      "evidence_state": "A group chart cites a subsidiary number without leading zeros. The legal suffix and jurisdiction on the chart disagree with one of the search results. The official profile and original chart identifiers can be checked.",
+      "seconds_remaining": 120
+    },
+    "questions": {
+      "action": {
+        "type": "choice",
+        "instructions": "Choose the most useful next check for the Companies House network question, or stop. Use only the eligible actions. Preserve identity, scope and dates. Report unresolved links rather than inferring them from names or addresses.",
+        "criteria": {
+          "filing_note": "Read the identified filing or accounts note for the specified entity, period and relationship.",
+          "charge_document": "Inspect the specific Companies House charge record or instrument for its status, parties or terms.",
+          "stop": "Stop and report the supported answer or unresolved limitation when no eligible check would improve it.",
+          "verify_entity": "Resolve the entity or person identifier using independent registry evidence before linking records."
+        }
+      }
+    }
+  },
+  "target": {
+    "action": "verify_entity",
+    "rationale": "Bind the registration before combining edges from the two sources."
+  }
+}

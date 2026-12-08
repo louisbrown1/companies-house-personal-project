@@ -4,7 +4,7 @@ import re
 import unicodedata
 from datetime import date
 
-from .accounts import LABELS, STATEMENT, normalise, number, rows_from_boxes
+from .figure_extraction import LABELS, STATEMENT, normalise, number, rows_from_boxes
 
 BANK_LABELS = {
     "interest income calculated using the effective interest rate method": "interest_income",

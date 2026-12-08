@@ -8,9 +8,10 @@ from pathlib import Path
 
 import yaml
 
-from .accounts import collect_accounts, latest_periods
+from .accounts import collect_accounts
 from .evidence_builder import append_evidence
 from .evidence_models import FinancialFact, RegulatoryRatio
+from .filing_history import latest_periods
 from .peer_discovery import discover_web_peers
 from .peer_models import (
     RATIOS,

@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_ui import accounts, business_profiles
+from agent_ui import business_profiles, filing_reader
 from agent_ui import table_interpretation as tables
 
 
@@ -24,7 +24,7 @@ async def test_cached_interest_revenue_mapping_is_rejected_without_losing_insura
     tmp_path, monkeypatch
 ):
     data = source()
-    monkeypatch.setattr(accounts, "CACHE", tmp_path)
+    monkeypatch.setattr(filing_reader, "CACHE", tmp_path)
     table = next(
         t
         for t in tables.build_tables(data["refined"], ["2025-12-31", "2024-12-31"])
@@ -77,12 +77,16 @@ async def test_profile_retry_uses_observed_page_and_stops_after_recovery(monkeyp
         calls.append(pages)
         return data["refined"]
 
-    monkeypatch.setattr(accounts, "refine_note_pages", refine)
-    document, profile, audit = await business_profiles.classify_with_ocr(
-        Path("unused.pdf"), data["original"], "insurance_carrier"
+    monkeypatch.setattr(filing_reader, "refine_note_pages", refine)
+    filing = {"banking": True}
+    document, company_type = await business_profiles.apply_filing_profile(
+        Path("unused.pdf"), data["original"], filing, "insurance_carrier"
     )
-    assert calls == [[4]] and audit["pages"] == [4]
-    assert profile.status == "supported" and document["identity"]["verified"]
+    assert calls == [[4]] and filing["business_profile_retry"]["pages"] == [4]
+    assert filing["business_profile"]["status"] == "supported"
+    assert filing["business_profile"]["profile"] == company_type == "insurance_carrier"
+    assert filing["document_identity"] == document["identity"] and document["identity"]["verified"]
+    assert filing["banking"] is False
     calls.clear()
     await business_profiles.classify_with_ocr(Path("unused.pdf"), document, "insurance_carrier")
     assert not calls
@@ -94,7 +98,7 @@ async def test_profile_retry_preserves_identity_conflicts(monkeypatch):
     for page in data["refined"]["pages"]:
         for box in page["boxes"]:
             box["text"] = box["text"].replace("00078950", "00078951")
-    monkeypatch.setattr(accounts, "refine_note_pages", lambda *args: data["refined"])
+    monkeypatch.setattr(filing_reader, "refine_note_pages", lambda *args: data["refined"])
     document, profile, audit = await business_profiles.classify_with_ocr(
         Path("unused.pdf"), data["original"], "insurance_carrier"
     )

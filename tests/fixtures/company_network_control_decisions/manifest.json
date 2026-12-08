@@ -1,0 +1,50 @@
+{
+  "format": "real_company_network_control_profile_v1",
+  "splits": {
+    "train": {
+      "files": 16,
+      "label_counts": {
+        "control_record": 8,
+        "verify_entity": 8
+      },
+      "sha256": {
+        "control-real-train-01.json": "a0c6d8c245bf14a7d9a65d3c8eab5950b1d1bd407eedaea5033e85fd1e588e9e",
+        "control-real-train-02.json": "add5621f2077b94e4e778fe18ae7d6ed0d7f236ac59b9fff15554be02630b459",
+        "control-real-train-03.json": "239312e180942744e1e78728bb85643da762eeb2158eea7b0fd7372b427f6f54",
+        "control-real-train-04.json": "2651886faea07d9825b4e1f692ff6ac7523cbe7b838814fc35513197e2507a8f",
+        "control-real-train-05.json": "ea2f5caff0e84456d525cf607000593318215c35f1debd8b1cc7b87b8073685c",
+        "control-real-train-06.json": "599b5af81f7244ef2247e66f6242f278744e2b508c28c037548575046232c06f",
+        "control-real-train-07.json": "413770dbf614d74de748ab3bc6e0cd6bad90bd897f2fcec1dd6cfc45572294fe",
+        "control-real-train-08.json": "ded76b285b90954369d6e11b8d7ca58a44ec795e78412545856af478e5eca45b",
+        "control-real-train-09.json": "8630a92b24d4fc7fd3584aa5bf50172c487cda6081eeacd777976b886aa3f605",
+        "control-real-train-10.json": "96156809b1f30d2c8194f553bf4683ead052faefdd6bb599885625ade4a534c5",
+        "control-real-train-11.json": "76ba8de26416d1cf0d6e05931002c2a25003139d13c6c26964735e64ec5db903",
+        "control-real-train-12.json": "abcca4ff854baa08f67ff289d943aa9953ac74a836ff47301f2f9200359013b1",
+        "control-real-train-13.json": "24c28272476419f4fdaf9468dafa7aa70f478f6b871cb93f8be400e0925a694b",
+        "control-real-train-14.json": "036ea216d4b73ce0a4c82772865d95a82a15b4f459cde60cb4b5f9e59691eea0",
+        "control-real-train-15.json": "5aa9ebbe43496c45abd1ce64f8a3eed85f97a9461d0892165fe608a753c7abdc",
+        "control-real-train-16.json": "c184f0f6a4073525b694db24f770ac8259e4954ba1fa1afe3ce6dfaf211fea0d"
+      }
+    },
+    "test": {
+      "files": 10,
+      "label_counts": {
+        "verify_entity": 5,
+        "control_record": 5
+      },
+      "sha256": {
+        "control-real-test-01.json": "1f5e4ab53614f7a9bd8cf5804451e87f5c58a1eb6fb4155c2ba1f5a275f838fe",
+        "control-real-test-02.json": "38a0a605eb7bdb378d407c3115bfe96edd13aa8309bc977b2dbecb5dd9ba7bce",
+        "control-real-test-03.json": "ea82b1fad1ebd558038d65e97611e0442f700b1e4a32964124e5b9da676c5f46",
+        "control-real-test-04.json": "6d38d5b9e31d025f856daf19f5bc39494e9df7ea28e5da3b532a7a3fc2b88106",
+        "control-real-test-05.json": "55856a9547e92711bcdc7a0ed34be752705a90354902c662e1d8f99c03e2635f",
+        "control-real-test-06.json": "5d697f0fff3fb0f8a0ad34cfe36fd304479ac88646b97ca24a242608a682ec03",
+        "control-real-test-07.json": "3f378a260effd22ec967e8e34c580869e80b637a6385dd7bd0eff20d0ab1879d",
+        "control-real-test-08.json": "f124b90cd686ea59d9b09e06c41f80471d5a3350f7dd6a6d04d78ee68cc55045",
+        "control-real-test-09.json": "a1bf1302e8ba21e76d36779300e5644faec7d1f7a871e3ea0496f49229c02d06",
+        "control-real-test-10.json": "114d1c734f4010004f3d0e2949ace1bf5a2d6e32a8ae2208cbb6f5c06cb902d8"
+      }
+    }
+  },
+  "sources_sha256": "c2e45632ffad3169ca3860f85019739d21ddf30c6db9488c7c274eb2583a854b"
+}

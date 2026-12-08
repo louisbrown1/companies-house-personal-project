@@ -1,0 +1,28 @@
+{
+  "case_id": "control-real-train-01",
+  "split": "train",
+  "provenance": "companies_house_snapshot",
+  "company_number": "05897786",
+  "input": {
+    "state": {
+      "question": "Is a voting-rights band recorded for the active corporate controller of Bank of London and the Middle East PLC, 05897786?",
+      "evidence_state": "The legal identity was verified already. A draft assumes the same voting-rights band as the shareholding band.",
+      "seconds_remaining": 120
+    },
+    "questions": {
+      "action": {
+        "type": "choice",
+        "instructions": "Choose the most useful next check for the Companies House network question, or stop. Use only the eligible actions. Preserve identity, scope and dates. Report unresolved links rather than inferring them from names or addresses.",
+        "criteria": {
+          "verify_entity": "Resolve the entity or person identifier using independent registry evidence before linking records.",
+          "control_record": "Read the relevant Companies House control notification or statement, including dated status and amendments.",
+          "stop": "Stop and report the supported answer or unresolved limitation when no eligible check would improve it."
+        }
+      }
+    }
+  },
+  "target": {
+    "action": "control_record",
+    "projection": "voting"
+  }
+}

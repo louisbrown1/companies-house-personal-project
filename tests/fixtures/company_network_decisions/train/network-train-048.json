@@ -1,0 +1,28 @@
+{
+  "case_id": "network-train-048",
+  "split": "train",
+  "provenance": "synthetic",
+  "input": {
+    "state": {
+      "question": "Satisfied or still outstanding in the register",
+      "evidence_state": "Two exports disagree over a named charge's displayed status. The charge ID is verified and its latest registry entry has not been read.",
+      "seconds_remaining": 120
+    },
+    "questions": {
+      "action": {
+        "type": "choice",
+        "instructions": "Choose the most useful next check for the Companies House network question, or stop. Use only the eligible actions. Preserve identity, scope and dates. Report unresolved links rather than inferring them from names or addresses.",
+        "criteria": {
+          "stop": "Stop and report the supported answer or unresolved limitation when no eligible check would improve it.",
+          "officer_appointments": "Follow the confirmed Companies House officer ID and inspect the relevant appointments and dates.",
+          "verify_entity": "Resolve the entity or person identifier using independent registry evidence before linking records.",
+          "charge_document": "Inspect the specific Companies House charge record or instrument for its status, parties or terms."
+        }
+      }
+    }
+  },
+  "target": {
+    "action": "charge_document",
+    "rationale": "Read the precise charge resource to resolve the status discrepancy."
+  }
+}
